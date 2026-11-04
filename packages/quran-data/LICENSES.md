@@ -52,12 +52,18 @@ legal interpretation. Where a source states no licence, that is written down as 
 - The root element states `copyright="(C) 2008-2009 Tanzil.info" license="cc-by"`. No licence
   version is given in the file.
 
-## QUL data (Tarteel) — `sources/qul/*.db`
+## QUL data (Tarteel) — `sources/qul/`
 
 - KFGQPC V1 layout (1405H print): https://qul.tarteel.ai/resources/mushaf-layout/15
 - KFGQPC Hafs script - Word by word: https://qul.tarteel.ai/resources/quran-script/312
 - QPC V1 Glyphs - Word by Word: https://qul.tarteel.ai/resources/quran-script/57
-- Downloaded: **not yet** (downloads require a QUL login).
+- Downloaded by the project owner (QUL login required) on 2026-11-04:
+  - `mushaf-layout-v1.db` (original name `qpc-v1-15-lines.db`), sha256
+    `54e5cf604da95f9e65db3fb9dce0c75c17d197e41543ba846ed49264f9c0442a`
+  - `words-text.db` (original name `qpc-hafs-word-by-word.db`), sha256
+    `e1cf266ed47a56e58100c08f69499f635f84c97233318cc53daf17200fb9048e`
+  - `words-glyph-v1.json` (original name `qpc-v1-glyph-codes-wbw.json`), sha256
+    `b303f4107d2145acd04942c082a2286d14f3f7a962795347414e5e13ebcaab67`
 - The "Licence" tab of each of these three resources says, verbatim: "We don’t have copyright
   information for this resource."
 - QUL FAQ (https://qul.tarteel.ai/faq), verbatim: "Yes, you can use QUL data in commercial
@@ -73,6 +79,8 @@ legal interpretation. Where a source states no licence, that is written down as 
 - QUL font page: https://qul.tarteel.ai/resources/font/238 (fonts served from
   `static-cdn.tarteel.ai/qul/fonts/quran_fonts/v1-optimized/`)
 - The "Licence" tab says, verbatim: "We don’t have copyright information for this resource."
-- Licence status: **unclear**. Until the licence is confirmed with the King Fahd Glorious Quran
-  Printing Complex, the build only includes `glyph` when `sources/qul/words-glyph-v1.db` is
-  present; leave that file out to omit `glyph` (spec fallback).
+- Licence status: **unclear**. QUL lists no copyright information for the layout, the word
+  scripts, the glyph codes or the font.
+- Project decision (owner, 2026-11-04): `glyph` is included (glyph-exact rendering).
+  **Permission from the King Fahd Glorious Quran Printing Complex (KFGQPC) should be confirmed
+  before public launch.** To drop `glyph`, remove `sources/qul/words-glyph-v1.json` and rebuild.

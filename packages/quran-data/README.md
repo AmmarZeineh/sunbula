@@ -23,9 +23,9 @@ inside `dist/`).
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
 | `sources/tanzil/quran-uthmani.xml` | Tanzil "Uthmani" text, XML, default options (no pause marks, no sajdah/rub-el-hizb signs): `https://tanzil.net/pub/download/index.php?quranType=uthmani&outType=xml&agree=true` (from https://tanzil.net/download/) | yes      |
 | `sources/tanzil/quran-data.xml`    | Tanzil metadata: `https://tanzil.net/res/text/metadata/quran-data.xml`                                                                                                                                              | yes      |
-| `sources/qul/mushaf-layout-v1.db`  | QUL "KFGQPC V1 layout (1405H print)", **Download sqlite**: https://qul.tarteel.ai/resources/mushaf-layout/15 (login required)                                                                                       | yes      |
-| `sources/qul/words-text.db`        | QUL "KFGQPC Hafs script - Word by word", **Download sqlite**: https://qul.tarteel.ai/resources/quran-script/312 (login required)                                                                                    | yes      |
-| `sources/qul/words-glyph-v1.db`    | QUL "QPC V1 Glyphs - Word by Word", **Download sqlite**: https://qul.tarteel.ai/resources/quran-script/57 (login required). Only if the glyph licence allows it (see `LICENSES.md`); without it `glyph` is omitted  | no       |
+| `sources/qul/mushaf-layout-v1.db`  | QUL "KFGQPC V1 layout (1405H print)" (downloaded as `qpc-v1-15-lines.db`), **Download sqlite**: https://qul.tarteel.ai/resources/mushaf-layout/15 (login required)                                                  | yes      |
+| `sources/qul/words-text.db`        | QUL "KFGQPC Hafs script - Word by word" (downloaded as `qpc-hafs-word-by-word.db`), **Download sqlite**: https://qul.tarteel.ai/resources/quran-script/312 (login required)                                         | yes      |
+| `sources/qul/words-glyph-v1.json`  | QUL "QPC V1 Glyphs - Word by Word" (downloaded as `qpc-v1-glyph-codes-wbw.json`), **Download json**: https://qul.tarteel.ai/resources/quran-script/57 (login required). Without it `glyph` is omitted               | no       |
 
 QUL downloads may arrive zipped or with other file names: unzip and rename to the paths above.
 
@@ -52,30 +52,42 @@ QUL downloads may arrive zipped or with other file names: unzip and rename to th
 
 ### QUL layout database, table `pages` (one row per line of a page)
 
+The file also has a table `info` (`Quran Complex V1 ( 1405 print )`, 604 pages, 15 lines per
+page, font `v1`), which is not used. Empty cells are stored as `''` (not `NULL`) on
+`surah_name` and `basmallah` lines; the reader treats both as null.
+
 | Column                          | Use                                                                                                         |
 | ------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | `page_number`                   | `words[].page`, `pages[].page`                                                                              |
 | `line_number`                   | `words[].line`; distinct line numbers per page → `pages[].lineCount`                                        |
 | `line_type`                     | `ayah` lines place words; `surah_name` and `basmallah` lines hold no words; any other value fails the build |
-| `first_word_id`, `last_word_id` | inclusive range of word ids (`words.word_index`) on an `ayah` line                                          |
+| `first_word_id`, `last_word_id` | inclusive range of word ids (`words.id`) on an `ayah` line                                                  |
 | `surah_number`, `is_centered`   | not used                                                                                                    |
 
-### QUL word-by-word script databases, table `words`
+### QUL word-by-word text database, table `words(id, location, surah, ayah, word, text)`
 
-| Column          | Use                                                                                         |
-| --------------- | ------------------------------------------------------------------------------------------- |
-| `word_index`    | global word id, joined with the layout's word ranges and between the text and glyph scripts |
-| `surah`, `ayah` | `words[].surah`, `words[].ayah`                                                             |
-| `word_key`      | `surah:ayah:position`; the position must equal the word's order inside its ayah             |
-| `text`          | `words[].text` (text script) or `words[].glyph` (glyph script)                              |
+| Column          | Use                                                                                 |
+| --------------- | ----------------------------------------------------------------------------------- |
+| `id`            | global word id (1..83668), joined with the layout's word ranges and with the glyphs |
+| `location`      | `surah:ayah:word`; must equal the three separate columns                            |
+| `surah`, `ayah` | `words[].surah`, `words[].ayah`                                                     |
+| `word`          | position in the ayah, counting the ayah-end marker; must equal the word's order     |
+| `text`          | `words[].text`, verbatim                                                            |
+
+### QUL glyph JSON (`words-glyph-v1.json`)
+
+An object keyed by location (`"1:1:1"`), each value
+`{ "id": 1, "surah": "1", "ayah": "1", "word": "1", "location": "1:1:1", "text": "ﭑ" }`
+(`surah`/`ayah`/`word` are numeric strings). `text` → `words[].glyph` (a code point of the QPC V1
+font of that word's page). The glyph entry must have the same `id`, surah and ayah as the text word.
+
+### Ayah-end markers and other signs
 
 The last QUL word of every ayah is its ayah-end marker (Arabic-Indic digits equal to the ayah
 number). Markers are checked and then dropped; the remaining words are numbered
-`wordIndex = 1..n` per ayah, and `ayahs[].wordCount = n`.
-
-This mapping follows QUL's published documentation
-(https://qul.tarteel.ai/resources/mushaf-layout/15/docs). The adapters check every documented
-column and fail with a clear message if the downloaded files differ.
+`wordIndex = 1..n` per ayah, and `ayahs[].wordCount = n`. Rub-el-hizb (`۞ `) and sajdah (` ۩`)
+signs are not separate words in QUL: they are part of the text of the first/last word of the
+ayah and are kept verbatim.
 
 ## Checks (`validate`)
 
@@ -85,6 +97,9 @@ column and fail with a clear message if the downloaded files differ.
 `WORD_INDEX_SEQUENCE` (1..wordCount per ayah), `TEXT_MISMATCH` (the letter skeleton of the QUL
 words of each ayah equals the skeleton of the Tanzil ayah, see `normalize.ts`), `JUZ_START`.
 
-`normalize` is only for comparing sources. It is never applied to stored or displayed text.
+`normalize` is only for comparing sources. Besides stripping marks, it folds a combining hamza
+(U+0654/U+0655) into a letter (ya/alef maqsura → ئ, waw → ؤ, after another letter → ء, on tatweel
+→ dropped), because QPC writes ئ as ya + kasra + hamza below in 15 ayahs and Tanzil writes one ء
+as a hamza mark in 2:72. With that rule, all 6236 ayahs match. It is never applied to stored or displayed text.
 Note that `ayahs[].textUthmani` (Tanzil encoding) and `words[].text` (KFGQPC Hafs encoding) use
 different Unicode conventions for the same Uthmani script, so render each with a matching font.

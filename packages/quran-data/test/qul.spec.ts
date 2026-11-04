@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import {
   mapQulWords,
+  parseQulWordsJson,
   readQulLayout,
   readQulWords,
   type QulLayoutLine,
@@ -107,7 +108,7 @@ describe('mapQulWords', () => {
   });
 });
 
-describe('QUL sqlite readers (documented schema)', () => {
+describe('QUL sqlite readers (schema of the real exports)', () => {
   let dir: string;
   beforeAll(() => {
     dir = mkdtempSync(join(tmpdir(), 'qul-'));
@@ -115,21 +116,21 @@ describe('QUL sqlite readers (documented schema)', () => {
     layoutDb.exec(`CREATE TABLE pages (page_number INTEGER, line_number INTEGER, line_type TEXT,
       is_centered INTEGER, first_word_id INTEGER, last_word_id INTEGER, surah_number INTEGER)`);
     const insertLine = layoutDb.prepare('INSERT INTO pages VALUES (?, ?, ?, ?, ?, ?, ?)');
-    insertLine.run(1, 2, 'ayah', 1, 1, 3, null);
-    insertLine.run(1, 1, 'surah_name', 1, null, null, 1);
+    insertLine.run(1, 2, 'ayah', 1, 1, 3, '');
+    insertLine.run(1, 1, 'surah_name', 1, '', '', 1);
     layoutDb.close();
     const wordsDb = new DatabaseSync(join(dir, 'words.db'));
     wordsDb.exec(
-      'CREATE TABLE words (word_index INTEGER, word_key TEXT, surah INTEGER, ayah INTEGER, text TEXT)',
+      'CREATE TABLE words (id INTEGER, location TEXT, surah INTEGER, ayah INTEGER, word INTEGER, text TEXT)',
     );
-    const insertWord = wordsDb.prepare('INSERT INTO words VALUES (?, ?, ?, ?, ?)');
-    insertWord.run(2, '1:1:2', 1, 1, 'ٱلۡمُعَلِّمُ');
-    insertWord.run(1, '1:1:1', 1, 1, 'قَالَ');
+    const insertWord = wordsDb.prepare('INSERT INTO words VALUES (?, ?, ?, ?, ?, ?)');
+    insertWord.run(2, '1:1:2', 1, 1, 2, 'ٱلۡمُعَلِّمُ');
+    insertWord.run(1, '1:1:1', 1, 1, 1, 'قَالَ');
     wordsDb.close();
   });
   afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
-  it('reads layout lines ordered by page and line', () => {
+  it('reads layout lines ordered by page and line, treating empty cells as null', () => {
     expect(readQulLayout(join(dir, 'layout.db'))).toEqual([
       line(1, 1, 'surah_name', null, null, 1),
       line(1, 2, 'ayah', 1, 3),
@@ -145,8 +146,36 @@ describe('QUL sqlite readers (documented schema)', () => {
 
   it('fails clearly when a documented column is missing', () => {
     const bad = new DatabaseSync(join(dir, 'bad.db'));
-    bad.exec('CREATE TABLE words (word_index INTEGER, text TEXT)');
+    bad.exec('CREATE TABLE words (id INTEGER, text TEXT)');
     bad.close();
-    expect(() => readQulWords(join(dir, 'bad.db'))).toThrow(/word_key/);
+    expect(() => readQulWords(join(dir, 'bad.db'))).toThrow(/location/);
+  });
+});
+
+describe('parseQulWordsJson', () => {
+  const entry = (id: number, location: string, text: string) => {
+    const [surah, ayah, word] = location.split(':');
+    return { id, surah, ayah, word, location, text };
+  };
+
+  it('reads words keyed by location, ordered by id', () => {
+    const json = JSON.stringify({
+      '1:1:2': entry(2, '1:1:2', 'ﭒ'),
+      '1:1:1': entry(1, '1:1:1', 'ﭑ'),
+    });
+    expect(parseQulWordsJson(json)).toEqual([
+      { wordIndex: 1, wordKey: '1:1:1', surah: 1, ayah: 1, text: 'ﭑ' },
+      { wordIndex: 2, wordKey: '1:1:2', surah: 1, ayah: 1, text: 'ﭒ' },
+    ]);
+  });
+
+  it('rejects an entry whose key and location differ', () => {
+    const json = JSON.stringify({ '1:1:2': entry(1, '1:1:1', 'ﭑ') });
+    expect(() => parseQulWordsJson(json)).toThrow(/location/);
+  });
+
+  it('rejects an entry whose columns disagree with its location', () => {
+    const json = JSON.stringify({ '1:1:1': { ...entry(1, '1:1:1', 'ﭑ'), ayah: '2' } });
+    expect(() => parseQulWordsJson(json)).toThrow(/columns/);
   });
 });
