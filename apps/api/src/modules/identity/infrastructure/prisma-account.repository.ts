@@ -1,0 +1,49 @@
+import { Injectable } from '@nestjs/common';
+import { TransactionHost } from '@nestjs-cls/transactional';
+import type { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
+import type { Account as AccountRow } from '@prisma/client';
+import type { PhoneNumber } from '../../../shared/domain/phone-number';
+import { newId } from '../../../shared/domain/ids';
+import type { AccountRepository } from '../application/account.repository.port';
+import { Account } from '../domain/account';
+
+function toDomain(row: AccountRow): Account {
+  return Account.restore({
+    id: row.id,
+    phone: row.phone,
+    passwordHash: row.passwordHash,
+    isPlatformAdmin: row.isPlatformAdmin,
+    createdAt: row.createdAt,
+  });
+}
+
+@Injectable()
+export class PrismaAccountRepository implements AccountRepository {
+  constructor(private readonly txHost: TransactionHost<TransactionalAdapterPrisma>) {}
+
+  async findByPhone(phone: PhoneNumber): Promise<Account | null> {
+    const row = await this.txHost.tx.account.findUnique({ where: { phone: phone.e164 } });
+    return row ? toDomain(row) : null;
+  }
+
+  async findById(id: string): Promise<Account | null> {
+    const row = await this.txHost.tx.account.findUnique({ where: { id } });
+    return row ? toDomain(row) : null;
+  }
+
+  async upsertByPhone(phone: PhoneNumber): Promise<Account> {
+    const row = await this.txHost.tx.account.upsert({
+      where: { phone: phone.e164 },
+      create: { id: newId(), phone: phone.e164 },
+      update: {},
+    });
+    return toDomain(row);
+  }
+
+  async save(account: Account): Promise<void> {
+    await this.txHost.tx.account.update({
+      where: { id: account.id },
+      data: { passwordHash: account.passwordHash, isPlatformAdmin: account.isPlatformAdmin },
+    });
+  }
+}
