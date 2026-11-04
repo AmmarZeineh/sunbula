@@ -96,6 +96,44 @@ describe('auth', () => {
     expect(r.body.error.code).toBe('INVITE_LOCKED');
   });
 
+  it('locked open invite + wrong code → 401 INVALID_INVITE (state not revealed)', async () => {
+    const phone = '+963944100012';
+    await seedInvite(phone);
+    for (let i = 0; i < 5; i++) {
+      await post('/auth/redeem', { phone, code: 'WRONG234', password: 'sunbula-pass' }).expect(401);
+    }
+    const r = await post('/auth/redeem', {
+      phone,
+      code: 'WRONG234',
+      password: 'sunbula-pass',
+    }).expect(401);
+    expect(r.body.error.code).toBe('INVALID_INVITE');
+  });
+
+  it('expired open invite + wrong code → 401 INVALID_INVITE; right code → 409 INVITE_EXPIRED', async () => {
+    const phone = '+963944100013';
+    const { code } = await seedInvite(phone);
+    await t.prisma.invite.updateMany({
+      where: { accountId: await accountIdOf(phone) },
+      data: { expiresAt: new Date('2020-01-01T00:00:00Z') },
+    });
+    const wrong = await post('/auth/redeem', {
+      phone,
+      code: 'WRONG234',
+      password: 'sunbula-pass',
+    }).expect(401);
+    expect(wrong.body.error.code).toBe('INVALID_INVITE');
+    const right = await post('/auth/redeem', { phone, code, password: 'sunbula-pass' }).expect(409);
+    expect(right.body.error.code).toBe('INVITE_EXPIRED');
+  });
+
+  it('a body that fails schema validation → 400 VALIDATION_FAILED', async () => {
+    const r = await post('/auth/login', { password: 'sunbula-pass' }).expect(400);
+    expect(r.body).toEqual({
+      error: { code: 'VALIDATION_FAILED', message: expect.stringContaining('phone') },
+    });
+  });
+
   it('a too-short password is rejected without burning an attempt', async () => {
     const phone = '+963944100004';
     const { code } = await seedInvite(phone);
