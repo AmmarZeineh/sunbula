@@ -1,16 +1,16 @@
 import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import path from 'node:path';
-import type { INestApplication } from '@nestjs/common';
+import type { INestApplication, Provider } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { PrismaClient } from '@prisma/client';
 import { Client } from 'pg';
 import { configureApp } from '../../src/configure-app';
 import { AppModule } from '../../src/app.module';
+import { PrismaService } from '../../src/shared/infrastructure/prisma/prisma.service';
 
 export interface TestApp {
   app: INestApplication;
-  prisma: PrismaClient;
+  prisma: PrismaService;
   close(): Promise<void>;
 }
 
@@ -45,30 +45,39 @@ async function createIsolatedDatabase(
  * Boots the real AppModule against an isolated database inside the per-run
  * Testcontainers Postgres (see global-setup.ts). Reused by every e2e test.
  */
-export async function createTestApp(): Promise<TestApp> {
+export async function createTestApp(options: { providers?: Provider[] } = {}): Promise<TestApp> {
   const adminUrl = process.env['TEST_PG_ADMIN_URL'];
   if (!adminUrl) throw new Error('TEST_PG_ADMIN_URL missing: run via the e2e Jest project');
 
   const db = await createIsolatedDatabase(adminUrl);
-  execFileSync('pnpm', ['exec', 'prisma', 'migrate', 'deploy'], {
-    cwd: apiRoot,
-    env: { ...process.env, DATABASE_URL: db.url },
-    stdio: 'pipe',
-  });
-  process.env['DATABASE_URL'] = db.url;
+  let app: INestApplication | undefined;
+  try {
+    execFileSync('pnpm', ['exec', 'prisma', 'migrate', 'deploy'], {
+      cwd: apiRoot,
+      env: { ...process.env, DATABASE_URL: db.url },
+      stdio: 'pipe',
+    });
+    process.env['DATABASE_URL'] = db.url;
 
-  const prisma = new PrismaClient({ datasources: { db: { url: db.url } } });
-  const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
-  const app = moduleRef.createNestApplication();
-  configureApp(app);
-  await app.init();
+    const moduleRef = await Test.createTestingModule({
+      imports: [AppModule],
+      providers: options.providers ?? [],
+    }).compile();
+    app = moduleRef.createNestApplication();
+    configureApp(app);
+    await app.init();
+  } catch (error) {
+    await app?.close();
+    await db.drop();
+    throw error;
+  }
 
+  const running = app;
   return {
-    app,
-    prisma,
+    app: running,
+    prisma: running.get(PrismaService),
     async close() {
-      await app.close();
-      await prisma.$disconnect();
+      await running.close();
       await db.drop();
     },
   };
