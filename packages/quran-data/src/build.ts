@@ -20,6 +20,8 @@ import {
   type TanzilText,
 } from './adapters/tanzil';
 import { CANONICAL_AYAH_COUNTS, PAGE_COUNT } from './canonical-counts';
+import { DIACRITIC_EXCEPTIONS } from './diacritic-exceptions';
+import { renderHafizReview } from './hafiz-review';
 import type { MushafDataset, MushafWord } from './model';
 import { validate } from './validate';
 
@@ -126,6 +128,7 @@ function main(): number {
     pageCount: PAGE_COUNT,
     juzStarts: meta.juzStarts,
     pageStarts: meta.pageStarts,
+    diacriticExceptions: DIACRITIC_EXCEPTIONS,
   });
   if (issues.length > 0) {
     for (const issue of issues) console.error(`${issue.code} ${issue.message}`);
@@ -139,6 +142,7 @@ function main(): number {
   writeFileSync(OUT, json, 'utf8');
   writeFileSync(`${OUT}.sha256`, `${sha}  mushaf-v1.json\n`, 'utf8');
   writeFileSync(join(ROOT, 'dist/TANZIL-NOTICE.txt'), `${text.notice}\n`, 'utf8');
+  writeFileSync(join(ROOT, 'HAFIZ-REVIEW.md'), renderHafizReview(ds, DIACRITIC_EXCEPTIONS), 'utf8');
   console.log(`OK ${ds.surahs.length} surahs, ${ds.ayahs.length} ayahs, ${ds.pages.length} pages`);
   console.log(glyphs ? 'Glyphs included (QPC V1).' : 'Glyphs omitted (no glyph source).');
   return 0;

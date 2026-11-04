@@ -1,5 +1,9 @@
 # Sources and licences
 
+> **Release status:** release of the dataset is blocked until a hafiz has signed off
+> `HAFIZ-REVIEW.md` (2 pinned Tanzil/QPC differences, 277 words under the hamza-alef convention),
+> and until KFGQPC permission for the QUL layout, text and glyphs is confirmed (see below).
+
 This file records what each source page says, as read on the download date. Nothing here is a
 legal interpretation. Where a source states no licence, that is written down as **unclear**.
 
