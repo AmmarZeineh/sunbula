@@ -6,7 +6,7 @@ cross-checked between two independent sources, and the build refuses to write an
 check fails.
 
 ```
-pnpm --filter quran-data build   # sources/ → dist/mushaf-v1.json + .sha256 + TANZIL-NOTICE.txt
+pnpm --filter quran-data build   # sources/ → dist/mushaf-v1.json + .sha256 + TANZIL-NOTICE.txt + HAFIZ-REVIEW.md
 pnpm --filter quran-data test    # fixture tests; real-data tests run when dist/mushaf-v1.json exists
 ```
 
@@ -94,8 +94,46 @@ ayah and are kept verbatim.
 `SURAH_COUNT`, `AYAH_COUNT_MISMATCH` (against `CANONICAL_AYAH_COUNTS`, the Kufan count),
 `GLOBAL_INDEX_SEQUENCE`, `PAGE_SEQUENCE` (1..604 contiguous, each with ≥ 1 word), `PAGE_START`
 (Tanzil page starts), `WORD_ORDER` (mushaf text order and page/line order agree),
-`WORD_INDEX_SEQUENCE` (1..wordCount per ayah), `TEXT_MISMATCH` (the letter skeleton of the QUL
+`WORD_INDEX_SEQUENCE` (1..wordCount per ayah), `DIACRITIC_MISMATCH` (see below), `TEXT_MISMATCH` (the letter skeleton of the QUL
 words of each ayah equals the skeleton of the Tanzil ayah, see `normalize.ts`), `JUZ_START`.
+
+### `DIACRITIC_MISMATCH`: diacritics cross-checked between Tanzil and QPC
+
+After the letter check passes, each ayah is compared again at the diacritic level
+(`src/diacritics.ts`). Both texts are rewritten into one form, and then compared code point by
+code point. The only rules are pairs that are two encodings of the same mark, plus signs that
+only QPC carries. No vowel mark is ever dropped. Occurrences are counts in the real sources:
+
+| Rule                                                                                                                          | Side   | Count                           |
+| ----------------------------------------------------------------------------------------------------------------------------- | ------ | ------------------------------- |
+| QPC sukun U+06E1 → U+0652 (Tanzil sukun)                                                                                      | QPC    | 37148                           |
+| QPC round sukun U+0652 (silent letter) → U+06DF (Tanzil silent-letter zero)                                                   | QPC    | 3988                            |
+| QPC open tanween U+0657 / U+065E / U+0656 (and Unicode U+08F0–U+08F2) → U+064B / U+064C / U+064D                              | QPC    | 2901 / 1807 / 1935              |
+| ya / waw + hamza below U+0655 → ئ / ؤ                                                                                         | QPC    | 13 / 1                          |
+| tatweel + hamza above + fatha + alef ≡ alef-hamza + madda (أٓ)                                                                | both   | 277 (Tanzil `ـَٔا` vs QPC `أٓ`) |
+| hamza mark U+0654 on superscript alef → ء (2:72)                                                                              | Tanzil | 1                               |
+| iqlab: tanween + small meem → vowel + small meem                                                                              | Tanzil | 338                             |
+| ishmam sign U+06EB → U+06EC (12:11)                                                                                           | Tanzil | 1                               |
+| removed: pause marks U+06D6–U+06DB, rub-el-hizb U+06DE, sajdah U+06E9, sajdah overline U+06E4, sakta U+06DC when not on a sad | QPC    | (not in Tanzil's default text)  |
+| removed: spaces and tatweel; ى ≡ ي (dotless final ya)                                                                         | both   | 34 / 3682                       |
+
+The `ـَٔا` ≡ `أٓ` rule is an **orthographic-convention rule** (accepted by controller ruling,
+2026-11-04): the two sources spell the same hamza + long alef differently in 277 words (272
+ayahs), and QPC's spelling is shipped.
+
+**Pinned exceptions** (`src/diacritic-exceptions.ts`): QPC is authoritative (KFGQPC's own text of
+the 1405H print, rendered glyph-for-glyph). Two words differ between the sources (17:7 word 12,
+52:37 word 7) and ship QPC's text. Each entry pins the exact Tanzil and QPC code points. A
+mismatch is suppressed only when both words equal the pins exactly and the rest of the ayah
+matches; otherwise the build fails (`DIACRITIC_MISMATCH`, or `DIACRITIC_EXCEPTION_STALE` when a
+pin no longer matches a source).
+
+**Hafiz sign-off:** the build also writes `HAFIZ-REVIEW.md` (deterministic). It lists the pinned
+exceptions and every word touched by the `ـَٔا` ≡ `أٓ` rule, with page and line. **Release of the
+dataset is blocked until a hafiz has signed off that file against the printed mushaf.**
+
+QPC-only details are **not** cross-checked by a second source: the open vs closed tanween shape,
+the `أٓ` vs `ـَٔا` spelling, pause marks, and the sajdah overline.
 
 `normalize` is only for comparing sources. Besides stripping marks, it folds a combining hamza
 (U+0654/U+0655) into a letter (ya/alef maqsura → ئ, waw → ؤ, after another letter → ء, on tatweel

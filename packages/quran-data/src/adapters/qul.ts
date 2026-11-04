@@ -230,7 +230,7 @@ export function mapQulWords(
     };
     if (glyphById) {
       const g = glyphById.get(w.wordIndex);
-      if (!g || g.surah !== w.surah || g.ayah !== w.ayah) {
+      if (!g || g.surah !== w.surah || g.ayah !== w.ayah || g.wordKey !== w.wordKey) {
         throw new Error(`The glyph source disagrees on the location of word ${loc(w)}`);
       }
       word.glyph = g.text;

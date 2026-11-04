@@ -1,6 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { parseTanzilMetadata } from '../src/adapters/tanzil';
 import { CANONICAL_AYAH_COUNTS } from '../src/canonical-counts';
+import { DIACRITIC_EXCEPTIONS, type DiacriticException } from '../src/diacritic-exceptions';
 import type { MushafDataset } from '../src/model';
 import { validate } from '../src/validate';
 import {
@@ -31,8 +33,16 @@ describe('validate (synthetic fixture)', () => {
     );
   });
 
-  it('accepts a word that differs from Tanzil only in diacritics encoding', () => {
-    expect(validate(alterWord(fixture, 1, 2, 1, 'كتب'), opts)).toEqual([]);
+  it('reports a word that lost its diacritics as DIACRITIC_MISMATCH only', () => {
+    expect(validate(alterWord(fixture, 1, 2, 1, 'كتب'), opts)).toEqual([
+      expect.objectContaining({ code: 'DIACRITIC_MISMATCH', surah: 1, ayah: 2 }),
+    ]);
+  });
+
+  it('reports a fatha written as a kasra', () => {
+    expect(validate(alterWord(fixture, 1, 2, 1, 'كِتَبَ'), opts)).toEqual([
+      expect.objectContaining({ code: 'DIACRITIC_MISMATCH', surah: 1, ayah: 2 }),
+    ]);
   });
 
   it('reports a page gap', () => {
@@ -122,6 +132,59 @@ describe('validate (synthetic fixture)', () => {
   });
 });
 
+describe('diacritic exceptions', () => {
+  const points = (s: string) => [...s].map((c) => c.codePointAt(0) ?? 0);
+  // Fixture word 1:2:1 written with a kasra in QUL where Tanzil has a fatha.
+  const tanzilWord = 'كَتَبَ';
+  const qulWord = 'كِتَبَ';
+  const ds = alterWord(fixture, 1, 2, 1, qulWord);
+  const exception: DiacriticException = {
+    surah: 1,
+    ayah: 2,
+    word: 1,
+    tanzil: points(tanzilWord),
+    qpc: points(qulWord),
+    reason: 'test',
+  };
+  const withExceptions = (...diacriticExceptions: DiacriticException[]) => ({
+    ...opts,
+    diacriticExceptions,
+  });
+
+  it('suppresses exactly its pinned mismatch', () => {
+    expect(validate(ds, opts)).toContainEqual(
+      expect.objectContaining({ code: 'DIACRITIC_MISMATCH', surah: 1, ayah: 2 }),
+    );
+    expect(validate(ds, withExceptions(exception))).toEqual([]);
+  });
+
+  it('fails again when the QUL side differs by one code point from the pin', () => {
+    const changed = alterWord(fixture, 1, 2, 1, 'كُتَبَ');
+    const issues = validate(changed, withExceptions(exception));
+    expect(issues).toContainEqual(expect.objectContaining({ code: 'DIACRITIC_MISMATCH' }));
+    expect(issues).toContainEqual(expect.objectContaining({ code: 'DIACRITIC_EXCEPTION_STALE' }));
+  });
+
+  it('fails again when the Tanzil side differs by one code point from the pin', () => {
+    const pinnedTanzil = [...exception.tanzil.slice(0, -1), 0x064f];
+    const issues = validate(ds, withExceptions({ ...exception, tanzil: pinnedTanzil }));
+    expect(issues).toContainEqual(expect.objectContaining({ code: 'DIACRITIC_MISMATCH' }));
+  });
+
+  it('still reports another difference in the same ayah', () => {
+    const twoChanges = alterWord(ds, 1, 2, 2, 'ٱلطِّالِبُ');
+    expect(validate(twoChanges, withExceptions(exception))).toContainEqual(
+      expect.objectContaining({ code: 'DIACRITIC_MISMATCH', surah: 1, ayah: 2 }),
+    );
+  });
+
+  it('reports an exception that no longer applies', () => {
+    expect(validate(fixture, withExceptions(exception))).toContainEqual(
+      expect.objectContaining({ code: 'DIACRITIC_EXCEPTION_STALE', surah: 1, ayah: 2 }),
+    );
+  });
+});
+
 const realPath = join(__dirname, '..', 'dist', 'mushaf-v1.json');
 const realDataPresent = existsSync(realPath);
 const describeIf = (condition: boolean) => (condition ? describe : describe.skip);
@@ -135,7 +198,30 @@ describeIf(realDataPresent)('real Madani dataset', () => {
   const onPage = (page: number) => real.words.filter((w) => w.page === page);
 
   it('has no validation errors', () => {
-    expect(validate(real, { counts: CANONICAL_AYAH_COUNTS, pageCount: 604 })).toEqual([]);
+    expect(
+      validate(real, {
+        counts: CANONICAL_AYAH_COUNTS,
+        pageCount: 604,
+        diacriticExceptions: DIACRITIC_EXCEPTIONS,
+      }),
+    ).toEqual([]);
+  });
+
+  const metadataPath = join(__dirname, '..', 'sources', 'tanzil', 'quran-data.xml');
+  describeIf(existsSync(metadataPath))('against Tanzil metadata', () => {
+    it('has the juz and page starts of Tanzil', () => {
+      const meta = parseTanzilMetadata(readFileSync(metadataPath, 'utf8'));
+      expect(meta.juzStarts).toHaveLength(30);
+      expect(meta.pageStarts).toHaveLength(604);
+      const issues = validate(real, {
+        counts: CANONICAL_AYAH_COUNTS,
+        pageCount: 604,
+        juzStarts: meta.juzStarts,
+        pageStarts: meta.pageStarts,
+        diacriticExceptions: DIACRITIC_EXCEPTIONS,
+      });
+      expect(issues).toEqual([]);
+    });
   });
 
   it('has 114 surahs, 6236 ayahs, 604 pages', () => {

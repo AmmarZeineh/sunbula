@@ -1,4 +1,6 @@
 import type { MushafDataset, MushafWord } from './model';
+import type { DiacriticException } from './diacritic-exceptions';
+import { describeDifference, qpcDiacriticForm, tanzilDiacriticForm } from './diacritics';
 import { normalize } from './normalize';
 
 export type ValidationCode =
@@ -10,6 +12,8 @@ export type ValidationCode =
   | 'WORD_ORDER'
   | 'WORD_INDEX_SEQUENCE'
   | 'TEXT_MISMATCH'
+  | 'DIACRITIC_MISMATCH'
+  | 'DIACRITIC_EXCEPTION_STALE'
   | 'JUZ_START';
 
 export interface ValidationIssue {
@@ -29,6 +33,8 @@ export interface ValidateOptions {
   juzStarts?: readonly { juz: number; surah: number; ayah: number }[];
   /** Reference page starts (e.g. Tanzil metadata): the first word of each page. */
   pageStarts?: readonly { page: number; surah: number; ayah: number }[];
+  /** Ruled word-level diacritic differences (see diacritic-exceptions.ts). */
+  diacriticExceptions?: readonly DiacriticException[];
 }
 
 const key = (surah: number, ayah: number) => `${surah}:${ayah}`;
@@ -40,7 +46,7 @@ export function validate(ds: MushafDataset, opts: ValidateOptions): ValidationIs
     ...checkPages(ds, opts),
     ...checkWordOrder(ds),
     ...checkWordIndexes(ds),
-    ...checkText(ds),
+    ...checkText(ds, opts),
     ...checkJuz(ds, opts),
   ];
 }
@@ -218,9 +224,21 @@ function checkWordIndexes(ds: MushafDataset): ValidationIssue[] {
 
 const skeleton = (text: string) => normalize(text).replace(/\s/g, '');
 
-function checkText(ds: MushafDataset): ValidationIssue[] {
+const codePoints = (s: string) => [...s].map((c) => c.codePointAt(0) ?? 0);
+const samePoints = (s: string, points: readonly number[]) => {
+  const actual = codePoints(s);
+  return actual.length === points.length && actual.every((p, i) => p === points[i]);
+};
+
+function checkText(ds: MushafDataset, opts: ValidateOptions): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
   const byAyah = wordsByAyah(ds);
+  const exceptionsByAyah = new Map<string, DiacriticException[]>();
+  for (const e of opts.diacriticExceptions ?? []) {
+    const list = exceptionsByAyah.get(key(e.surah, e.ayah)) ?? [];
+    list.push(e);
+    exceptionsByAyah.set(key(e.surah, e.ayah), list);
+  }
   for (const a of ds.ayahs) {
     const words = [...(byAyah.get(key(a.surah, a.ayah)) ?? [])].sort(
       (x, y) => x.wordIndex - y.wordIndex,
@@ -232,6 +250,55 @@ function checkText(ds: MushafDataset): ValidationIssue[] {
         surah: a.surah,
         ayah: a.ayah,
         message: `Ayah ${key(a.surah, a.ayah)}: Tanzil "${a.textUthmani}" vs QUL words "${fromWords}"`,
+      });
+      continue;
+    }
+
+    // Pinned exceptions: drop the pinned word from both sides only if both match exactly.
+    let tanzilWords = a.textUthmani.split(' ');
+    let qulWords = words;
+    for (const e of exceptionsByAyah.get(key(a.surah, a.ayah)) ?? []) {
+      const tw = tanzilWords[e.word - 1];
+      const qw = words.find((w) => w.wordIndex === e.word);
+      const pinned =
+        tw !== undefined &&
+        qw !== undefined &&
+        samePoints(tw, e.tanzil) &&
+        samePoints(qw.text, e.qpc);
+      const stillDiffers = pinned && tanzilDiacriticForm(tw) !== qpcDiacriticForm(qw.text);
+      if (!pinned || !stillDiffers) {
+        issues.push({
+          code: 'DIACRITIC_EXCEPTION_STALE',
+          surah: a.surah,
+          ayah: a.ayah,
+          message: `Exception ${key(e.surah, e.ayah)} word ${e.word} no longer matches the sources (Tanzil "${tw ?? ''}", QUL "${qw?.text ?? ''}")`,
+        });
+        continue;
+      }
+      tanzilWords = tanzilWords.map((w, i) => (i === e.word - 1 ? '' : w));
+      qulWords = qulWords.filter((w) => w.wordIndex !== e.word);
+    }
+
+    const tanzil = tanzilDiacriticForm(tanzilWords.join(' '));
+    const qpc = qpcDiacriticForm(qulWords.map((w) => w.text).join(' '));
+    if (tanzil !== qpc) {
+      const diff = describeDifference(tanzil, qpc);
+      issues.push({
+        code: 'DIACRITIC_MISMATCH',
+        surah: a.surah,
+        ayah: a.ayah,
+        message: `Ayah ${key(a.surah, a.ayah)}: Tanzil [${diff.left}] vs QUL [${diff.right}] (Tanzil "${a.textUthmani}", QUL "${fromWords}")`,
+      });
+    }
+  }
+  const ayahKeys = new Set(ds.ayahs.map((a) => key(a.surah, a.ayah)));
+  for (const e of opts.diacriticExceptions ?? []) {
+    if (!ayahKeys.has(key(e.surah, e.ayah))) {
+      issues.push({
+        code: 'DIACRITIC_EXCEPTION_STALE',
+        surah: e.surah,
+        ayah: e.ayah,
+        message: `Exception ${key(e.surah, e.ayah)} refers to an ayah that is not in the dataset`,
       });
     }
   }

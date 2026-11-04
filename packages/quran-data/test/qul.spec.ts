@@ -102,6 +102,11 @@ describe('mapQulWords', () => {
     );
   });
 
+  it('rejects a glyph source that disagrees on the word position', () => {
+    const shifted = glyphWords.map((w) => (w.wordIndex === 4 ? { ...w, wordKey: '1:2:2' } : w));
+    expect(() => mapQulWords(layout, textWords, shifted)).toThrow(/glyph/);
+  });
+
   it('rejects a glyph source that disagrees on the word location', () => {
     const shifted = glyphWords.map((w) => (w.wordIndex === 4 ? { ...w, ayah: 1 } : w));
     expect(() => mapQulWords(layout, textWords, shifted)).toThrow(/glyph/);
