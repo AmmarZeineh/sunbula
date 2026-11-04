@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
 import { ClsModule } from 'nestjs-cls';
 import { ClsPluginTransactional } from '@nestjs-cls/transactional';
 import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
@@ -7,9 +8,12 @@ import { QuranModule } from './modules/quran/quran.module';
 import { IdentityModule } from './modules/identity/identity.module';
 import { PrismaModule } from './shared/infrastructure/prisma/prisma.module';
 import { PrismaService } from './shared/infrastructure/prisma/prisma.service';
+import { SharedModule } from './shared/infrastructure/shared.module';
+import { AuthGuard } from './shared/presentation/auth.guard';
 
 @Module({
   imports: [
+    SharedModule,
     PrismaModule,
     IdentityModule,
     QuranModule,
@@ -25,5 +29,6 @@ import { PrismaService } from './shared/infrastructure/prisma/prisma.service';
     }),
   ],
   controllers: [HealthController],
+  providers: [{ provide: APP_GUARD, useClass: AuthGuard }],
 })
 export class AppModule {}

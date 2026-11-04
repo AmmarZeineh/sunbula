@@ -26,6 +26,13 @@ export class PrismaAccountRepository implements AccountRepository {
     return row ? toDomain(row) : null;
   }
 
+  async findByPhoneForUpdate(phone: PhoneNumber): Promise<Account | null> {
+    const locked = await this.txHost.tx.$queryRaw<{ id: string }[]>`
+      SELECT "id" FROM "Account" WHERE "phone" = ${phone.e164} FOR UPDATE`;
+    const id = locked[0]?.id;
+    return id ? this.findById(id) : null;
+  }
+
   async findById(id: string): Promise<Account | null> {
     const row = await this.txHost.tx.account.findUnique({ where: { id } });
     return row ? toDomain(row) : null;

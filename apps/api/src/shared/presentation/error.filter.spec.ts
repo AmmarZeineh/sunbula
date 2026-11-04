@@ -24,6 +24,7 @@ describe('DomainErrorFilter', () => {
     ['forbidden', 403],
     ['conflict', 409],
     ['unauthorized', 401],
+    ['rate_limited', 429],
   ] as const)('maps %s to %i', (kind, code) => {
     expect(run(new DomainError('X', 'm', kind)).status).toHaveBeenCalledWith(code);
   });
