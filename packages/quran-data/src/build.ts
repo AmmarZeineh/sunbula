@@ -6,7 +6,13 @@
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { mapQulWords, readQulLayout, readQulWords, type QulMapped } from './adapters/qul';
+import {
+  mapQulWords,
+  parseQulWordsJson,
+  readQulLayout,
+  readQulWords,
+  type QulMapped,
+} from './adapters/qul';
 import {
   parseTanzilMetadata,
   parseTanzilText,
@@ -23,7 +29,7 @@ export const SOURCES = {
   tanzilMetadata: join(ROOT, 'sources/tanzil/quran-data.xml'),
   qulLayout: join(ROOT, 'sources/qul/mushaf-layout-v1.db'),
   qulText: join(ROOT, 'sources/qul/words-text.db'),
-  qulGlyphs: join(ROOT, 'sources/qul/words-glyph-v1.db'),
+  qulGlyphs: join(ROOT, 'sources/qul/words-glyph-v1.json'),
 };
 const OUT = join(ROOT, 'dist/mushaf-v1.json');
 
@@ -109,7 +115,9 @@ function main(): number {
 
   const text = parseTanzilText(readFileSync(SOURCES.tanzilText, 'utf8'));
   const meta = parseTanzilMetadata(readFileSync(SOURCES.tanzilMetadata, 'utf8'));
-  const glyphs = existsSync(SOURCES.qulGlyphs) ? readQulWords(SOURCES.qulGlyphs) : undefined;
+  const glyphs = existsSync(SOURCES.qulGlyphs)
+    ? parseQulWordsJson(readFileSync(SOURCES.qulGlyphs, 'utf8'))
+    : undefined;
   const qul = mapQulWords(readQulLayout(SOURCES.qulLayout), readQulWords(SOURCES.qulText), glyphs);
   const ds = mergeSources(text, meta, qul);
 

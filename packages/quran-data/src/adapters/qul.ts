@@ -1,6 +1,6 @@
 /**
- * QUL adapter: mushaf layout database (`pages` table) + word-by-word script databases
- * (`words` table), as documented at https://qul.tarteel.ai/resources/mushaf-layout/15/docs.
+ * QUL adapter: mushaf layout database (`pages` table), word-by-word text database (`words` table)
+ * and word-by-word glyph JSON, matching the real QUL exports (see README).
  * Column mapping is documented in the package README.
  */
 import { DatabaseSync } from 'node:sqlite';
@@ -58,8 +58,10 @@ function int(row: Row, column: string): number {
   return n;
 }
 
+/** Empty cells are stored as NULL or as '' (the real V1 layout uses '' on non-ayah lines). */
 function intOrNull(row: Row, column: string): number | null {
-  return row[column] === null ? null : int(row, column);
+  const v = row[column];
+  return v === null || v === '' ? null : int(row, column);
 }
 
 function str(row: Row, column: string): string {
@@ -87,15 +89,60 @@ export function readQulLayout(path: string): QulLayoutLine[] {
   }));
 }
 
+/** Checks that `location` is `surah:ayah:word` and agrees with the separate columns. */
+function toQulWord(
+  id: number,
+  location: string,
+  surah: number,
+  ayah: number,
+  word: number,
+  text: string,
+): QulWord {
+  if (location !== `${surah}:${ayah}:${word}`) {
+    throw new Error(`Word id ${id} has location ${location} but columns ${surah}:${ayah}:${word}`);
+  }
+  return { wordIndex: id, wordKey: location, surah, ayah, text };
+}
+
+/** Word-by-word script as a QUL sqlite export: table `words(id, location, surah, ayah, word, text)`. */
 export function readQulWords(path: string): QulWord[] {
-  const columns = ['word_index', 'word_key', 'surah', 'ayah', 'text'];
-  return readTable(path, 'words', columns, 'word_index').map((r) => ({
-    wordIndex: int(r, 'word_index'),
-    wordKey: str(r, 'word_key'),
-    surah: int(r, 'surah'),
-    ayah: int(r, 'ayah'),
-    text: str(r, 'text'),
-  }));
+  const columns = ['id', 'location', 'surah', 'ayah', 'word', 'text'];
+  return readTable(path, 'words', columns, 'id').map((r) =>
+    toQulWord(
+      int(r, 'id'),
+      str(r, 'location'),
+      int(r, 'surah'),
+      int(r, 'ayah'),
+      int(r, 'word'),
+      str(r, 'text'),
+    ),
+  );
+}
+
+/**
+ * Word-by-word script as a QUL JSON export: an object keyed by location, each value
+ * `{ id, surah, ayah, word, location, text }` (surah/ayah/word are numeric strings).
+ */
+export function parseQulWordsJson(json: string): QulWord[] {
+  const data: unknown = JSON.parse(json);
+  if (typeof data !== 'object' || data === null || Array.isArray(data)) {
+    throw new Error('QUL word JSON must be an object keyed by location');
+  }
+  const words = Object.entries(data as Record<string, unknown>).map(([key, value]) => {
+    const r = value as Row;
+    const num = (column: string) => {
+      const v = r[column];
+      const n = typeof v === 'string' && /^\d+$/.test(v) ? Number(v) : v;
+      if (typeof n !== 'number' || !Number.isInteger(n)) {
+        throw new Error(`QUL word ${key}: expected an integer ${column}, got ${String(v)}`);
+      }
+      return n;
+    };
+    const location = str(r, 'location');
+    if (location !== key) throw new Error(`QUL word ${key} has location ${location}`);
+    return toQulWord(num('id'), location, num('surah'), num('ayah'), num('word'), str(r, 'text'));
+  });
+  return words.sort((a, b) => a.wordIndex - b.wordIndex);
 }
 
 /** Ayah number written by an ayah-end marker word (Arabic-Indic digits), or null for a real word. */
