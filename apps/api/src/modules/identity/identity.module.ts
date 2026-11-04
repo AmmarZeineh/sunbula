@@ -1,17 +1,71 @@
 import { Module } from '@nestjs/common';
+import { JwtModule } from '@nestjs/jwt';
+import { ThrottlerModule } from '@nestjs/throttler';
+import { ACCESS_TOKEN_VERIFIER } from '../../shared/application/access-token-verifier.port';
+import { APP_CONFIG, type AppConfig } from '../../shared/infrastructure/config';
 import { ACCOUNT_REPOSITORY } from './application/account.repository.port';
+import { IDENTITY_SETTINGS, type IdentitySettings } from './application/identity-settings.port';
 import { INVITE_REPOSITORY } from './application/invite.repository.port';
+import { IssueInviteService } from './application/issue-invite.service';
+import { LoginUseCase } from './application/login.use-case';
+import { LogoutUseCase } from './application/logout.use-case';
 import { PASSWORD_HASHER } from './application/password-hasher.port';
+import { RedeemInviteUseCase } from './application/redeem-invite.use-case';
+import { REFRESH_TOKEN_REPOSITORY } from './application/refresh-token.repository.port';
+import { RefreshUseCase } from './application/refresh.use-case';
+import { TokenIssuer } from './application/token-issuer';
+import { ACCESS_TOKEN_SERVICE } from './application/token.port';
 import { Argon2Hasher } from './infrastructure/argon2-hasher';
+import { ACCESS_TOKEN_TTL, JwtTokenService } from './infrastructure/jwt-token.service';
 import { PrismaAccountRepository } from './infrastructure/prisma-account.repository';
 import { PrismaInviteRepository } from './infrastructure/prisma-invite.repository';
+import { PrismaRefreshTokenRepository } from './infrastructure/prisma-refresh-token.repository';
+import { AuthController } from './presentation/auth.controller';
 
 @Module({
+  imports: [
+    JwtModule.registerAsync({
+      inject: [APP_CONFIG],
+      useFactory: (config: AppConfig) => ({
+        secret: config.jwtSecret,
+        signOptions: { algorithm: 'HS256', expiresIn: ACCESS_TOKEN_TTL },
+        verifyOptions: { algorithms: ['HS256'] },
+      }),
+    }),
+    ThrottlerModule.forRootAsync({
+      inject: [APP_CONFIG],
+      useFactory: (config: AppConfig) => [{ ttl: 60_000, limit: config.authThrottleLimit }],
+    }),
+  ],
+  controllers: [AuthController],
   providers: [
     { provide: ACCOUNT_REPOSITORY, useClass: PrismaAccountRepository },
     { provide: INVITE_REPOSITORY, useClass: PrismaInviteRepository },
+    { provide: REFRESH_TOKEN_REPOSITORY, useClass: PrismaRefreshTokenRepository },
     { provide: PASSWORD_HASHER, useClass: Argon2Hasher },
+    { provide: ACCESS_TOKEN_SERVICE, useClass: JwtTokenService },
+    { provide: ACCESS_TOKEN_VERIFIER, useExisting: ACCESS_TOKEN_SERVICE },
+    {
+      provide: IDENTITY_SETTINGS,
+      inject: [APP_CONFIG],
+      useFactory: (config: AppConfig): IdentitySettings => ({
+        invitePepper: config.invitePepper,
+        appDownloadUrl: config.appDownloadUrl,
+      }),
+    },
+    TokenIssuer,
+    IssueInviteService,
+    RedeemInviteUseCase,
+    LoginUseCase,
+    RefreshUseCase,
+    LogoutUseCase,
   ],
-  exports: [ACCOUNT_REPOSITORY, INVITE_REPOSITORY, PASSWORD_HASHER],
+  exports: [
+    ACCOUNT_REPOSITORY,
+    INVITE_REPOSITORY,
+    PASSWORD_HASHER,
+    ACCESS_TOKEN_VERIFIER,
+    IssueInviteService,
+  ],
 })
 export class IdentityModule {}
