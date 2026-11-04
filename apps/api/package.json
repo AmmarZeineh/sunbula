@@ -3,7 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "pnpm --filter contracts build && tsc -p tsconfig.build.json",
     "start": "node dist/src/main.js",
     "test": "jest --selectProjects unit",
     "test:e2e": "jest --selectProjects e2e",

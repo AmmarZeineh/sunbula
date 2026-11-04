@@ -84,6 +84,15 @@ describe('RedeemInviteUseCase', () => {
     expect(issued.invite.usedAt).toBeNull();
   });
 
+  it('wrong code never reveals the open invite state (expired → still INVALID_INVITE)', async () => {
+    const { useCase, clock, invite } = setup();
+    clock.set(new Date('2026-12-01T00:00:00Z'));
+    await expect(
+      useCase.execute({ phone: '+963944123456', code: 'WRONG234', password: 'sunbula-pass' }),
+    ).rejects.toMatchObject({ code: 'INVALID_INVITE' });
+    expect(invite.failedAttempts).toBe(1);
+  });
+
   it('unknown phone → INVALID_INVITE', async () => {
     const { useCase, plainCode } = setup();
     await expect(

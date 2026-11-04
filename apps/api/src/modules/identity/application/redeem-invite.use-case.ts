@@ -67,29 +67,24 @@ export class RedeemInviteUseCase {
     const account = await this.accounts.findByPhoneForUpdate(phone);
     if (!account) return null;
 
-    // The presented code's own invite gives the precise state (used, revoked, ...);
-    // any other code counts as a failure against the account's open invite.
+    // Only the presented code's own invite may reveal its state (used, revoked, ...).
+    // Any other code is a failure against the account's open invite and always answers
+    // INVALID_INVITE, so a guessed code never reveals whether that invite is locked or expired.
     const presented = await this.invites.findByCodeHash(codeHash);
-    const invite =
-      presented?.accountId === account.id
-        ? presented
-        : await this.invites.findActiveByAccount(account.id);
-    if (!invite) return null;
-
-    try {
-      invite.redeem(codeHash, this.clock);
-    } catch (error) {
-      if (error instanceof DomainError && error.code === 'INVITE_CODE_MISMATCH') {
-        invite.registerFailure();
-        await this.invites.save(invite);
-        return null;
+    if (presented?.accountId !== account.id) {
+      const open = await this.invites.findActiveByAccount(account.id);
+      if (open) {
+        open.registerFailure();
+        await this.invites.save(open);
       }
-      throw error;
+      return null;
     }
+
+    presented.redeem(codeHash, this.clock);
 
     account.setPasswordHash(passwordHash);
     await this.accounts.save(account);
-    await this.invites.save(invite);
+    await this.invites.save(presented);
     await this.refreshTokens.revokeAllForAccount(account.id, this.clock.now());
     return this.tokens.issue(account.id);
   }
