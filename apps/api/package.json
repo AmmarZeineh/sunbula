@@ -5,7 +5,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/src/main.js",
-    "test": "jest --selectProjects unit --passWithNoTests",
+    "test": "jest --selectProjects unit",
     "test:e2e": "jest --selectProjects e2e",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "prisma:generate": "prisma generate",
@@ -16,9 +16,11 @@
     "@nestjs/core": "^11.1.0",
     "@nestjs/platform-express": "^11.1.0",
     "@prisma/client": "^6.19.0",
+    "libphonenumber-js": "^1.13.15",
     "nestjs-zod": "^5.0.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1",
+    "uuid": "^11",
     "zod": "^4.1.0"
   },
   "devDependencies": {
