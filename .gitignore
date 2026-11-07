@@ -5,3 +5,4 @@ dist
 .superpowers/
 packages/quran-data/sources/
 coverage
+.DS_Store

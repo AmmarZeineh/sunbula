@@ -26,4 +26,11 @@ describe('Account', () => {
     a.setPasswordHash('hash');
     expect(a.passwordHash).toBe('hash');
   });
+
+  it('promoteToPlatformAdmin marks the account as platform admin', () => {
+    const a = Account.create(PhoneNumber.parse('0944123456'));
+    expect(a.isPlatformAdmin).toBe(false);
+    a.promoteToPlatformAdmin();
+    expect(a.isPlatformAdmin).toBe(true);
+  });
 });

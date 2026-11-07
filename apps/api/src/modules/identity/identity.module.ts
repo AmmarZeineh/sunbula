@@ -1,9 +1,14 @@
-import { Module } from '@nestjs/common';
+import { Module, type OnModuleInit } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { ACCESS_TOKEN_VERIFIER } from '../../shared/application/access-token-verifier.port';
+import { RoleSourceRegistry } from '../../shared/application/role-source.registry';
 import { APP_CONFIG, type AppConfig } from '../../shared/infrastructure/config';
 import { ACCOUNT_REPOSITORY } from './application/account.repository.port';
+import { AdminRoleSource } from './application/admin-role.source';
+import { ChangePasswordUseCase } from './application/change-password.use-case';
+import { CreateAdminUseCase } from './application/create-admin.use-case';
+import { GetMeUseCase } from './application/get-me.use-case';
 import { IDENTITY_SETTINGS, type IdentitySettings } from './application/identity-settings.port';
 import { INVITE_REPOSITORY } from './application/invite.repository.port';
 import { IssueInviteService } from './application/issue-invite.service';
@@ -21,6 +26,7 @@ import { PrismaAccountRepository } from './infrastructure/prisma-account.reposit
 import { PrismaInviteRepository } from './infrastructure/prisma-invite.repository';
 import { PrismaRefreshTokenRepository } from './infrastructure/prisma-refresh-token.repository';
 import { AuthController } from './presentation/auth.controller';
+import { MeController } from './presentation/me.controller';
 
 @Module({
   imports: [
@@ -37,7 +43,7 @@ import { AuthController } from './presentation/auth.controller';
       useFactory: (config: AppConfig) => [{ ttl: 60_000, limit: config.authThrottleLimit }],
     }),
   ],
-  controllers: [AuthController],
+  controllers: [AuthController, MeController],
   providers: [
     { provide: ACCOUNT_REPOSITORY, useClass: PrismaAccountRepository },
     { provide: INVITE_REPOSITORY, useClass: PrismaInviteRepository },
@@ -59,6 +65,10 @@ import { AuthController } from './presentation/auth.controller';
     LoginUseCase,
     RefreshUseCase,
     LogoutUseCase,
+    GetMeUseCase,
+    ChangePasswordUseCase,
+    CreateAdminUseCase,
+    AdminRoleSource,
   ],
   exports: [
     ACCOUNT_REPOSITORY,
@@ -68,4 +78,13 @@ import { AuthController } from './presentation/auth.controller';
     IssueInviteService,
   ],
 })
-export class IdentityModule {}
+export class IdentityModule implements OnModuleInit {
+  constructor(
+    private readonly roleSources: RoleSourceRegistry,
+    private readonly adminRoles: AdminRoleSource,
+  ) {}
+
+  onModuleInit(): void {
+    this.roleSources.register(this.adminRoles);
+  }
+}

@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import path from 'node:path';
-import type { INestApplication, Provider } from '@nestjs/common';
+import type { INestApplication, Provider, Type } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { Client } from 'pg';
 import { configureApp } from '../../src/configure-app';
@@ -45,7 +45,9 @@ async function createIsolatedDatabase(
  * Boots the real AppModule against an isolated database inside the per-run
  * Testcontainers Postgres (see global-setup.ts). Reused by every e2e test.
  */
-export async function createTestApp(options: { providers?: Provider[] } = {}): Promise<TestApp> {
+export async function createTestApp(
+  options: { providers?: Provider[]; controllers?: Type[] } = {},
+): Promise<TestApp> {
   const adminUrl = process.env['TEST_PG_ADMIN_URL'];
   if (!adminUrl) throw new Error('TEST_PG_ADMIN_URL missing: run via the e2e Jest project');
 
@@ -62,6 +64,7 @@ export async function createTestApp(options: { providers?: Provider[] } = {}): P
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule],
       providers: options.providers ?? [],
+      controllers: options.controllers ?? [],
     }).compile();
     app = moduleRef.createNestApplication();
     configureApp(app);

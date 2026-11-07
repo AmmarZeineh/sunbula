@@ -5,6 +5,7 @@
   "scripts": {
     "build": "pnpm --filter contracts build && tsc -p tsconfig.build.json",
     "start": "node dist/src/main.js",
+    "cli:create-admin": "pnpm --silent build && node dist/src/cli/create-admin.js",
     "test": "jest --selectProjects unit",
     "test:e2e": "jest --selectProjects e2e",
     "typecheck": "tsc --noEmit -p tsconfig.json",
