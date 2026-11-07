@@ -5,7 +5,7 @@ import {
   type ArgumentsHost,
   type ExceptionFilter,
 } from '@nestjs/common';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 
 interface ErrorBody {
   status: number;
@@ -36,12 +36,16 @@ const CLIENT_ERRORS: Record<number, Omit<ErrorBody, 'status'>> = {
   415: { code: 'UNSUPPORTED_MEDIA_TYPE', message: 'Unsupported media type' },
 };
 
-/** The status of an HttpException or of a body-parser (http-errors) error, e.g. 413. */
+/**
+ * The status of an HttpException or of a client error made with http-errors (body-parser's 413),
+ * which marks those `expose: true` with `statusCode === status`. Any other object carrying a
+ * `status` (e.g. an HTTP client's error from a call we made) is not the client's fault: null.
+ */
 function httpStatusOf(error: unknown): number | null {
   if (error instanceof HttpException) return error.getStatus();
   if (typeof error !== 'object' || error === null) return null;
-  const { status } = error as { status?: unknown };
-  return typeof status === 'number' ? status : null;
+  const { status, statusCode, expose } = error as Record<string, unknown>;
+  return typeof status === 'number' && statusCode === status && expose === true ? status : null;
 }
 
 function classify(error: unknown): ErrorBody {
@@ -64,12 +68,16 @@ export class FallbackErrorFilter implements ExceptionFilter {
 
   catch(error: unknown, host: ArgumentsHost): void {
     const body = classify(error);
+    const http = host.switchToHttp();
     if (body.status >= 500) {
+      const request = http.getRequest<Request>();
       const described = error instanceof Error ? error : new Error(String(error));
-      this.logger.error(described.message, described.stack ?? '');
+      this.logger.error(
+        `${request.method} ${request.originalUrl}: ${described.message}`,
+        described.stack ?? '',
+      );
     }
-    host
-      .switchToHttp()
+    http
       .getResponse<Response>()
       .status(body.status)
       .json({ error: { code: body.code, message: body.message } });

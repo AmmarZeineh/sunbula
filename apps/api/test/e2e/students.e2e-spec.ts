@@ -183,6 +183,7 @@ describe('students and guardians', () => {
         },
       ]);
       const detail = await as(token).get(`/students/${created.student.id}`).expect(200);
+      expect(detail.body.view).toBe('current');
       expect(detail.body.guardians).toEqual([
         {
           accountId: await accountIdOf('+963944510001'),
@@ -703,9 +704,18 @@ describe('students and guardians', () => {
       },
     });
     const history = await as(managerB.accessToken).get(`/students/${student.id}`).expect(200);
-    expect(history.body).toEqual({ id: student.id, fullName: 'Omar', status: 'ACTIVE' });
+    expect(history.body).toEqual({
+      view: 'history',
+      id: student.id,
+      fullName: 'Omar',
+      status: 'ACTIVE',
+    });
     const current = await as(managerA.accessToken).get(`/students/${student.id}`).expect(200);
-    expect(current.body).toMatchObject({ currentMosqueId: mosqueA, guardians: expect.any(Array) });
+    expect(current.body).toMatchObject({
+      view: 'current',
+      currentMosqueId: mosqueA,
+      guardians: expect.any(Array),
+    });
     await as(teacherB1.accessToken).get(`/students/${student.id}`).expect(403);
 
     const canView = async (who: string, mosqueId: string) =>

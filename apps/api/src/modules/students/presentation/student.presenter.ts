@@ -27,10 +27,16 @@ export function presentStudent(student: Student): StudentDto {
 /** The history view carries no placement and no guardians (see studentHistoryViewSchema). */
 export function presentStudentView(view: StudentView): StudentDetailDto | StudentHistoryViewDto {
   if (view.scope === 'history') {
-    return { id: view.student.id, fullName: view.student.fullName, status: view.student.status };
+    return {
+      view: 'history',
+      id: view.student.id,
+      fullName: view.student.fullName,
+      status: view.student.status,
+    };
   }
   return {
     ...presentStudent(view.student),
+    view: 'current',
     guardians: view.guardians.map((g) => ({
       accountId: g.accountId,
       phone: g.phone,

@@ -171,7 +171,11 @@ describe('transfers between mosques', () => {
     expect(guardians).toEqual([expect.objectContaining({ removedAt: null })]);
 
     const detail = await as(guardianToken).get(`/students/${student.id}`).expect(200);
-    expect(detail.body).toMatchObject({ currentMosqueId: mosqueB, guardians: [expect.anything()] });
+    expect(detail.body).toMatchObject({
+      view: 'current',
+      currentMosqueId: mosqueB,
+      guardians: [expect.anything()],
+    });
     const me = await as(guardianToken).get('/me').expect(200);
     expect(me.body.roles).toEqual([expect.objectContaining({ mosqueName: 'Mosque B' })]);
   });
@@ -181,7 +185,11 @@ describe('transfers between mosques', () => {
     expect(await canView(managerB.accessToken, student.id, mosqueA)).toBe(true);
     expect(await canView(teacherB.accessToken, student.id, mosqueA)).toBe(true);
     const detail = await as(managerB.accessToken).get(`/students/${student.id}`).expect(200);
-    expect(detail.body).toMatchObject({ currentMosqueId: mosqueB, guardians: expect.any(Array) });
+    expect(detail.body).toMatchObject({
+      view: 'current',
+      currentMosqueId: mosqueB,
+      guardians: expect.any(Array),
+    });
     const listed = await as(managerB.accessToken).get(`/mosques/${mosqueB}/students`).expect(200);
     expect(listed.body.map((s: StudentBody) => s.id)).toContain(student.id);
   });
@@ -193,7 +201,12 @@ describe('transfers between mosques', () => {
     expect(await canView(teacherA.accessToken, student.id, mosqueA)).toBe(false);
 
     const history = await as(managerA.accessToken).get(`/students/${student.id}`).expect(200);
-    expect(history.body).toEqual({ id: student.id, fullName: 'Omar', status: 'ACTIVE' });
+    expect(history.body).toEqual({
+      view: 'history',
+      id: student.id,
+      fullName: 'Omar',
+      status: 'ACTIVE',
+    });
     await as(teacherA.accessToken).get(`/students/${student.id}`).expect(403);
     const listed = await as(managerA.accessToken).get(`/mosques/${mosqueA}/students`).expect(200);
     expect(listed.body.map((s: StudentBody) => s.id)).not.toContain(student.id);

@@ -159,16 +159,29 @@ export function zodComponents(
   };
 }
 
-/** Points every `$ref` to a renamed component at its new name. */
+/** Points every `$ref`, and every discriminator mapping, to a renamed component's new name. */
 export function renameRefs<T>(value: T, renames: Record<string, string>): T {
+  const renamed = (ref: string) => {
+    if (!ref.startsWith(REF_PREFIX)) return ref;
+    const name = ref.slice(REF_PREFIX.length);
+    return `${REF_PREFIX}${renames[name] ?? name}`;
+  };
   const visit = (node: unknown): unknown => {
     if (Array.isArray(node)) return node.map(visit);
     if (node === null || typeof node !== 'object') return node;
     return Object.fromEntries(
       Object.entries(node).map(([key, item]) => {
-        if (key === '$ref' && typeof item === 'string' && item.startsWith(REF_PREFIX)) {
-          const name = item.slice(REF_PREFIX.length);
-          return [key, `${REF_PREFIX}${renames[name] ?? name}`];
+        if (key === '$ref' && typeof item === 'string') return [key, renamed(item)];
+        if (key === 'mapping' && item !== null && typeof item === 'object') {
+          return [
+            key,
+            Object.fromEntries(
+              Object.entries(item).map(([value, ref]) => [
+                value,
+                typeof ref === 'string' ? renamed(ref) : visit(ref),
+              ]),
+            ),
+          ];
         }
         return [key, visit(item)];
       }),
