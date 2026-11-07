@@ -12,7 +12,7 @@ import { PrismaAttendanceRoster } from './infrastructure/prisma-attendance-roste
 import { PrismaSessionRepository } from './infrastructure/prisma-session.repository';
 import { AttendanceController } from './presentation/attendance.controller';
 
-/** Revisions and the notification outbox come from the global shared modules. */
+/** Revisions and the notification outbox come from global modules. */
 @Module({
   imports: [CirclesModule],
   controllers: [AttendanceController],

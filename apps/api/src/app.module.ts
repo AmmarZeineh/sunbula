@@ -13,8 +13,8 @@ import { PaperHistoryModule } from './modules/paper-history/paper-history.module
 import { AttendanceModule } from './modules/attendance/attendance.module';
 import { RecitationModule } from './modules/recitation/recitation.module';
 import { ProgressModule } from './modules/progress/progress.module';
+import { NotificationsModule } from './modules/notifications/notifications.module';
 import { AccessModule } from './shared/infrastructure/access.module';
-import { NotificationOutboxModule } from './shared/infrastructure/notification-outbox.module';
 import { PrismaModule } from './shared/infrastructure/prisma/prisma.module';
 import { PrismaService } from './shared/infrastructure/prisma/prisma.service';
 import { RevisionsModule } from './shared/infrastructure/revisions.module';
@@ -27,7 +27,6 @@ import { AuthGuard } from './shared/presentation/auth.guard';
     PrismaModule,
     AccessModule,
     RevisionsModule,
-    NotificationOutboxModule,
     IdentityModule,
     MosquesModule,
     CirclesModule,
@@ -36,6 +35,7 @@ import { AuthGuard } from './shared/presentation/auth.guard';
     AttendanceModule,
     RecitationModule,
     ProgressModule,
+    NotificationsModule,
     QuranModule,
     ClsModule.forRoot({
       global: true,
