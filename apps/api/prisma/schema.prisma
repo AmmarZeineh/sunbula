@@ -8,15 +8,16 @@ datasource db {
 }
 
 model Account {
-  id              String         @id @db.Uuid
-  phone           String         @unique
+  id              String            @id @db.Uuid
+  phone           String            @unique
   passwordHash    String?
-  isPlatformAdmin Boolean        @default(false)
-  createdAt       DateTime       @default(now()) @db.Timestamptz(3)
+  isPlatformAdmin Boolean           @default(false)
+  createdAt       DateTime          @default(now()) @db.Timestamptz(3)
   invites         Invite[]
   refreshTokens   RefreshToken[]
   managedMosques  Mosque[]
   taughtCircles   Circle[]
+  guardianships   StudentGuardian[]
 }
 
 model Invite {
@@ -62,6 +63,8 @@ model Mosque {
   createdAt        DateTime     @db.Timestamptz(3)
   deactivatedAt    DateTime?    @db.Timestamptz(3)
   circles          Circle[]
+  currentStudents  Student[]
+  enrollments      Enrollment[]
 
   @@index([managerAccountId])
 }
@@ -83,7 +86,68 @@ model Circle {
   status           CircleStatus @default(ACTIVE)
   createdAt        DateTime     @db.Timestamptz(3)
   archivedAt       DateTime?    @db.Timestamptz(3)
+  currentStudents  Student[]
+  enrollments      Enrollment[]
 
   @@index([mosqueId])
   @@index([teacherAccountId])
+}
+
+enum StudentStatus {
+  ACTIVE
+  INACTIVE
+}
+
+/// A student has no account; guardians follow them. Never deleted: deactivated instead.
+/// An INACTIVE student keeps currentMosqueId (their last mosque) and has no currentCircleId.
+model Student {
+  id              String            @id @db.Uuid
+  fullName        String
+  status          StudentStatus     @default(ACTIVE)
+  currentCircleId String?           @db.Uuid
+  currentCircle   Circle?           @relation(fields: [currentCircleId], references: [id], onDelete: Restrict)
+  currentMosqueId String?           @db.Uuid
+  currentMosque   Mosque?           @relation(fields: [currentMosqueId], references: [id], onDelete: Restrict)
+  createdAt       DateTime          @db.Timestamptz(3)
+  guardians       StudentGuardian[]
+  enrollments     Enrollment[]
+
+  @@index([currentCircleId])
+  @@index([currentMosqueId])
+}
+
+/// Removing a guardian sets removedAt; re-adding creates a new row.
+/// The migration adds a partial unique index on (studentId, accountId) WHERE "removedAt" IS NULL
+/// (Prisma cannot express it), so one account has at most one active guardianship per student.
+model StudentGuardian {
+  id        String    @id @db.Uuid
+  studentId String    @db.Uuid
+  student   Student   @relation(fields: [studentId], references: [id])
+  accountId String    @db.Uuid
+  account   Account   @relation(fields: [accountId], references: [id])
+  /// The account that added this guardian (like Invite.issuedBy, no FK).
+  addedBy   String    @db.Uuid
+  addedAt   DateTime  @db.Timestamptz(3)
+  removedAt DateTime? @db.Timestamptz(3)
+
+  @@index([studentId])
+  @@index([accountId])
+}
+
+/// One row per stay in a circle. The migration adds a partial unique index on (studentId)
+/// WHERE "endedAt" IS NULL (Prisma cannot express it): at most one open enrollment per student.
+model Enrollment {
+  id        String    @id @db.Uuid
+  studentId String    @db.Uuid
+  student   Student   @relation(fields: [studentId], references: [id])
+  circleId  String    @db.Uuid
+  circle    Circle    @relation(fields: [circleId], references: [id])
+  mosqueId  String    @db.Uuid
+  mosque    Mosque    @relation(fields: [mosqueId], references: [id])
+  startedAt DateTime  @db.Timestamptz(3)
+  endedAt   DateTime? @db.Timestamptz(3)
+
+  @@index([studentId])
+  @@index([circleId])
+  @@index([mosqueId])
 }

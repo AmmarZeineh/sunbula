@@ -1,0 +1,79 @@
+import { z } from 'zod';
+import { issuedInviteSchema, phoneSchema } from './common';
+
+/** Trimmed, 1–120 characters (the API domain enforces the same rule). */
+export const studentNameSchema = z.string().trim().min(1).max(120);
+
+export const studentIdParamsSchema = z.object({ id: z.uuid() });
+export type StudentIdParams = z.infer<typeof studentIdParamsSchema>;
+
+export const studentGuardianParamsSchema = z.object({ id: z.uuid(), accountId: z.uuid() });
+export type StudentGuardianParams = z.infer<typeof studentGuardianParamsSchema>;
+
+export const circleStudentsParamsSchema = z.object({ circleId: z.uuid() });
+export type CircleStudentsParams = z.infer<typeof circleStudentsParamsSchema>;
+
+export const mosqueStudentsParamsSchema = z.object({ mosqueId: z.uuid() });
+export type MosqueStudentsParams = z.infer<typeof mosqueStudentsParamsSchema>;
+
+/**
+ * At least one guardian number. The API parses each (INVALID_PHONE), counts the same number
+ * written differently once, and accepts at most 4 distinct numbers (TOO_MANY_GUARDIANS).
+ */
+export const createStudentRequestSchema = z.object({
+  fullName: studentNameSchema,
+  guardianPhones: z.array(phoneSchema).min(1).max(16),
+});
+export type CreateStudentRequest = z.infer<typeof createStudentRequestSchema>;
+
+export const renameStudentRequestSchema = z.object({ fullName: studentNameSchema });
+export type RenameStudentRequest = z.infer<typeof renameStudentRequestSchema>;
+
+/** The target circle must be an active circle of the student's current mosque. */
+export const moveStudentRequestSchema = z.object({ circleId: z.uuid() });
+export type MoveStudentRequest = z.infer<typeof moveStudentRequestSchema>;
+
+export const addGuardianRequestSchema = z.object({ phone: phoneSchema });
+export type AddGuardianRequest = z.infer<typeof addGuardianRequestSchema>;
+
+export const studentStatusSchema = z.enum(['ACTIVE', 'INACTIVE']);
+export type StudentStatus = z.infer<typeof studentStatusSchema>;
+
+/** An INACTIVE student has no current circle and keeps its last mosque. */
+export const studentSchema = z.object({
+  id: z.string(),
+  fullName: z.string(),
+  status: studentStatusSchema,
+  currentCircleId: z.string().nullable(),
+  currentMosqueId: z.string(),
+  createdAt: z.string(),
+});
+export type StudentResponse = z.infer<typeof studentSchema>;
+
+/** An active guardian; `phone` is E.164. */
+export const guardianSchema = z.object({
+  accountId: z.string(),
+  phone: z.string(),
+  addedAt: z.string(),
+});
+export type GuardianResponse = z.infer<typeof guardianSchema>;
+
+export const studentDetailSchema = studentSchema.extend({ guardians: z.array(guardianSchema) });
+export type StudentDetailResponse = z.infer<typeof studentDetailSchema>;
+
+/** One entry per distinct guardian number (E.164); `invite` only for an account without a password. */
+export const guardianInviteSchema = z.object({
+  phone: z.string(),
+  invite: issuedInviteSchema.optional(),
+});
+export type GuardianInviteResponse = z.infer<typeof guardianInviteSchema>;
+
+export const createStudentResponseSchema = z.object({
+  student: studentSchema,
+  invites: z.array(guardianInviteSchema),
+});
+export type CreateStudentResponse = z.infer<typeof createStudentResponseSchema>;
+
+/** `invite` only when a new guardian account has no password yet; omitted when already a guardian. */
+export const addGuardianResponseSchema = z.object({ invite: issuedInviteSchema.optional() });
+export type AddGuardianResponse = z.infer<typeof addGuardianResponseSchema>;

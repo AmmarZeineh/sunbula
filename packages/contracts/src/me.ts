@@ -23,7 +23,8 @@ export const roleSchema = z.discriminatedUnion('role', [
     role: z.literal('GUARDIAN'),
     studentId: z.string(),
     studentName: z.string(),
-    mosqueName: z.string(),
+    /** The student's current (or, when deactivated, last) mosque; null-safe. */
+    mosqueName: z.string().nullable(),
   }),
 ]);
 export type Role = z.infer<typeof roleSchema>;

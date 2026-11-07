@@ -8,6 +8,7 @@ import { QuranModule } from './modules/quran/quran.module';
 import { IdentityModule } from './modules/identity/identity.module';
 import { MosquesModule } from './modules/mosques/mosques.module';
 import { CirclesModule } from './modules/circles/circles.module';
+import { StudentsModule } from './modules/students/students.module';
 import { AccessModule } from './shared/infrastructure/access.module';
 import { PrismaModule } from './shared/infrastructure/prisma/prisma.module';
 import { PrismaService } from './shared/infrastructure/prisma/prisma.service';
@@ -22,6 +23,7 @@ import { AuthGuard } from './shared/presentation/auth.guard';
     IdentityModule,
     MosquesModule,
     CirclesModule,
+    StudentsModule,
     QuranModule,
     ClsModule.forRoot({
       global: true,

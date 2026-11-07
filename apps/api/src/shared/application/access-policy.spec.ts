@@ -1,5 +1,10 @@
 import type { DomainError } from '../domain/domain-error';
-import type { AccessReadPort, CircleAccess, MosqueAccessStatus } from './access-read.port';
+import type {
+  AccessReadPort,
+  CircleAccess,
+  MosqueAccessStatus,
+  StudentPlacement,
+} from './access-read.port';
 import { AccessPolicy } from './access-policy';
 
 interface FakeMosque {
@@ -7,11 +12,18 @@ interface FakeMosque {
   status: MosqueAccessStatus;
 }
 
+interface FakeStudent extends StudentPlacement {
+  /** Active guardians only; a removed guardian is simply not listed. */
+  guardians: string[];
+  enrollmentMosqueIds: string[];
+}
+
 class FakeAccessRead implements AccessReadPort {
   constructor(
     private readonly admins: string[] = [],
     private readonly mosques: Record<string, FakeMosque> = {},
     private readonly circles: Record<string, CircleAccess> = {},
+    private readonly students: Record<string, FakeStudent> = {},
   ) {}
   async isPlatformAdmin(accountId: string): Promise<boolean> {
     return this.admins.includes(accountId);
@@ -25,12 +37,29 @@ class FakeAccessRead implements AccessReadPort {
   async circle(circleId: string): Promise<CircleAccess | null> {
     return this.circles[circleId] ?? null;
   }
+  async studentPlacement(studentId: string): Promise<StudentPlacement | null> {
+    const student = this.students[studentId];
+    return student
+      ? { currentCircleId: student.currentCircleId, currentMosqueId: student.currentMosqueId }
+      : null;
+  }
+  async isActiveGuardian(studentId: string, accountId: string): Promise<boolean> {
+    return this.students[studentId]?.guardians.includes(accountId) ?? false;
+  }
+  async enrollmentMosqueIds(studentId: string): Promise<string[]> {
+    return this.students[studentId]?.enrollmentMosqueIds ?? [];
+  }
 }
 
 const admin = { accountId: 'admin' };
 const someone = { accountId: 'someone' };
 const manager = { accountId: 'manager' };
 const teacher = { accountId: 'teacher' };
+const otherManager = { accountId: 'other-manager' };
+const otherTeacher = { accountId: 'other-teacher' };
+const oldManager = { accountId: 'old-manager' };
+const guardian = { accountId: 'guardian' };
+const otherGuardian = { accountId: 'other-guardian' };
 
 async function expectNotAllowed(promise: Promise<unknown>): Promise<void> {
   await expect(promise).rejects.toMatchObject<Partial<DomainError>>({
@@ -54,10 +83,34 @@ describe('AccessPolicy', () => {
         active: { managerAccountId: 'manager', status: 'ACTIVE' },
         deactivated: { managerAccountId: 'manager', status: 'DEACTIVATED' },
         other: { managerAccountId: 'other-manager', status: 'ACTIVE' },
+        old: { managerAccountId: 'old-manager', status: 'ACTIVE' },
       },
       {
         circle: { mosqueId: 'active', teacherAccountId: 'teacher', status: 'ACTIVE' },
         archived: { mosqueId: 'active', teacherAccountId: 'teacher', status: 'ARCHIVED' },
+        'other-circle': { mosqueId: 'other', teacherAccountId: 'other-teacher', status: 'ACTIVE' },
+      },
+      {
+        // Was enrolled in mosque `old` before moving to `active`.
+        student: {
+          currentCircleId: 'circle',
+          currentMosqueId: 'active',
+          guardians: ['guardian'],
+          enrollmentMosqueIds: ['old', 'active'],
+        },
+        'other-student': {
+          currentCircleId: 'other-circle',
+          currentMosqueId: 'other',
+          guardians: ['other-guardian'],
+          enrollmentMosqueIds: ['other'],
+        },
+        // Deactivated: left its circle, stays visible to its last mosque.
+        inactive: {
+          currentCircleId: null,
+          currentMosqueId: 'active',
+          guardians: ['guardian'],
+          enrollmentMosqueIds: ['active'],
+        },
       },
     ),
   );
@@ -133,10 +186,77 @@ describe('AccessPolicy', () => {
     });
   });
 
-  it.each([admin, someone, manager])('denies rules not backed by data yet (%o)', async (actor) => {
-    await expectNotAllowed(policy.assertCanViewStudent(actor, 'student'));
-    await expect(
-      policy.canViewRecord(actor, { studentId: 'student', mosqueId: 'active' }),
-    ).resolves.toBe(false);
+  describe('assertCanViewStudent', () => {
+    it.each([
+      ['an active guardian', guardian],
+      ['the manager of the current mosque', manager],
+      ['the teacher of the current circle', teacher],
+      ['the manager of a mosque in the enrollment history', oldManager],
+    ])('lets %s pass', async (_who, actor) => {
+      await expect(policy.assertCanViewStudent(actor, 'student')).resolves.toBeUndefined();
+    });
+
+    it.each([
+      ['an unrelated account', someone],
+      ['a platform admin', admin],
+      ['the manager of another mosque', otherManager],
+      ['the teacher of a circle in another mosque', otherTeacher],
+      ['the guardian of another child', otherGuardian],
+    ])('rejects %s with NOT_ALLOWED', async (_who, actor) => {
+      await expectNotAllowed(policy.assertCanViewStudent(actor, 'student'));
+    });
+
+    it('answers STUDENT_NOT_FOUND for an unknown student', async () => {
+      await expect(policy.assertCanViewStudent(manager, 'missing')).rejects.toMatchObject<
+        Partial<DomainError>
+      >({ code: 'STUDENT_NOT_FOUND', kind: 'not_found' });
+    });
+
+    it('keeps a deactivated student visible to its guardian and last mosque, not its old teacher', async () => {
+      await expect(policy.assertCanViewStudent(guardian, 'inactive')).resolves.toBeUndefined();
+      await expect(policy.assertCanViewStudent(manager, 'inactive')).resolves.toBeUndefined();
+      await expectNotAllowed(policy.assertCanViewStudent(teacher, 'inactive'));
+    });
+  });
+
+  describe('canViewRecord', () => {
+    const currentRecord = { studentId: 'student', mosqueId: 'active' };
+    const oldRecord = { studentId: 'student', mosqueId: 'old' };
+
+    it.each([guardian, manager, teacher])(
+      'lets guardian, current manager and current teacher see records from any mosque (%o)',
+      async (actor) => {
+        await expect(policy.canViewRecord(actor, currentRecord)).resolves.toBe(true);
+        await expect(policy.canViewRecord(actor, oldRecord)).resolves.toBe(true);
+      },
+    );
+
+    it("lets the old mosque's manager see only the records made in their mosque", async () => {
+      await expect(policy.canViewRecord(oldManager, oldRecord)).resolves.toBe(true);
+      await expect(policy.canViewRecord(oldManager, currentRecord)).resolves.toBe(false);
+    });
+
+    it.each([someone, admin, otherManager, otherTeacher, otherGuardian])(
+      'denies anyone else (%o)',
+      async (actor) => {
+        await expect(policy.canViewRecord(actor, currentRecord)).resolves.toBe(false);
+        await expect(policy.canViewRecord(actor, oldRecord)).resolves.toBe(false);
+      },
+    );
+
+    it('denies the old teacher of a deactivated student', async () => {
+      await expect(
+        policy.canViewRecord(teacher, { studentId: 'inactive', mosqueId: 'active' }),
+      ).resolves.toBe(false);
+      await expect(
+        policy.canViewRecord(manager, { studentId: 'inactive', mosqueId: 'active' }),
+      ).resolves.toBe(true);
+    });
+
+    it('denies everyone for an unknown student', async () => {
+      await expect(
+        policy.canViewRecord(manager, { studentId: 'missing', mosqueId: 'active' }),
+      ).resolves.toBe(false);
+    });
   });
 });

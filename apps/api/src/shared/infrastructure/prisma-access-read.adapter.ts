@@ -6,6 +6,7 @@ import type {
   AccessReadPort,
   CircleAccess,
   MosqueAccessStatus,
+  StudentPlacement,
 } from '../application/access-read.port';
 
 @Injectable()
@@ -34,6 +35,33 @@ export class PrismaAccessReadAdapter implements AccessReadPort {
       where: { id: circleId },
       select: { mosqueId: true, teacherAccountId: true, status: true },
     });
+  }
+
+  async studentPlacement(studentId: string): Promise<StudentPlacement | null> {
+    if (!isUuid(studentId)) return null;
+    return this.txHost.tx.student.findUnique({
+      where: { id: studentId },
+      select: { currentCircleId: true, currentMosqueId: true },
+    });
+  }
+
+  async isActiveGuardian(studentId: string, accountId: string): Promise<boolean> {
+    if (!isUuid(studentId) || !isUuid(accountId)) return false;
+    const row = await this.txHost.tx.studentGuardian.findFirst({
+      where: { studentId, accountId, removedAt: null },
+      select: { id: true },
+    });
+    return row !== null;
+  }
+
+  async enrollmentMosqueIds(studentId: string): Promise<string[]> {
+    if (!isUuid(studentId)) return [];
+    const rows = await this.txHost.tx.enrollment.findMany({
+      where: { studentId },
+      distinct: ['mosqueId'],
+      select: { mosqueId: true },
+    });
+    return rows.map((r) => r.mosqueId);
   }
 
   // A malformed id cannot name a mosque; checking it here keeps Postgres from

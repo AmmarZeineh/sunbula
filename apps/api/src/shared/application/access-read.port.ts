@@ -8,9 +8,15 @@ export interface CircleAccess {
   status: 'ACTIVE' | 'ARCHIVED';
 }
 
+/** Where a student is now. Both are null-safe: a deactivated student has no current circle. */
+export interface StudentPlacement {
+  currentCircleId: string | null;
+  currentMosqueId: string | null;
+}
+
 /**
  * Read model behind AccessPolicy. Task 8 backs the admin flag, Task 9 the mosque lookups,
- * Task 10 the circle lookup; Tasks 11–12 add the student and guardian lookups their rules need.
+ * Task 10 the circle lookup, Task 11 the student, guardian and enrollment lookups.
  */
 export interface AccessReadPort {
   isPlatformAdmin(accountId: string): Promise<boolean>;
@@ -20,6 +26,12 @@ export interface AccessReadPort {
   mosqueStatus(mosqueId: string): Promise<MosqueAccessStatus | null>;
   /** Null when the circle does not exist. */
   circle(circleId: string): Promise<CircleAccess | null>;
+  /** Null when the student does not exist. */
+  studentPlacement(studentId: string): Promise<StudentPlacement | null>;
+  /** The account is a guardian of the student and has not been removed. */
+  isActiveGuardian(studentId: string, accountId: string): Promise<boolean>;
+  /** Distinct mosques of all the student's enrollments, past and current. */
+  enrollmentMosqueIds(studentId: string): Promise<string[]>;
 }
 
 export const ACCESS_READ_PORT = Symbol('ACCESS_READ_PORT');

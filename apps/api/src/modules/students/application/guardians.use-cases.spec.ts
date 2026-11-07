@@ -1,0 +1,167 @@
+jest.mock('@nestjs-cls/transactional', () => ({ Transactional: () => () => undefined }));
+
+import { UNKNOWN_ID, studentsTestBed } from '../../../../test/support/students-test-bed';
+import { PhoneNumber } from '../../../shared/domain/phone-number';
+import { AddGuardianUseCase } from './add-guardian.use-case';
+import { DeactivateStudentUseCase } from './deactivate-student.use-case';
+import { IssueGuardianInviteUseCase } from './issue-guardian-invite.use-case';
+import { RemoveGuardianUseCase } from './remove-guardian.use-case';
+
+async function setup() {
+  const bed = await studentsTestBed();
+  return {
+    ...bed,
+    add: new AddGuardianUseCase(
+      bed.access,
+      bed.students,
+      bed.guardianships,
+      bed.accounts,
+      bed.resolver,
+      bed.clock,
+    ),
+    remove: new RemoveGuardianUseCase(bed.access, bed.students, bed.guardianships, bed.clock),
+    invite: new IssueGuardianInviteUseCase(
+      bed.access,
+      bed.students,
+      bed.guardianships,
+      bed.issueInvite,
+    ),
+    deactivate: new DeactivateStudentUseCase(bed.access, bed.students, bed.clock),
+  };
+}
+
+describe('guardian use cases', () => {
+  describe('AddGuardianUseCase', () => {
+    it('adds a guardian with an invite for a new number, without one for an active account', async () => {
+      const { add, accounts, guardianships, seedStudent, teacherA } = await setup();
+      const student = await seedStudent();
+      const fresh = await add.execute(teacherA, student.id, '0944 000 300');
+      expect(fresh.invite?.whatsappUrl).toMatch(/^https:\/\/wa\.me\/963944000300\?/);
+      accounts.add(PhoneNumber.parse('+963944000301'), 'hashed:pw');
+      expect(await add.execute(teacherA, student.id, '+963944000301')).toEqual({});
+      expect(await guardianships.countActive(student.id)).toBe(3);
+    });
+
+    it('is idempotent for an active guardian: no second row, no new invite', async () => {
+      const { add, guardianships, invites, seedStudent, teacherA } = await setup();
+      const student = await seedStudent(['+963944000100']);
+      const invitesBefore = invites.byId.size;
+      expect(await add.execute(teacherA, student.id, '0944 000 100')).toEqual({});
+      expect(await guardianships.countActive(student.id)).toBe(1);
+      expect(invites.byId.size).toBe(invitesBefore);
+    });
+
+    it('caps a student at four guardians', async () => {
+      const { add, seedStudent, teacherA } = await setup();
+      const student = await seedStudent(['+963944000100', '+963944000101', '+963944000102']);
+      await add.execute(teacherA, student.id, '+963944000103');
+      await expect(add.execute(teacherA, student.id, '+963944000104')).rejects.toMatchObject({
+        code: 'TOO_MANY_GUARDIANS',
+      });
+    });
+
+    it('forbids a teacher of another circle and a guardian; refuses an inactive student', async () => {
+      const { add, deactivate, seedStudent, accountIdOf, teacherB, manager } = await setup();
+      const student = await seedStudent(['+963944000100']);
+      const guardian = { accountId: await accountIdOf('+963944000100') };
+      for (const actor of [teacherB, guardian]) {
+        await expect(add.execute(actor, student.id, '+963944000300')).rejects.toMatchObject({
+          code: 'NOT_ALLOWED',
+        });
+      }
+      await deactivate.execute(manager, student.id);
+      await expect(add.execute(manager, student.id, '+963944000300')).rejects.toMatchObject({
+        code: 'STUDENT_INACTIVE',
+      });
+    });
+
+    it('lets the manager add a guardian; refused while the mosque is deactivated', async () => {
+      const { add, seedStudent, manager, deactivateMosque } = await setup();
+      const student = await seedStudent();
+      await add.execute(manager, student.id, '+963944000300');
+      await deactivateMosque();
+      await expect(add.execute(manager, student.id, '+963944000301')).rejects.toMatchObject({
+        code: 'MOSQUE_DEACTIVATED',
+      });
+    });
+  });
+
+  describe('RemoveGuardianUseCase', () => {
+    it('removes a guardian (keeping the row) so they lose access; re-adding makes a new row', async () => {
+      const { remove, add, access, guardianships, seedStudent, accountIdOf, teacherA } =
+        await setup();
+      const student = await seedStudent(['+963944000100', '+963944000101']);
+      const leaving = { accountId: await accountIdOf('+963944000101') };
+      await access.assertCanViewStudent(leaving, student.id);
+
+      await remove.execute(teacherA, student.id, leaving.accountId);
+
+      await expect(access.assertCanViewStudent(leaving, student.id)).rejects.toMatchObject({
+        code: 'NOT_ALLOWED',
+      });
+      const rows = [...guardianships.rows.values()].filter(
+        (g) => g.accountId === leaving.accountId,
+      );
+      expect(rows).toEqual([expect.objectContaining({ removedAt: expect.any(Date) })]);
+
+      await add.execute(teacherA, student.id, '+963944000101');
+      expect(
+        [...guardianships.rows.values()].filter((g) => g.accountId === leaving.accountId),
+      ).toHaveLength(2);
+    });
+
+    it('refuses to remove the only guardian (409 LAST_GUARDIAN)', async () => {
+      const { remove, seedStudent, accountIdOf, teacherA } = await setup();
+      const student = await seedStudent(['+963944000100']);
+      await expect(
+        remove.execute(teacherA, student.id, await accountIdOf('+963944000100')),
+      ).rejects.toMatchObject({ code: 'LAST_GUARDIAN', kind: 'conflict' });
+    });
+
+    it('answers GUARDIAN_NOT_FOUND for an account that is not an active guardian', async () => {
+      const { remove, seedStudent, teacherA } = await setup();
+      const student = await seedStudent();
+      await expect(remove.execute(teacherA, student.id, UNKNOWN_ID)).rejects.toMatchObject({
+        code: 'GUARDIAN_NOT_FOUND',
+        kind: 'not_found',
+      });
+    });
+
+    it('lets the manager remove a guardian of a deactivated student, not its old teacher', async () => {
+      const { remove, deactivate, seedStudent, accountIdOf, teacherA, manager } = await setup();
+      const student = await seedStudent(['+963944000100', '+963944000101']);
+      await deactivate.execute(manager, student.id);
+      const guardianId = await accountIdOf('+963944000101');
+      await expect(remove.execute(teacherA, student.id, guardianId)).rejects.toMatchObject({
+        code: 'NOT_ALLOWED',
+      });
+      await expect(remove.execute(manager, student.id, guardianId)).resolves.toBeUndefined();
+    });
+  });
+
+  describe('IssueGuardianInviteUseCase', () => {
+    it('reissues a guardian invite, revoking the previous one', async () => {
+      const { invite, invites, seedStudent, accountIdOf, teacherA } = await setup();
+      const student = await seedStudent(['+963944000100']);
+      const guardianId = await accountIdOf('+963944000100');
+      const first = await invite.execute(teacherA, student.id, guardianId);
+      const second = await invite.execute(teacherA, student.id, guardianId);
+      expect(second.code).not.toBe(first.code);
+      const open = [...invites.byId.values()].filter(
+        (i) => i.accountId === guardianId && !i.revokedAt,
+      );
+      expect(open).toHaveLength(1);
+    });
+
+    it('answers GUARDIAN_NOT_FOUND for a non-guardian and 403 for another teacher', async () => {
+      const { invite, seedStudent, accountIdOf, teacherA, teacherB } = await setup();
+      const student = await seedStudent(['+963944000100']);
+      await expect(invite.execute(teacherA, student.id, teacherB.accountId)).rejects.toMatchObject({
+        code: 'GUARDIAN_NOT_FOUND',
+      });
+      await expect(
+        invite.execute(teacherB, student.id, await accountIdOf('+963944000100')),
+      ).rejects.toMatchObject({ code: 'NOT_ALLOWED' });
+    });
+  });
+});
