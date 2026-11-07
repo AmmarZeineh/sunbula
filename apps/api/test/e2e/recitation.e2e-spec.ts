@@ -134,6 +134,7 @@ describe('recitations', () => {
       await as(by).post(`/mosques/${mosqueId}/circles`, {
         name: 'Circle',
         teacherPhone,
+        teacherName: 'Teacher',
         scheduleDays: [3],
       }),
       201,
@@ -147,7 +148,7 @@ describe('recitations', () => {
     const r = expectStatus(
       await as(by).post(`/circles/${circleId}/students`, {
         fullName: 'Omar',
-        guardianPhones: [phone],
+        guardians: [{ phone, name: 'Guardian' }],
       }),
       201,
     );
@@ -191,7 +192,10 @@ describe('recitations', () => {
     teacherA2 = (await seedAccount(t, '+963944810004')).accountId;
     teacherB = (await seedAccount(t, '+963944810005')).accountId;
     const createMosque = async (name: string, managerPhone: string) => {
-      const r = expectStatus(await as(admin).post('/admin/mosques', { name, managerPhone }), 201);
+      const r = expectStatus(
+        await as(admin).post('/admin/mosques', { name, managerPhone, managerName: 'Manager' }),
+        201,
+      );
       return (r.body as { mosque: { id: string } }).mosque.id;
     };
     mosqueA = await createMosque('Mosque A', '+963944810001');

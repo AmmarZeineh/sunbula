@@ -15,7 +15,8 @@ import {
 export interface CircleOverview {
   circleId: string;
   name: string;
-  teacherName: string;
+  teacherName: string | null;
+  teacherPhone: string;
   studentCount: number;
   attendanceRate: number | null;
   pagesRecited: number;
@@ -67,7 +68,8 @@ export class MosqueOverviewQuery {
         return {
           circleId: circle.id,
           name: circle.name,
-          teacherName: circle.teacherPhone,
+          teacherName: circle.teacherName,
+          teacherPhone: circle.teacherPhone,
           studentCount: studentCounts.get(circle.id) ?? 0,
           attendanceRate:
             counts === undefined || counts.total === 0 ? null : counts.attended / counts.total,

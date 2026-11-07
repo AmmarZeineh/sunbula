@@ -70,19 +70,28 @@ describe('students and guardians', () => {
     get: (path: string) => http().get(`/api/v1${path}`).set(bearer(token)),
   });
 
+  /** Names guardian numbers 'Guardian 1', 'Guardian 2', ... in order. */
+  const named = (phones: string[]) =>
+    phones.map((phone, i) => ({ phone, name: `Guardian ${i + 1}` }));
+
   /** A fresh guardian number, never used before in this file. */
   const newPhone = () => `+96394460${String(++phoneSeq).padStart(4, '0')}`;
 
   async function createMosque(name: string, managerPhone: string): Promise<string> {
     const r = await as(admin.accessToken)
-      .post('/admin/mosques', { name, managerPhone })
+      .post('/admin/mosques', { name, managerPhone, managerName: 'Manager' })
       .expect(201);
     return (r.body as { mosque: { id: string } }).mosque.id;
   }
 
   async function createCircle(by: LoggedIn, mosqueId: string, teacherPhone: string) {
     const r = await as(by.accessToken)
-      .post(`/mosques/${mosqueId}/circles`, { name: 'Circle', teacherPhone, scheduleDays: [0] })
+      .post(`/mosques/${mosqueId}/circles`, {
+        name: 'Circle',
+        teacherPhone,
+        teacherName: 'Teacher',
+        scheduleDays: [0],
+      })
       .expect(201);
     return (r.body as { circle: { id: string } }).circle.id;
   }
@@ -94,7 +103,7 @@ describe('students and guardians', () => {
     fullName = 'Omar',
   ): Promise<CreatedBody> {
     const r = await as(by.accessToken)
-      .post(`/circles/${circleId}/students`, { fullName, guardianPhones })
+      .post(`/circles/${circleId}/students`, { fullName, guardians: named(guardianPhones) })
       .expect(201);
     return r.body as CreatedBody;
   }
@@ -174,9 +183,19 @@ describe('students and guardians', () => {
         },
       ]);
       const detail = await as(token).get(`/students/${created.student.id}`).expect(200);
-      expect(detail.body.guardians.map((g: { phone: string }) => g.phone)).toEqual([
-        '+963944510001',
-        '+963944510002',
+      expect(detail.body.guardians).toEqual([
+        {
+          accountId: await accountIdOf('+963944510001'),
+          phone: '+963944510001',
+          name: 'Guardian 1',
+          addedAt: expect.any(String),
+        },
+        {
+          accountId: await accountIdOf('+963944510002'),
+          phone: '+963944510002',
+          name: 'Guardian 2',
+          addedAt: expect.any(String),
+        },
       ]);
     }
   });
@@ -199,7 +218,7 @@ describe('students and guardians', () => {
       const r = await as(teacherA1.accessToken)
         .post(`/circles/${circleId}/students`, {
           fullName: 'Intruder',
-          guardianPhones: ['+963944519999'],
+          guardians: named(['+963944519999']),
         })
         .expect(403);
       expect(r.body.error.code).toBe('NOT_ALLOWED');
@@ -219,16 +238,88 @@ describe('students and guardians', () => {
     const post = (guardianPhones: string[]) =>
       as(teacherA1.accessToken).post(`/circles/${circleA1}/students`, {
         fullName: 'Omar',
-        guardianPhones,
+        guardians: named(guardianPhones),
       });
     expect((await post([]).expect(400)).body.error.code).toBe('VALIDATION_FAILED');
     const five = [1, 2, 3, 4, 5].map((n) => `+96394452010${n}`);
     expect((await post(five).expect(400)).body.error.code).toBe('TOO_MANY_GUARDIANS');
     expect((await post(['12345']).expect(400)).body.error.code).toBe('INVALID_PHONE');
     const blank = await as(teacherA1.accessToken)
-      .post(`/circles/${circleA1}/students`, { fullName: '   ', guardianPhones: [newPhone()] })
+      .post(`/circles/${circleA1}/students`, { fullName: '   ', guardians: named([newPhone()]) })
       .expect(400);
     expect(blank.body.error.code).toBe('VALIDATION_FAILED');
+  });
+
+  describe('guardian names', () => {
+    const nameOf = async (phone: string) =>
+      (await t.prisma.account.findUniqueOrThrow({ where: { phone } })).fullName;
+
+    it('names a new account; another actor never overwrites it; a missing name is filled', async () => {
+      const phone = newPhone();
+      await as(teacherA1.accessToken)
+        .post(`/circles/${circleA1}/students`, {
+          fullName: 'Omar',
+          guardians: [{ phone, name: ' Fatima Saleh ' }],
+        })
+        .expect(201);
+      expect(await nameOf(phone)).toBe('Fatima Saleh');
+
+      // Another mosque's teacher, and an add-guardian call, both bring another name.
+      await as(teacherB1.accessToken)
+        .post(`/circles/${circleB1}/students`, {
+          fullName: 'Ali',
+          guardians: [{ phone, name: 'Someone Else' }],
+        })
+        .expect(201);
+      const { student } = await addStudent(teacherA1, circleA1);
+      await as(teacherA1.accessToken)
+        .post(`/students/${student.id}/guardians`, { phone, name: 'Third Name' })
+        .expect(201);
+      expect(await nameOf(phone)).toBe('Fatima Saleh');
+
+      const unnamed = await seedLoggedIn(t, newPhone());
+      await as(teacherA1.accessToken)
+        .post(`/students/${student.id}/guardians`, { phone: unnamed.phone, name: 'Huda Saleh' })
+        .expect(201);
+      expect(await nameOf(unnamed.phone)).toBe('Huda Saleh');
+      const detail = await as(teacherA1.accessToken).get(`/students/${student.id}`).expect(200);
+      expect(detail.body.guardians.map((g: { name: string | null }) => g.name)).toEqual([
+        'Guardian 1',
+        'Fatima Saleh',
+        'Huda Saleh',
+      ]);
+    });
+
+    it('the same number twice keeps the first name', async () => {
+      const phone = newPhone();
+      await as(teacherA1.accessToken)
+        .post(`/circles/${circleA1}/students`, {
+          fullName: 'Omar',
+          guardians: [
+            { phone, name: 'First Name' },
+            { phone: phone.replace('+963', '0'), name: 'Second Name' },
+          ],
+        })
+        .expect(201);
+      expect(await nameOf(phone)).toBe('First Name');
+    });
+
+    it.each([
+      ['empty', '  '],
+      ['121 characters', 'x'.repeat(121)],
+    ])('rejects a %s guardian name with 400 and writes nothing', async (_label, name) => {
+      const phone = newPhone();
+      const created = await as(teacherA1.accessToken)
+        .post(`/circles/${circleA1}/students`, { fullName: 'Omar', guardians: [{ phone, name }] })
+        .expect(400);
+      expect(created.body.error.code).toBe('VALIDATION_FAILED');
+      const { student } = await addStudent(teacherA1, circleA1);
+      const added = await as(teacherA1.accessToken)
+        .post(`/students/${student.id}/guardians`, { phone, name })
+        .expect(400);
+      expect(added.body.error.code).toBe('VALIDATION_FAILED');
+      expect(await t.prisma.account.count({ where: { phone } })).toBe(0);
+    });
   });
 
   it('guardian of child A cannot GET child B', async () => {
@@ -325,13 +416,16 @@ describe('students and guardians', () => {
     const existing = newPhone();
     const { student } = await addStudent(teacherA1, circleA1, [existing]);
     const added = await as(teacherA1.accessToken)
-      .post(`/students/${student.id}/guardians`, { phone: newPhone() })
+      .post(`/students/${student.id}/guardians`, { phone: newPhone(), name: 'Guardian' })
       .expect(201);
     expect(added.body.invite.whatsappUrl).toMatch(/^https:\/\/wa\.me\/963944/);
 
     const invitesBefore = await t.prisma.invite.count();
     const again = await as(teacherA1.accessToken)
-      .post(`/students/${student.id}/guardians`, { phone: existing.replace('+963', '0') })
+      .post(`/students/${student.id}/guardians`, {
+        phone: existing.replace('+963', '0'),
+        name: 'Guardian',
+      })
       .expect(201);
     expect(again.body).toEqual({});
     expect(await t.prisma.invite.count()).toBe(invitesBefore);
@@ -389,7 +483,11 @@ describe('students and guardians', () => {
   it('withholds guardian codes for an unredeemed manager of another mosque', async () => {
     const pendingPhone = newPhone();
     const created = await as(admin.accessToken)
-      .post('/admin/mosques', { name: 'Pending mosque', managerPhone: pendingPhone })
+      .post('/admin/mosques', {
+        name: 'Pending mosque',
+        managerPhone: pendingPhone,
+        managerName: 'Pending',
+      })
       .expect(201);
     const originalCode = created.body.invite.code as string;
 
@@ -398,7 +496,7 @@ describe('students and guardians', () => {
 
     const { student } = await addStudent(teacherA1, circleA1);
     const added = await as(teacherA1.accessToken)
-      .post(`/students/${student.id}/guardians`, { phone: pendingPhone })
+      .post(`/students/${student.id}/guardians`, { phone: pendingPhone, name: 'Guardian' })
       .expect(201);
     expect(added.body).toEqual({ inviteWithheld: true });
 
@@ -429,7 +527,7 @@ describe('students and guardians', () => {
   it("withholds from a teacher the code of their own mosque's unredeemed manager", async () => {
     const managerPhone = newPhone();
     const created = await as(admin.accessToken)
-      .post('/admin/mosques', { name: 'Mosque M', managerPhone })
+      .post('/admin/mosques', { name: 'Mosque M', managerPhone, managerName: 'Manager M' })
       .expect(201);
     const mosqueM = created.body.mosque.id as string;
     const originalCode = created.body.invite.code as string;
@@ -461,6 +559,7 @@ describe('students and guardians', () => {
       .post(`/mosques/${mosqueA}/circles`, {
         name: 'Co-teacher circle',
         teacherPhone: coTeacherPhone,
+        teacherName: 'Co-teacher',
         scheduleDays: [1],
       })
       .expect(201);
@@ -494,7 +593,7 @@ describe('students and guardians', () => {
         as(managerA.accessToken).post(`/circles/${target}/archive`),
         as(teacherA2.accessToken).post(`/circles/${target}/students`, {
           fullName: 'Racer',
-          guardianPhones: [newPhone()],
+          guardians: named([newPhone()]),
         }),
         as(managerA.accessToken).post(`/students/${student.id}/move`, { circleId: target }),
       ]);
@@ -511,8 +610,14 @@ describe('students and guardians', () => {
     const phone = newPhone();
     const { student } = await addStudent(teacherA1, circleA1);
     const adds = await Promise.all([
-      as(teacherA1.accessToken).post(`/students/${student.id}/guardians`, { phone }),
-      as(managerA.accessToken).post(`/students/${student.id}/guardians`, { phone }),
+      as(teacherA1.accessToken).post(`/students/${student.id}/guardians`, {
+        phone,
+        name: 'Guardian',
+      }),
+      as(managerA.accessToken).post(`/students/${student.id}/guardians`, {
+        phone,
+        name: 'Guardian',
+      }),
     ]);
     expect(adds.map((r) => r.status)).toEqual([201, 201]);
     const accountId = await accountIdOf(phone);
@@ -653,13 +758,16 @@ describe('students and guardians', () => {
       () =>
         as(teacherC.accessToken).post(`/circles/${circleC}/students`, {
           fullName: 'X',
-          guardianPhones: [newPhone()],
+          guardians: named([newPhone()]),
         }),
       () => as(managerC.accessToken).patch(`/students/${student.id}`, { fullName: 'X' }),
       () => as(managerC.accessToken).post(`/students/${student.id}/move`, { circleId: circleC2 }),
       () => as(managerC.accessToken).post(`/students/${student.id}/deactivate`),
       () =>
-        as(managerC.accessToken).post(`/students/${student.id}/guardians`, { phone: newPhone() }),
+        as(managerC.accessToken).post(`/students/${student.id}/guardians`, {
+          phone: newPhone(),
+          name: 'Guardian',
+        }),
       () => as(managerC.accessToken).delete(`/students/${student.id}/guardians/${guardianId}`),
       () => as(managerC.accessToken).post(`/students/${student.id}/guardians/${guardianId}/invite`),
     ];

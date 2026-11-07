@@ -42,6 +42,27 @@ describe('identity repositories', () => {
     expect(await accounts.findById('00000000-0000-7000-8000-000000000000')).toBeNull();
   });
 
+  it('saves the name and finds several accounts by id, skipping unknown and malformed ids', async () => {
+    const a = await accounts.upsertByPhone(PhoneNumber.parse('0944 123 458'));
+    const b = await accounts.upsertByPhone(PhoneNumber.parse('0944 123 459'));
+    expect(a.fullName).toBeNull();
+    a.rename('Ahmad Khalil');
+    await accounts.save(a);
+    const found = await accounts.findByIds([
+      a.id,
+      b.id,
+      '019a4f00-0000-7000-8000-000000000000',
+      'not-a-uuid',
+    ]);
+    expect(found.map((x) => [x.id, x.fullName]).sort()).toEqual(
+      [
+        [a.id, 'Ahmad Khalil'],
+        [b.id, null],
+      ].sort(),
+    );
+    expect(await accounts.findByIds([])).toEqual([]);
+  });
+
   it('saves invites, finds by hash, and revokeAllForAccount revokes only open ones', async () => {
     const clock = new FixedClock(new Date('2026-01-01T10:00:00Z'));
     const acc = await accounts.upsertByPhone(PhoneNumber.parse('0944 123 458'));

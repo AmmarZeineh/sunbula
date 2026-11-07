@@ -32,6 +32,10 @@ export class GetStudentUseCase {
     const student = await this.students.findById(studentId);
     if (!student) throw studentNotFound();
     if (scope === 'history') return { scope, student };
-    return { scope, student, guardians: await this.guardianships.listActiveWithPhones(studentId) };
+    return {
+      scope,
+      student,
+      guardians: await this.guardianships.listActiveWithAccounts(studentId),
+    };
   }
 }

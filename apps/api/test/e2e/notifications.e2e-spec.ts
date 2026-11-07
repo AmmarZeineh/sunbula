@@ -139,6 +139,7 @@ describe('notifications', () => {
       await as(managerA).post(`/mosques/${mosqueA}/circles`, {
         name: 'الفجر',
         teacherPhone: '+963944920003',
+        teacherName: 'Teacher',
         scheduleDays: [3],
       }),
       201,
@@ -147,7 +148,10 @@ describe('notifications', () => {
     const student = expectStatus(
       await as(teacherA).post(`/circles/${circle.circle.id}/students`, {
         fullName: 'عمر',
-        guardianPhones: [motherPhone, fatherPhone],
+        guardians: [
+          { phone: motherPhone, name: 'Mother' },
+          { phone: fatherPhone, name: 'Father' },
+        ],
       }),
       201,
     ).body as { student: { id: string } };
@@ -197,7 +201,11 @@ describe('notifications', () => {
     teacherA = (await seedAccount(t, '+963944920003')).accountId;
     mosqueA = (
       expectStatus(
-        await as(admin).post('/admin/mosques', { name: 'Mosque A', managerPhone: '+963944920001' }),
+        await as(admin).post('/admin/mosques', {
+          name: 'Mosque A',
+          managerPhone: '+963944920001',
+          managerName: 'Manager',
+        }),
         201,
       ).body as { mosque: { id: string } }
     ).mosque.id;

@@ -40,14 +40,19 @@ describe('paper history', () => {
 
   async function createMosque(name: string, managerPhone: string): Promise<string> {
     const r = await as(admin.accessToken)
-      .post('/admin/mosques', { name, managerPhone })
+      .post('/admin/mosques', { name, managerPhone, managerName: 'Manager' })
       .expect(201);
     return (r.body as { mosque: { id: string } }).mosque.id;
   }
 
   async function createCircle(by: LoggedIn, mosqueId: string, teacherPhone: string) {
     const r = await as(by.accessToken)
-      .post(`/mosques/${mosqueId}/circles`, { name: 'Circle', teacherPhone, scheduleDays: [0] })
+      .post(`/mosques/${mosqueId}/circles`, {
+        name: 'Circle',
+        teacherPhone,
+        teacherName: 'Teacher',
+        scheduleDays: [0],
+      })
       .expect(201);
     return (r.body as { circle: { id: string } }).circle.id;
   }
@@ -56,7 +61,10 @@ describe('paper history', () => {
   async function studentWithGuardian() {
     const phone = newPhone();
     const r = await as(teacherA.accessToken)
-      .post(`/circles/${circleA}/students`, { fullName: 'Omar', guardianPhones: [phone] })
+      .post(`/circles/${circleA}/students`, {
+        fullName: 'Omar',
+        guardians: [{ phone, name: 'Guardian' }],
+      })
       .expect(201);
     const created = r.body as {
       student: { id: string };

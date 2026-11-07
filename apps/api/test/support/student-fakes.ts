@@ -91,10 +91,11 @@ export class InMemoryGuardianships implements GuardianshipRepository {
   async countActive(studentId: string): Promise<number> {
     return this.active(studentId).length;
   }
-  async listActiveWithPhones(studentId: string): Promise<GuardianView[]> {
+  async listActiveWithAccounts(studentId: string): Promise<GuardianView[]> {
     return this.active(studentId).map((g) => ({
       accountId: g.accountId,
       phone: this.accounts.byId.get(g.accountId)?.phone ?? '',
+      fullName: this.accounts.byId.get(g.accountId)?.fullName ?? null,
       addedAt: g.addedAt,
     }));
   }

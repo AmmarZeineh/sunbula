@@ -4,9 +4,10 @@ import { PhoneNumber } from '../../../shared/domain/phone-number';
 import { GetMeUseCase } from './get-me.use-case';
 
 describe('GetMeUseCase', () => {
-  it('returns the account phone and the roles of every source', async () => {
+  it('returns the account phone, name and the roles of every source', async () => {
     const accounts = new InMemoryAccounts();
     const account = accounts.add(PhoneNumber.parse('+963944000001'));
+    account.rename('Ahmad');
     const roles = new RoleSourceRegistry();
     roles.register({ listRoles: async () => [{ role: 'ADMIN' }] });
 
@@ -15,6 +16,7 @@ describe('GetMeUseCase', () => {
     ).resolves.toEqual({
       accountId: account.id,
       phone: '+963944000001',
+      fullName: 'Ahmad',
       roles: [{ role: 'ADMIN' }],
     });
   });

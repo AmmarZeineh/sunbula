@@ -62,10 +62,17 @@ describe('admin mosques', () => {
     return r.body.roles as unknown[];
   }
 
-  async function createMosque(name: string, managerPhone: string) {
-    const r = await asAdmin.post('/admin/mosques', { name, managerPhone }).expect(201);
+  async function createMosque(name: string, managerPhone: string, managerName = 'Ahmad Khalil') {
+    const r = await asAdmin.post('/admin/mosques', { name, managerPhone, managerName }).expect(201);
     return r.body as {
-      mosque: { id: string; name: string; status: string; managerAccountId: string };
+      mosque: {
+        id: string;
+        name: string;
+        status: string;
+        managerAccountId: string;
+        managerPhone: string;
+        managerName: string | null;
+      };
       invite?: { code: string; expiresAt: string; whatsappUrl: string; message: string };
     };
   }
@@ -79,7 +86,7 @@ describe('admin mosques', () => {
   }
 
   it('admin creates a mosque for a new number → invite; after redeem /me shows MANAGER', async () => {
-    const created = await createMosque('  Al-Noor  ', '0944 300 001');
+    const created = await createMosque('  Al-Noor  ', '0944 300 001', ' Ahmad Khalil ');
 
     const account = await t.prisma.account.findUniqueOrThrow({
       where: { phone: '+963944300001' },
@@ -89,6 +96,8 @@ describe('admin mosques', () => {
       name: 'Al-Noor',
       status: 'ACTIVE',
       managerAccountId: account.id,
+      managerPhone: '+963944300001',
+      managerName: 'Ahmad Khalil',
       createdAt: expect.any(String),
       deactivatedAt: null,
     });
@@ -111,12 +120,17 @@ describe('admin mosques', () => {
     const as = (req: request.Test) => req.set(bearer(user.accessToken));
     const base = '/api/v1/admin/mosques';
     const attempts = [
-      () => as(http().post(base)).send({ name: 'X', managerPhone: '+963944300004' }),
+      () =>
+        as(http().post(base)).send({ name: 'X', managerPhone: '+963944300004', managerName: 'X' }),
       () => as(http().get(base)),
       () => as(http().patch(`${base}/${mosque.id}`)).send({ name: 'X' }),
       () => as(http().post(`${base}/${mosque.id}/deactivate`)),
       () => as(http().post(`${base}/${mosque.id}/reactivate`)),
-      () => as(http().put(`${base}/${mosque.id}/manager`)).send({ managerPhone: '+963944300004' }),
+      () =>
+        as(http().put(`${base}/${mosque.id}/manager`)).send({
+          managerPhone: '+963944300004',
+          managerName: 'X',
+        }),
       () => as(http().post(`${base}/${mosque.id}/manager/invite`)),
     ];
     for (const attempt of attempts) {
@@ -132,8 +146,10 @@ describe('admin mosques', () => {
 
   it('existing account with a password as manager → no invite, role appears', async () => {
     const existing = await seedLoggedIn(t, '+963944300005');
-    const created = await createMosque('Al-Rahma', '0944300005');
+    const created = await createMosque('Al-Rahma', '0944300005', 'Omar Haddad');
     expect(created.invite).toBeUndefined();
+    // The account had no name yet, so the admin's one fills it in.
+    expect(created.mosque.managerName).toBe('Omar Haddad');
     expect(created).not.toHaveProperty('invite');
     expect(created.mosque.managerAccountId).toBe(existing.accountId);
     expect(await rolesOf(existing.accessToken)).toEqual([
@@ -143,14 +159,23 @@ describe('admin mosques', () => {
 
   it('replacing the manager moves the MANAGER role; the old account is kept', async () => {
     const oldManager = await seedLoggedIn(t, '+963944300006');
-    const newManager = await seedLoggedIn(t, '+963944300007');
+    const newManager = await seedLoggedIn(t, '+963944300007', { fullName: 'Khaled Saleh' });
     const { mosque } = await createMosque('Al-Fajr', oldManager.phone);
 
     const r = await asAdmin
-      .put(`/admin/mosques/${mosque.id}/manager`, { managerPhone: '00963944300007' })
+      .put(`/admin/mosques/${mosque.id}/manager`, {
+        managerPhone: '00963944300007',
+        managerName: 'New Manager',
+      })
       .expect(200);
+    // The new manager's own name stays: the admin's request never overwrites an existing name.
     expect(r.body).toEqual({
-      mosque: expect.objectContaining({ id: mosque.id, managerAccountId: newManager.accountId }),
+      mosque: expect.objectContaining({
+        id: mosque.id,
+        managerAccountId: newManager.accountId,
+        managerPhone: newManager.phone,
+        managerName: 'Khaled Saleh',
+      }),
     });
 
     expect(await rolesOf(oldManager.accessToken)).toEqual([]);
@@ -163,7 +188,10 @@ describe('admin mosques', () => {
   it('replacing the manager with a new number → invite for the new manager', async () => {
     const { mosque } = await createMosque('Al-Iman', '+963944300008');
     const r = await asAdmin
-      .put(`/admin/mosques/${mosque.id}/manager`, { managerPhone: '944300009' })
+      .put(`/admin/mosques/${mosque.id}/manager`, {
+        managerPhone: '944300009',
+        managerName: 'New Manager',
+      })
       .expect(200);
     const account = await t.prisma.account.findUniqueOrThrow({
       where: { phone: '+963944300009' },
@@ -241,22 +269,40 @@ describe('admin mosques', () => {
     }
     await asAdmin.patch(`/admin/mosques/${mosque.id}`, { name: 'x'.repeat(120) }).expect(200);
     const blank = await asAdmin
-      .post('/admin/mosques', { name: '', managerPhone: '+963944300014' })
+      .post('/admin/mosques', { name: '', managerPhone: '+963944300014', managerName: 'Ahmad' })
       .expect(400);
     expect(blank.body.error.code).toBe('VALIDATION_FAILED');
+  });
+
+  it('an empty or 121-character manager name → 400 VALIDATION_FAILED and nothing is written', async () => {
+    const { mosque } = await createMosque('Al-Nour', '+963944300020');
+    for (const managerName of ['  ', 'x'.repeat(121)]) {
+      const created = await asAdmin
+        .post('/admin/mosques', { name: 'Bad', managerPhone: '+963944300021', managerName })
+        .expect(400);
+      expect(created.body.error.code).toBe('VALIDATION_FAILED');
+      const replaced = await asAdmin
+        .put(`/admin/mosques/${mosque.id}/manager`, { managerPhone: '+963944300021', managerName })
+        .expect(400);
+      expect(replaced.body.error.code).toBe('VALIDATION_FAILED');
+    }
+    expect(await t.prisma.account.count({ where: { phone: '+963944300021' } })).toBe(0);
   });
 
   it('an unparseable manager phone → 400 INVALID_PHONE and nothing is written', async () => {
     const before = await t.prisma.mosque.count();
     const r = await asAdmin
-      .post('/admin/mosques', { name: 'Al-Taqwa', managerPhone: '12345' })
+      .post('/admin/mosques', { name: 'Al-Taqwa', managerPhone: '12345', managerName: 'Ahmad' })
       .expect(400);
     expect(r.body.error.code).toBe('INVALID_PHONE');
     expect(await t.prisma.mosque.count()).toBe(before);
 
     const { mosque } = await createMosque('Al-Taqwa', '+963944300015');
     const put = await asAdmin
-      .put(`/admin/mosques/${mosque.id}/manager`, { managerPhone: 'not-a-phone' })
+      .put(`/admin/mosques/${mosque.id}/manager`, {
+        managerPhone: 'not-a-phone',
+        managerName: 'New Manager',
+      })
       .expect(400);
     expect(put.body.error.code).toBe('INVALID_PHONE');
   });
@@ -266,7 +312,11 @@ describe('admin mosques', () => {
       () => asAdmin.patch(`/admin/mosques/${UNKNOWN_ID}`, { name: 'X' }),
       () => asAdmin.post(`/admin/mosques/${UNKNOWN_ID}/deactivate`),
       () => asAdmin.post(`/admin/mosques/${UNKNOWN_ID}/reactivate`),
-      () => asAdmin.put(`/admin/mosques/${UNKNOWN_ID}/manager`, { managerPhone: '+963944300016' }),
+      () =>
+        asAdmin.put(`/admin/mosques/${UNKNOWN_ID}/manager`, {
+          managerPhone: '+963944300016',
+          managerName: 'New Manager',
+        }),
       () => asAdmin.post(`/admin/mosques/${UNKNOWN_ID}/manager/invite`),
     ];
     for (const route of routes) {
@@ -307,6 +357,10 @@ describe('admin mosques', () => {
     const ids = list.map((m) => m.id);
     expect(ids.indexOf(a.mosque.id)).toBeLessThan(ids.indexOf(b.mosque.id));
     expect(list.find((m) => m.id === b.mosque.id)?.status).toBe('DEACTIVATED');
-    expect(list.find((m) => m.id === a.mosque.id)?.status).toBe('ACTIVE');
+    expect(list.find((m) => m.id === a.mosque.id)).toMatchObject({
+      status: 'ACTIVE',
+      managerPhone: '+963944300018',
+      managerName: 'Ahmad Khalil',
+    });
   });
 });

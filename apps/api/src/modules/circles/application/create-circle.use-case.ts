@@ -12,6 +12,7 @@ import { type CircleWithInvite, withTeacherInvite } from './circle-with-invite';
 export interface CreateCircleCommand {
   name: string;
   teacherPhone: string;
+  teacherName: string;
   scheduleDays: readonly number[];
 }
 
@@ -34,9 +35,14 @@ export class CreateCircleUseCase {
     await this.access.assertManagerOf(actor, mosqueId);
     await this.access.assertMosqueWritable(mosqueId);
     const phone = PhoneNumber.parse(command.teacherPhone);
-    const teacher = await this.accounts.resolve(phone, actor.accountId, {
-      mayIssueInvite: (accountId) => this.access.mayInviteNewRoleHolder(actor, accountId, mosqueId),
-    });
+    const teacher = await this.accounts.resolve(
+      { phone, name: command.teacherName },
+      actor.accountId,
+      {
+        mayIssueInvite: (accountId) =>
+          this.access.mayInviteNewRoleHolder(actor, accountId, mosqueId),
+      },
+    );
     const circle = Circle.create(
       {
         mosqueId,

@@ -65,13 +65,17 @@ export async function studentsTestBed() {
     bed.clock,
   );
 
-  /** Adds a student to circle A through the real use case (as teacher A by default). */
+  /**
+   * Adds a student to circle A through the real use case (as teacher A by default); every
+   * guardian is named 'Guardian' (kept only for accounts that had no name).
+   */
   async function seedStudent(
     guardianPhones: string[] = ['+963944000100'],
     by: Actor = a.teacher,
     circleId: string = a.circle.id,
   ): Promise<Student> {
-    return (await create.execute(by, circleId, { fullName: 'Omar', guardianPhones })).student;
+    const guardians = guardianPhones.map((phone) => ({ phone, name: 'Guardian' }));
+    return (await create.execute(by, circleId, { fullName: 'Omar', guardians })).student;
   }
 
   async function archive(circle: Circle): Promise<void> {

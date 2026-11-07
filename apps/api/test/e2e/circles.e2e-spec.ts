@@ -26,6 +26,8 @@ interface CircleBody {
   mosqueId: string;
   name: string;
   teacherAccountId: string;
+  teacherPhone: string;
+  teacherName: string | null;
   scheduleDays: number[];
   status: string;
   createdAt: string;
@@ -60,16 +62,20 @@ describe('circles (manager)', () => {
   });
 
   async function createMosque(name: string, managerPhone: string) {
-    const r = await as(admin).post('/admin/mosques', { name, managerPhone }).expect(201);
+    const r = await as(admin)
+      .post('/admin/mosques', { name, managerPhone, managerName: `Manager of ${name}` })
+      .expect(201);
     return (r.body as { mosque: { id: string; name: string } }).mosque;
   }
 
   async function createCircle(
     by: LoggedIn,
     mosqueId: string,
-    body: { name: string; teacherPhone: string; scheduleDays: number[] },
+    body: { name: string; teacherPhone: string; teacherName?: string; scheduleDays: number[] },
   ): Promise<CircleWithInviteBody> {
-    const r = await as(by).post(`/mosques/${mosqueId}/circles`, body).expect(201);
+    const r = await as(by)
+      .post(`/mosques/${mosqueId}/circles`, { teacherName: 'Teacher', ...body })
+      .expect(201);
     return r.body as CircleWithInviteBody;
   }
 
@@ -95,11 +101,14 @@ describe('circles (manager)', () => {
     const body = await createCircle(managerA, mosqueA.id, {
       name: ' Juz Amma ',
       teacherPhone: '0944 400 010',
+      teacherName: ' Bilal Haddad ',
       scheduleDays: [4, 0, 2],
     });
     expect(body.circle).toMatchObject({
       mosqueId: mosqueA.id,
       name: 'Juz Amma',
+      teacherPhone: '+963944400010',
+      teacherName: 'Bilal Haddad',
       scheduleDays: [0, 2, 4],
       status: 'ACTIVE',
       archivedAt: null,
@@ -114,6 +123,7 @@ describe('circles (manager)', () => {
       .post(`/mosques/${mosqueB.id}/circles`, {
         name: 'Intruder',
         teacherPhone: teacher.phone,
+        teacherName: 'Teacher',
         scheduleDays: [1],
       })
       .expect(403);
@@ -139,6 +149,7 @@ describe('circles (manager)', () => {
         .post(`/mosques/${mosqueA.id}/circles`, {
           name: 'Bad schedule',
           teacherPhone: teacher.phone,
+          teacherName: 'Teacher',
           scheduleDays,
         })
         .expect(400);
@@ -151,6 +162,7 @@ describe('circles (manager)', () => {
       .post(`/mosques/${mosqueA.id}/circles`, {
         name: '   ',
         teacherPhone: teacher.phone,
+        teacherName: 'Teacher',
         scheduleDays: [1],
       })
       .expect(400);
@@ -158,20 +170,51 @@ describe('circles (manager)', () => {
       .post(`/mosques/${mosqueA.id}/circles`, {
         name: 'Bad phone',
         teacherPhone: '12345',
+        teacherName: 'Teacher',
         scheduleDays: [1],
       })
       .expect(400);
     expect(r.body.error.code).toBe('INVALID_PHONE');
   });
 
+  it('rejects an empty or 121-character teacher name with 400 and writes nothing', async () => {
+    const { circle } = await createCircle(managerA, mosqueA.id, {
+      name: 'Name check',
+      teacherPhone: managerA.phone,
+      scheduleDays: [1],
+    });
+    for (const teacherName of ['  ', 'x'.repeat(121)]) {
+      const created = await as(managerA)
+        .post(`/mosques/${mosqueA.id}/circles`, {
+          name: 'Bad name',
+          teacherPhone: '+963944400090',
+          teacherName,
+          scheduleDays: [1],
+        })
+        .expect(400);
+      expect(created.body.error.code).toBe('VALIDATION_FAILED');
+      const assigned = await as(managerA)
+        .put(`/circles/${circle.id}/teacher`, { teacherPhone: '+963944400090', teacherName })
+        .expect(400);
+      expect(assigned.body.error.code).toBe('VALIDATION_FAILED');
+    }
+    expect(await t.prisma.account.count({ where: { phone: '+963944400090' } })).toBe(0);
+  });
+
   it('lets a manager teach their own circle: /me shows MANAGER and TEACHER', async () => {
     const body = await createCircle(managerB, mosqueB.id, {
       name: 'Manager circle',
       teacherPhone: managerB.phone,
+      teacherName: 'Another Name',
       scheduleDays: [6],
     });
     expect(body).not.toHaveProperty('invite');
     expect(body.circle.teacherAccountId).toBe(managerB.accountId);
+    // The name the admin gave the manager stays: a request never overwrites an existing name.
+    expect(body.circle).toMatchObject({
+      teacherPhone: managerB.phone,
+      teacherName: 'Manager of Mosque B',
+    });
     const roles = await rolesOf(managerB);
     expect(roles).toEqual(
       expect.arrayContaining([
@@ -204,10 +247,18 @@ describe('circles (manager)', () => {
     expect(await rolesOf(managerA)).toContainEqual(teacherRole);
 
     const r = await as(managerA)
-      .put(`/circles/${circle.id}/teacher`, { teacherPhone: '0944 400 003' })
+      .put(`/circles/${circle.id}/teacher`, {
+        teacherPhone: '0944 400 003',
+        teacherName: 'Yusuf Nasser',
+      })
       .expect(200);
+    // The seeded teacher had no name, so the one supplied fills it in.
     expect(r.body).toEqual({
-      circle: expect.objectContaining({ teacherAccountId: teacher.accountId }),
+      circle: expect.objectContaining({
+        teacherAccountId: teacher.accountId,
+        teacherPhone: teacher.phone,
+        teacherName: 'Yusuf Nasser',
+      }),
     });
     expect(await rolesOf(managerA)).not.toContainEqual(teacherRole);
     expect(await rolesOf(teacher)).toContainEqual(teacherRole);
@@ -299,7 +350,11 @@ describe('circles (manager)', () => {
   it('withholds the code for an unredeemed manager of another mosque; their own code still works', async () => {
     const pendingPhone = '+963944400060';
     const created = await as(admin)
-      .post('/admin/mosques', { name: 'Pending mosque', managerPhone: pendingPhone })
+      .post('/admin/mosques', {
+        name: 'Pending mosque',
+        managerPhone: pendingPhone,
+        managerName: 'Pending',
+      })
       .expect(201);
     const originalCode = created.body.invite.code as string;
 
@@ -316,7 +371,10 @@ describe('circles (manager)', () => {
       scheduleDays: [5],
     });
     const viaAssign = await as(managerA)
-      .put(`/circles/${other.circle.id}/teacher`, { teacherPhone: pendingPhone })
+      .put(`/circles/${other.circle.id}/teacher`, {
+        teacherPhone: pendingPhone,
+        teacherName: 'Teacher',
+      })
       .expect(200);
     expect(viaAssign.body).toEqual({ circle: expect.any(Object), inviteWithheld: true });
 
@@ -340,7 +398,7 @@ describe('circles (manager)', () => {
     const created = await as(managerA)
       .post(`/circles/${circle.id}/students`, {
         fullName: 'Omar',
-        guardianPhones: ['+963944400050'],
+        guardians: [{ phone: '+963944400050', name: 'Guardian' }],
       })
       .expect(201);
     const r = await as(managerA).post(`/circles/${circle.id}/archive`).expect(409);
@@ -357,7 +415,11 @@ describe('circles (manager)', () => {
       scheduleDays: [3],
     });
     const first = await as(managerA).post(`/circles/${circle.id}/archive`).expect(200);
-    expect(first.body).toMatchObject({ status: 'ARCHIVED', archivedAt: expect.any(String) });
+    expect(first.body).toMatchObject({
+      status: 'ARCHIVED',
+      archivedAt: expect.any(String),
+      teacherPhone: teacher.phone,
+    });
     const second = await as(managerA).post(`/circles/${circle.id}/archive`).expect(200);
     expect(second.body.archivedAt).toBe(first.body.archivedAt);
 
@@ -366,7 +428,11 @@ describe('circles (manager)', () => {
     const all = await as(managerA)
       .get(`/mosques/${mosqueA.id}/circles?includeArchived=true`)
       .expect(200);
-    expect((all.body as CircleBody[]).map((c) => c.id)).toContain(circle.id);
+    expect((all.body as CircleBody[]).find((c) => c.id === circle.id)).toMatchObject({
+      teacherAccountId: teacher.accountId,
+      teacherPhone: teacher.phone,
+      teacherName: first.body.teacherName,
+    });
 
     expect(await rolesOf(teacher)).not.toContainEqual(
       expect.objectContaining({ circleId: circle.id }),
@@ -392,10 +458,15 @@ describe('circles (manager)', () => {
         as(manager).post(`/mosques/${mosque.id}/circles`, {
           name: 'New',
           teacherPhone: teacher.phone,
+          teacherName: 'Teacher',
           scheduleDays: [1],
         }),
       () => as(manager).patch(`/circles/${circle.id}`, { name: 'Renamed' }),
-      () => as(manager).put(`/circles/${circle.id}/teacher`, { teacherPhone: manager.phone }),
+      () =>
+        as(manager).put(`/circles/${circle.id}/teacher`, {
+          teacherPhone: manager.phone,
+          teacherName: 'Teacher',
+        }),
       () => as(manager).post(`/circles/${circle.id}/archive`),
       () => as(manager).post(`/circles/${circle.id}/teacher/invite`),
     ];

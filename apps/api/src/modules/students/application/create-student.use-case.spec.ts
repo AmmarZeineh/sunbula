@@ -3,16 +3,25 @@ jest.mock('@nestjs-cls/transactional', () => ({ Transactional: () => () => undef
 import { studentsTestBed } from '../../../../test/support/students-test-bed';
 import { PhoneNumber } from '../../../shared/domain/phone-number';
 
+const guardians = (...phones: string[]) => phones.map((phone) => ({ phone, name: 'Fatima Saleh' }));
+
 describe('CreateStudentUseCase', () => {
   it('lets the teacher add a student with guardians, inviting only accounts without a password', async () => {
     const { create, accounts, students, guardianships, circleA, teacherA, mosque } =
       await studentsTestBed();
-    accounts.add(PhoneNumber.parse('+963944000201'), 'hashed:pw');
+    const active = accounts.add(PhoneNumber.parse('+963944000201'), 'hashed:pw');
+    active.rename('Huda Saleh');
 
     const result = await create.execute(teacherA, circleA.id, {
       fullName: '  Omar  ',
-      guardianPhones: ['0944 000 200', '+963944000201'],
+      guardians: [
+        { phone: '0944 000 200', name: ' Fatima Saleh ' },
+        { phone: '+963944000201', name: 'Someone Else' },
+      ],
     });
+    const fresh = await accounts.findByPhone(PhoneNumber.parse('+963944000200'));
+    expect(fresh?.fullName).toBe('Fatima Saleh');
+    expect(active.fullName).toBe('Huda Saleh');
 
     expect(result.student.toProps()).toMatchObject({
       fullName: 'Omar',
@@ -33,18 +42,24 @@ describe('CreateStudentUseCase', () => {
     const { create, circleB, manager } = await studentsTestBed();
     const { student } = await create.execute(manager, circleB.id, {
       fullName: 'Ali',
-      guardianPhones: ['+963944000200'],
+      guardians: guardians('+963944000200'),
     });
     expect(student.currentCircleId).toBe(circleB.id);
   });
 
   it('collapses the same guardian number written differently into one guardian and one invite', async () => {
-    const { create, guardianships, circleA, teacherA } = await studentsTestBed();
+    const { create, accounts, guardianships, circleA, teacherA } = await studentsTestBed();
     const { student, invites } = await create.execute(teacherA, circleA.id, {
       fullName: 'Omar',
-      guardianPhones: ['0944 000 200', '+963 944 000 200', '00963944000200'],
+      guardians: [
+        { phone: '0944 000 200', name: 'Fatima Saleh' },
+        { phone: '+963 944 000 200', name: 'Second Name' },
+        { phone: '00963944000200', name: 'Third Name' },
+      ],
     });
     expect(invites).toHaveLength(1);
+    const account = await accounts.findByPhone(PhoneNumber.parse('+963944000200'));
+    expect(account?.fullName).toBe('Fatima Saleh');
     expect(await guardianships.countActive(student.id)).toBe(1);
   });
 
@@ -58,7 +73,7 @@ describe('CreateStudentUseCase', () => {
     await expect(
       bed.create.execute(bed[key], bed.circleA.id, {
         fullName: 'Omar',
-        guardianPhones: ['+963944000200'],
+        guardians: guardians('+963944000200'),
       }),
     ).rejects.toMatchObject({ code: 'NOT_ALLOWED', kind: 'forbidden' });
     expect(bed.students.rows.size).toBe(0);
@@ -68,7 +83,7 @@ describe('CreateStudentUseCase', () => {
   it('refuses an archived circle (409) and a deactivated mosque (409)', async () => {
     const { create, circleA, circleB, teacherA, manager, archive, deactivateMosque } =
       await studentsTestBed();
-    const body = { fullName: 'Omar', guardianPhones: ['+963944000200'] };
+    const body = { fullName: 'Omar', guardians: guardians('+963944000200') };
     await archive(circleA);
     await expect(create.execute(teacherA, circleA.id, body)).rejects.toMatchObject({
       code: 'CIRCLE_ARCHIVED',
@@ -82,15 +97,24 @@ describe('CreateStudentUseCase', () => {
   it('validates the name and the guardian numbers', async () => {
     const { create, circleA, teacherA } = await studentsTestBed();
     await expect(
-      create.execute(teacherA, circleA.id, { fullName: ' ', guardianPhones: ['+963944000200'] }),
+      create.execute(teacherA, circleA.id, {
+        fullName: ' ',
+        guardians: guardians('+963944000200'),
+      }),
     ).rejects.toMatchObject({ code: 'INVALID_STUDENT_NAME' });
     await expect(
-      create.execute(teacherA, circleA.id, { fullName: 'Omar', guardianPhones: ['123'] }),
+      create.execute(teacherA, circleA.id, { fullName: 'Omar', guardians: guardians('123') }),
     ).rejects.toMatchObject({ code: 'INVALID_PHONE' });
     await expect(
       create.execute(teacherA, circleA.id, {
         fullName: 'Omar',
-        guardianPhones: [1, 2, 3, 4, 5].map((n) => `+96394400020${n}`),
+        guardians: [{ phone: '+963944000200', name: 'a'.repeat(121) }],
+      }),
+    ).rejects.toMatchObject({ code: 'INVALID_NAME' });
+    await expect(
+      create.execute(teacherA, circleA.id, {
+        fullName: 'Omar',
+        guardians: guardians(...[1, 2, 3, 4, 5].map((n) => `+96394400020${n}`)),
       }),
     ).rejects.toMatchObject({ code: 'TOO_MANY_GUARDIANS' });
   });
@@ -100,7 +124,7 @@ describe('CreateStudentUseCase', () => {
     await expect(
       create.execute(teacherA, '019a4f00-0000-7000-8000-000000000000', {
         fullName: 'Omar',
-        guardianPhones: ['+963944000200'],
+        guardians: guardians('+963944000200'),
       }),
     ).rejects.toMatchObject({ code: 'CIRCLE_NOT_FOUND' });
   });

@@ -9,7 +9,7 @@ import {
   type AccountRepository,
 } from '../../identity/application/account.repository.port';
 import { AccountByPhoneResolver } from '../../identity';
-import { Guardianship, assertCanAddGuardian } from '../domain/guardianship';
+import { type GuardianInput, Guardianship, assertCanAddGuardian } from '../domain/guardianship';
 import {
   GUARDIANSHIP_REPOSITORY,
   type GuardianshipRepository,
@@ -19,8 +19,10 @@ import { loadStudentForTeachingWrite } from './load-student';
 import { STUDENT_REPOSITORY, type StudentRepository } from './student.repository.port';
 
 /**
- * The circle's teacher or the mosque's manager adds a guardian number to an active student.
- * Adding a number that is already an active guardian changes nothing and issues no invite.
+ * The circle's teacher or the mosque's manager adds a guardian number to an active student; the
+ * name is kept only for an account that has none (see AccountByPhoneResolver). Adding a number
+ * that is already an active guardian changes nothing (not even a missing name) and issues no
+ * invite.
  */
 @Injectable()
 export class AddGuardianUseCase {
@@ -34,16 +36,16 @@ export class AddGuardianUseCase {
   ) {}
 
   @Transactional()
-  async execute(actor: Actor, studentId: string, rawPhone: string): Promise<InviteOutcome> {
+  async execute(actor: Actor, studentId: string, input: GuardianInput): Promise<InviteOutcome> {
     const student = await loadStudentForTeachingWrite(this.access, this.students, actor, studentId);
     student.assertActive();
-    const phone = PhoneNumber.parse(rawPhone);
+    const phone = PhoneNumber.parse(input.phone);
 
     const existing = await this.accounts.findByPhone(phone);
     if (existing && (await this.guardianships.findActive(student.id, existing.id))) return {};
 
     assertCanAddGuardian(await this.guardianships.countActive(student.id));
-    const guardian = await this.resolver.resolve(phone, actor.accountId, {
+    const guardian = await this.resolver.resolve({ phone, name: input.name }, actor.accountId, {
       mayIssueInvite: (accountId) =>
         this.access.mayInviteNewRoleHolder(actor, accountId, student.currentMosqueId),
     });

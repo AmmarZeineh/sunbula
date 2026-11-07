@@ -48,8 +48,45 @@ describe('/me and access policy', () => {
     expect(r.body).toEqual({
       accountId: admin.accountId,
       phone: '+963944200003',
+      fullName: null,
       roles: [{ role: 'ADMIN' }],
     });
+  });
+
+  it('PATCH /me renames the caller (trimmed) and answers with the /me body', async () => {
+    const user = await seedLoggedIn(t, '+963944200013', { fullName: 'Old Name' });
+    const r = await http()
+      .patch('/api/v1/me')
+      .set(bearer(user.accessToken))
+      .send({ fullName: '  New Name  ' })
+      .expect(200);
+    expect(r.body).toEqual({
+      accountId: user.accountId,
+      phone: '+963944200013',
+      fullName: 'New Name',
+      roles: [],
+    });
+    const me = await http().get('/api/v1/me').set(bearer(user.accessToken)).expect(200);
+    expect(me.body.fullName).toBe('New Name');
+  });
+
+  it('PATCH /me with an empty, 121-character or missing name → 400 VALIDATION_FAILED', async () => {
+    const user = await seedLoggedIn(t, '+963944200014', { fullName: 'Kept Name' });
+    for (const body of [{ fullName: '   ' }, { fullName: 'x'.repeat(121) }, {}]) {
+      const r = await http()
+        .patch('/api/v1/me')
+        .set(bearer(user.accessToken))
+        .send(body)
+        .expect(400);
+      expect(r.body.error.code).toBe('VALIDATION_FAILED');
+    }
+    const row = await t.prisma.account.findUniqueOrThrow({ where: { id: user.accountId } });
+    expect(row.fullName).toBe('Kept Name');
+  });
+
+  it('PATCH /me without a token → 401 UNAUTHENTICATED', async () => {
+    const r = await http().patch('/api/v1/me').send({ fullName: 'X' }).expect(401);
+    expect(r.body.error.code).toBe('UNAUTHENTICATED');
   });
 
   it('GET /me for an account without roles → roles []', async () => {
@@ -122,37 +159,55 @@ describe('/me and access policy', () => {
         '0944 200 009',
         '--password',
         'admin-password',
+        '--name',
+        'Platform Admin',
       ]);
       const row = await t.prisma.account.findUniqueOrThrow({ where: { phone: '+963944200009' } });
-      expect(row).toMatchObject({ id: accountId, isPlatformAdmin: true });
+      expect(row).toMatchObject({
+        id: accountId,
+        isPlatformAdmin: true,
+        fullName: 'Platform Admin',
+      });
 
       const tokens = await login(t, '+963944200009', 'admin-password');
       const me = await http().get('/api/v1/me').set(bearer(tokens.accessToken)).expect(200);
       expect(me.body.roles).toEqual([{ role: 'ADMIN' }]);
     });
 
-    it('promotes an existing account and keeps a single row for the phone', async () => {
-      const existing = await seedAccount(t, '+963944200010');
+    it('promotes an existing account and keeps a single row and its name', async () => {
+      const existing = await seedAccount(t, '+963944200010', { fullName: 'Own Name' });
       const accountId = await createAdmin(t.app, [
         '--phone=+963 944 200 010',
         '--password=admin-password',
+        '--name=Platform Admin',
       ]);
       expect(accountId).toBe(existing.accountId);
       expect(await t.prisma.account.count({ where: { phone: '+963944200010' } })).toBe(1);
-      expect(
-        (await t.prisma.account.findUniqueOrThrow({ where: { id: accountId } })).isPlatformAdmin,
-      ).toBe(true);
+      expect(await t.prisma.account.findUniqueOrThrow({ where: { id: accountId } })).toMatchObject({
+        isPlatformAdmin: true,
+        fullName: 'Own Name',
+      });
     });
 
     it('rejects a too-short password with PASSWORD_TOO_SHORT and writes nothing', async () => {
       await expect(
-        createAdmin(t.app, ['--phone', '+963944200011', '--password', 'short']),
+        createAdmin(t.app, ['--phone', '+963944200011', '--password', 'short', '--name', 'A']),
       ).rejects.toMatchObject({ code: 'PASSWORD_TOO_SHORT' });
       expect(await t.prisma.account.count({ where: { phone: '+963944200011' } })).toBe(0);
     });
 
     it('rejects missing arguments with a usage error', async () => {
       await expect(createAdmin(t.app, ['--phone', '+963944200012'])).rejects.toThrow(/Usage/);
+      await expect(
+        createAdmin(t.app, ['--phone', '+963944200012', '--password', 'admin-password']),
+      ).rejects.toThrow(/--name/);
+    });
+
+    it('rejects an empty name with INVALID_NAME and writes nothing', async () => {
+      await expect(
+        createAdmin(t.app, ['--phone', '+963944200012', '--password=admin-password', '--name=']),
+      ).rejects.toMatchObject({ code: 'INVALID_NAME' });
+      expect(await t.prisma.account.count({ where: { phone: '+963944200012' } })).toBe(0);
     });
   });
 });

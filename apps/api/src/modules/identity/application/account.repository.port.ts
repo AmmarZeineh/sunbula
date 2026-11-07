@@ -6,6 +6,8 @@ export interface AccountRepository {
   /** Like findByPhone, but locks the account row until the surrounding transaction ends. */
   findByPhoneForUpdate(phone: PhoneNumber): Promise<Account | null>;
   findById(id: string): Promise<Account | null>;
+  /** The accounts among the ids that exist, in no particular order. */
+  findByIds(ids: readonly string[]): Promise<Account[]>;
   /** Like findById, but locks the account row until the surrounding transaction ends. */
   findByIdForUpdate(id: string): Promise<Account | null>;
   /** Returns the existing account for the phone, or creates one with a null password. */

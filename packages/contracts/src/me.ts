@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { personNameSchema } from './common';
 
 // Password length policy (min 8) is enforced by the API domain so it returns PASSWORD_TOO_SHORT.
 const password = z.string().max(128);
@@ -29,9 +30,15 @@ export const roleSchema = z.discriminatedUnion('role', [
 ]);
 export type Role = z.infer<typeof roleSchema>;
 
+/** `fullName` is null until someone names the account. */
 export const meResponseSchema = z.object({
   accountId: z.string(),
   phone: z.string(),
+  fullName: z.string().nullable(),
   roles: z.array(roleSchema),
 });
 export type MeResponse = z.infer<typeof meResponseSchema>;
+
+/** PATCH /me: the owner renames their account; responds with the /me body. */
+export const updateMeRequestSchema = z.object({ fullName: personNameSchema });
+export type UpdateMeRequest = z.infer<typeof updateMeRequestSchema>;
