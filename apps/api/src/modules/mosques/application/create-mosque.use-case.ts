@@ -1,0 +1,38 @@
+import { Inject, Injectable } from '@nestjs/common';
+import { Transactional } from '@nestjs-cls/transactional';
+import { AccessPolicy } from '../../../shared/application/access-policy';
+import type { Actor } from '../../../shared/application/actor';
+import { CLOCK, type Clock } from '../../../shared/domain/clock';
+import { PhoneNumber } from '../../../shared/domain/phone-number';
+import { Mosque } from '../domain/mosque';
+import { ManagerAccountResolver } from './manager-account.resolver';
+import { MOSQUE_REPOSITORY, type MosqueRepository } from './mosque.repository.port';
+import type { MosqueWithInvite } from './mosque-with-invite';
+
+export interface CreateMosqueCommand {
+  name: string;
+  managerPhone: string;
+}
+
+/** Platform admin adds a mosque with its manager's phone number. */
+@Injectable()
+export class CreateMosqueUseCase {
+  constructor(
+    private readonly access: AccessPolicy,
+    @Inject(MOSQUE_REPOSITORY) private readonly mosques: MosqueRepository,
+    private readonly managers: ManagerAccountResolver,
+    @Inject(CLOCK) private readonly clock: Clock,
+  ) {}
+
+  @Transactional()
+  async execute(actor: Actor, command: CreateMosqueCommand): Promise<MosqueWithInvite> {
+    await this.access.assertPlatformAdmin(actor);
+    const manager = await this.managers.resolve(
+      PhoneNumber.parse(command.managerPhone),
+      actor.accountId,
+    );
+    const mosque = Mosque.create(command.name, manager.accountId, this.clock);
+    await this.mosques.save(mosque);
+    return manager.invite ? { mosque, invite: manager.invite } : { mosque };
+  }
+}
