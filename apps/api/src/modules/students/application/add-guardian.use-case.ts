@@ -8,12 +8,13 @@ import {
   ACCOUNT_REPOSITORY,
   type AccountRepository,
 } from '../../identity/application/account.repository.port';
-import { AccountByPhoneResolver, type IssuedInvite } from '../../identity';
+import { AccountByPhoneResolver } from '../../identity';
 import { Guardianship, assertCanAddGuardian } from '../domain/guardianship';
 import {
   GUARDIANSHIP_REPOSITORY,
   type GuardianshipRepository,
 } from './guardianship.repository.port';
+import { type InviteOutcome, inviteOutcome } from './guardian-invite';
 import { loadStudentForTeachingWrite } from './load-student';
 import { STUDENT_REPOSITORY, type StudentRepository } from './student.repository.port';
 
@@ -33,11 +34,7 @@ export class AddGuardianUseCase {
   ) {}
 
   @Transactional()
-  async execute(
-    actor: Actor,
-    studentId: string,
-    rawPhone: string,
-  ): Promise<{ invite?: IssuedInvite }> {
+  async execute(actor: Actor, studentId: string, rawPhone: string): Promise<InviteOutcome> {
     const student = await loadStudentForTeachingWrite(this.access, this.students, actor, studentId);
     student.assertActive();
     const phone = PhoneNumber.parse(rawPhone);
@@ -46,13 +43,16 @@ export class AddGuardianUseCase {
     if (existing && (await this.guardianships.findActive(student.id, existing.id))) return {};
 
     assertCanAddGuardian(await this.guardianships.countActive(student.id));
-    const guardian = await this.resolver.resolve(phone, actor.accountId);
+    const guardian = await this.resolver.resolve(phone, actor.accountId, {
+      mayIssueInvite: (accountId) =>
+        this.access.mayInviteNewRoleHolder(accountId, student.currentMosqueId),
+    });
     await this.guardianships.save(
       Guardianship.add(
         { studentId: student.id, accountId: guardian.accountId, addedBy: actor.accountId },
         this.clock,
       ),
     );
-    return guardian.invite ? { invite: guardian.invite } : {};
+    return inviteOutcome(guardian);
   }
 }

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { issuedInviteSchema, phoneSchema } from './common';
+import { inviteWithheldSchema, issuedInviteSchema, phoneSchema } from './common';
 
 /** Trimmed, 1–120 characters (the API domain enforces the same rule). */
 export const circleNameSchema = z.string().trim().min(1).max(120);
@@ -57,9 +57,13 @@ export const circleSchema = z.object({
 });
 export type CircleResponse = z.infer<typeof circleSchema>;
 
-/** `invite` is present only when the teacher account has no password yet. */
+/**
+ * `invite` is present only when the teacher account has no password yet; `inviteWithheld`
+ * replaces it when that account holds roles outside this mosque.
+ */
 export const circleWithInviteResponseSchema = z.object({
   circle: circleSchema,
   invite: issuedInviteSchema.optional(),
+  inviteWithheld: inviteWithheldSchema.optional(),
 });
 export type CircleWithInviteResponse = z.infer<typeof circleWithInviteResponseSchema>;

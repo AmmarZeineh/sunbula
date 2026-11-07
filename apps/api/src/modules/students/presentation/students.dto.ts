@@ -8,6 +8,7 @@ import {
   moveStudentRequestSchema,
   mosqueStudentsParamsSchema,
   renameStudentRequestSchema,
+  type ReissuedInviteResponse,
   studentDetailSchema,
   studentGuardianParamsSchema,
   studentHistoryViewSchema,
@@ -30,3 +31,4 @@ export class StudentHistoryViewDto extends createZodDto(studentHistoryViewSchema
 export class CreateStudentResponseDto extends createZodDto(createStudentResponseSchema) {}
 export class AddGuardianResponseDto extends createZodDto(addGuardianResponseSchema) {}
 export class GuardianInviteDto extends createZodDto(issuedInviteSchema) {}
+export type ReissuedGuardianInviteDto = ReissuedInviteResponse;

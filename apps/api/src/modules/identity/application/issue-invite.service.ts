@@ -15,6 +15,11 @@ export interface IssuedInvite {
   message: string;
 }
 
+/** A request that succeeded without handing out a code (see AccountByPhoneResolver). */
+export interface WithheldInvite {
+  inviteWithheld: true;
+}
+
 export function inviteMessage(code: string, appDownloadUrl: string): string {
   return (
     'السلام عليكم، تمت دعوتك إلى تطبيق سنبلة لمتابعة حلقات تحفيظ القرآن الكريم.\n' +

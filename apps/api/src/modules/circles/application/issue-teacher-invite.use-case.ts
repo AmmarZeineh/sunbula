@@ -2,14 +2,20 @@ import { Inject, Injectable } from '@nestjs/common';
 import { Transactional } from '@nestjs-cls/transactional';
 import { AccessPolicy } from '../../../shared/application/access-policy';
 import type { Actor } from '../../../shared/application/actor';
-import { AccountStatusService, IssueInviteService, type IssuedInvite } from '../../identity';
+import {
+  AccountStatusService,
+  IssueInviteService,
+  type IssuedInvite,
+  type WithheldInvite,
+} from '../../identity';
 import { CIRCLE_REPOSITORY, type CircleRepository } from './circle.repository.port';
 import { loadCircleForManagerWrite } from './load-managed-circle';
 
 /**
  * Reissues the current teacher's invite (first login or lost access); older codes stop working.
- * For a teacher who already has a password this resets the account, so it is refused (409
- * ACCOUNT_ALREADY_ACTIVE) unless all of the teacher's roles lie in this mosque.
+ * When the teacher's roles do not all lie in this mosque, no code is handed out: withheld for a
+ * passwordless account (its open invite stays valid), 409 ACCOUNT_ALREADY_ACTIVE for one with a
+ * password (a reset).
  */
 @Injectable()
 export class IssueTeacherInviteUseCase {
@@ -21,12 +27,17 @@ export class IssueTeacherInviteUseCase {
   ) {}
 
   @Transactional()
-  async execute(actor: Actor, circleId: string): Promise<IssuedInvite> {
+  async execute(actor: Actor, circleId: string): Promise<IssuedInvite | WithheldInvite> {
     const circle = await loadCircleForManagerWrite(this.access, this.circles, actor, circleId);
     circle.assertActive();
     const accountId = circle.teacherAccountId;
     const hasPassword = await this.accounts.hasPassword(accountId);
-    await this.access.assertCanReissueInvite(actor, { accountId, hasPassword }, circle.mosqueId);
+    const decision = await this.access.reissueInviteDecision(
+      actor,
+      { accountId, hasPassword },
+      circle.mosqueId,
+    );
+    if (decision === 'withhold') return { inviteWithheld: true };
     return this.invites.issue(accountId, actor.accountId);
   }
 }

@@ -296,6 +296,41 @@ describe('circles (manager)', () => {
       .expect(200);
   });
 
+  it('withholds the code for an unredeemed manager of another mosque; their own code still works', async () => {
+    const pendingPhone = '+963944400060';
+    const created = await as(admin)
+      .post('/admin/mosques', { name: 'Pending mosque', managerPhone: pendingPhone })
+      .expect(201);
+    const originalCode = created.body.invite.code as string;
+
+    const viaCreate = await createCircle(managerA, mosqueA.id, {
+      name: 'Pending teacher',
+      teacherPhone: pendingPhone,
+      scheduleDays: [5],
+    });
+    expect(viaCreate).toEqual({ circle: expect.any(Object), inviteWithheld: true });
+
+    const other = await createCircle(managerA, mosqueA.id, {
+      name: 'Reassigned',
+      teacherPhone: teacher.phone,
+      scheduleDays: [5],
+    });
+    const viaAssign = await as(managerA)
+      .put(`/circles/${other.circle.id}/teacher`, { teacherPhone: pendingPhone })
+      .expect(200);
+    expect(viaAssign.body).toEqual({ circle: expect.any(Object), inviteWithheld: true });
+
+    const viaReissue = await as(managerA)
+      .post(`/circles/${viaCreate.circle.id}/teacher/invite`)
+      .expect(201);
+    expect(viaReissue.body).toEqual({ inviteWithheld: true });
+
+    await http()
+      .post('/api/v1/auth/redeem')
+      .send({ phone: pendingPhone, code: originalCode, password: 'pending-pass' })
+      .expect(200);
+  });
+
   it('refuses to archive a circle with active students (409 CIRCLE_HAS_STUDENTS)', async () => {
     const { circle } = await createCircle(managerA, mosqueA.id, {
       name: 'Occupied',

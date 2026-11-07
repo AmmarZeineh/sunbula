@@ -26,10 +26,10 @@ import {
   CreateCircleDto,
   ListCirclesQueryDto,
   MosqueCirclesParamsDto,
-  type TeacherInviteDto,
+  type ReissuedTeacherInviteDto,
   UpdateCircleDto,
 } from './circles.dto';
-import { presentCircle, presentCircleWithInvite, presentInvite } from './circle.presenter';
+import { presentCircle, presentCircleWithInvite, presentReissuedInvite } from './circle.presenter';
 
 /** Mosque manager: circles, their schedules and teachers. Every use case asserts the manager rule. */
 @Controller()
@@ -95,7 +95,7 @@ export class CirclesController {
   async inviteTeacher(
     @CurrentActor() actor: Actor,
     @Param() params: CircleIdParamsDto,
-  ): Promise<TeacherInviteDto> {
-    return presentInvite(await this.issueTeacherInvite.execute(actor, params.id));
+  ): Promise<ReissuedTeacherInviteDto> {
+    return presentReissuedInvite(await this.issueTeacherInvite.execute(actor, params.id));
   }
 }

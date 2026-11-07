@@ -18,6 +18,9 @@ export interface RecordScope {
  */
 export type StudentViewScope = 'current' | 'history';
 
+/** `withhold`: the request succeeds without an invite code (see reissueInviteDecision). */
+export type InviteDecision = 'issue' | 'withhold';
+
 /** The account an invite would be reissued for. */
 export interface InviteTarget {
   accountId: string;
@@ -106,23 +109,32 @@ export class AccessPolicy {
   }
 
   /**
-   * Called after the caller's own authorization, before handing out a fresh invite code for an
-   * account. Redeeming a code sets a new password, so for an account that already has one this
-   * is a reset: only the manager of `mosqueId` may do it, and only for an account whose roles
-   * all lie in that mosque (never a platform admin). 409 ACCOUNT_ALREADY_ACTIVE otherwise.
+   * Whether an invite code may be handed to the actor (of `mosqueId`) for an account that is
+   * being given a role there: only when the account is no platform admin and all its existing
+   * roles lie in that mosque (a brand-new account has none). Otherwise the role is still given,
+   * but no code is issued and the account's open invite stays valid: a code lets its holder set
+   * the account's password, so an outsider must never receive one.
    */
-  async assertCanReissueInvite(
+  async mayInviteNewRoleHolder(accountId: string, mosqueId: string): Promise<boolean> {
+    return this.read.accountRolesConfinedToMosque(accountId, mosqueId);
+  }
+
+  /**
+   * Called after the caller's own authorization, before reissuing an invite for an account
+   * that holds a role in `mosqueId`:
+   * - no password yet: `issue` when the account is confined to the mosque (see
+   *   mayInviteNewRoleHolder), else `withhold`;
+   * - has a password: reissuing is a reset, so only the mosque's manager may, and only for an
+   *   account confined to the mosque; 409 ACCOUNT_ALREADY_ACTIVE otherwise.
+   */
+  async reissueInviteDecision(
     actor: Actor,
     target: InviteTarget,
     mosqueId: string,
-  ): Promise<void> {
-    if (!target.hasPassword) return;
-    if (
-      (await this.isManager(actor, mosqueId)) &&
-      (await this.read.accountRolesConfinedToMosque(target.accountId, mosqueId))
-    ) {
-      return;
-    }
+  ): Promise<InviteDecision> {
+    const confined = await this.read.accountRolesConfinedToMosque(target.accountId, mosqueId);
+    if (!target.hasPassword) return confined ? 'issue' : 'withhold';
+    if (confined && (await this.isManager(actor, mosqueId))) return 'issue';
     throw accountAlreadyActive();
   }
 

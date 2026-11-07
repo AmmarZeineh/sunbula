@@ -386,6 +386,67 @@ describe('students and guardians', () => {
     });
   });
 
+  it('withholds guardian codes for an unredeemed manager of another mosque', async () => {
+    const pendingPhone = newPhone();
+    const created = await as(admin.accessToken)
+      .post('/admin/mosques', { name: 'Pending mosque', managerPhone: pendingPhone })
+      .expect(201);
+    const originalCode = created.body.invite.code as string;
+
+    const withPending = await addStudent(teacherA1, circleA1, [pendingPhone]);
+    expect(withPending.invites).toEqual([{ phone: pendingPhone, inviteWithheld: true }]);
+
+    const { student } = await addStudent(teacherA1, circleA1);
+    const added = await as(teacherA1.accessToken)
+      .post(`/students/${student.id}/guardians`, { phone: pendingPhone })
+      .expect(201);
+    expect(added.body).toEqual({ inviteWithheld: true });
+
+    const accountId = await accountIdOf(pendingPhone);
+    for (const by of [teacherA1, managerA]) {
+      const r = await as(by.accessToken)
+        .post(`/students/${student.id}/guardians/${accountId}/invite`)
+        .expect(201);
+      expect(r.body).toEqual({ inviteWithheld: true });
+    }
+
+    const redeemed = await http()
+      .post('/api/v1/auth/redeem')
+      .send({ phone: pendingPhone, code: originalCode, password: 'pending-pass' })
+      .expect(200);
+    const me = await as(redeemed.body.accessToken as string)
+      .get('/me')
+      .expect(200);
+    expect(me.body.roles).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ role: 'MANAGER', mosqueName: 'Pending mosque' }),
+        expect.objectContaining({ role: 'GUARDIAN', studentId: student.id }),
+        expect.objectContaining({ role: 'GUARDIAN', studentId: withPending.student.id }),
+      ]),
+    );
+  });
+
+  it('never leaves an active student in an archived circle (archive vs. add/move race)', async () => {
+    for (let round = 0; round < 3; round++) {
+      const target = await createCircle(managerA, mosqueA, teacherA2.phone);
+      const { student } = await addStudent(teacherA1, circleA1);
+      const results = await Promise.all([
+        as(managerA.accessToken).post(`/circles/${target}/archive`),
+        as(teacherA2.accessToken).post(`/circles/${target}/students`, {
+          fullName: 'Racer',
+          guardianPhones: [newPhone()],
+        }),
+        as(managerA.accessToken).post(`/students/${student.id}/move`, { circleId: target }),
+      ]);
+      for (const r of results) expect([200, 201, 409]).toContain(r.status);
+      const circle = await t.prisma.circle.findUniqueOrThrow({ where: { id: target } });
+      const inside = await t.prisma.student.count({
+        where: { currentCircleId: target, status: 'ACTIVE' },
+      });
+      if (circle.status === 'ARCHIVED') expect(inside).toBe(0);
+    }
+  });
+
   it('serializes concurrent writes to one student', async () => {
     const phone = newPhone();
     const { student } = await addStudent(teacherA1, circleA1);

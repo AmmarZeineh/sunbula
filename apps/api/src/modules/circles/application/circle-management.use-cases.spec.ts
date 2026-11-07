@@ -81,8 +81,49 @@ describe('circle management use cases', () => {
     const circle = await seedCircle();
     const first = await invite.execute(manager, circle.id);
     const second = await invite.execute(manager, circle.id);
-    expect(second.code).not.toBe(first.code);
+    expect(second).toMatchObject({ code: expect.any(String) });
+    expect(second).not.toEqual(first);
     expect([...invites.byId.values()].filter((i) => !i.revokedAt)).toHaveLength(1);
+  });
+
+  describe('a passwordless teacher who holds roles in another mosque (unredeemed manager)', () => {
+    async function pendingManagerElsewhere(bed: ReturnType<typeof setup>) {
+      const account = bed.accounts.add(PhoneNumber.parse('+963944000077'));
+      await bed.addMosque('Elsewhere', account.id);
+      const original = await bed.issueInvite.issue(account.id, 'admin');
+      return { account, original };
+    }
+
+    it('assigning them withholds the code and keeps their open invite', async () => {
+      const bed = setup();
+      const { account } = await pendingManagerElsewhere(bed);
+      const circle = await bed.seedCircle();
+      const result = await bed.assign.execute(bed.manager, circle.id, '+963944000077');
+      expect(result).toEqual({
+        circle: expect.objectContaining({ teacherAccountId: account.id }),
+        inviteWithheld: true,
+      });
+      expect(await bed.invites.findActiveByAccount(account.id)).not.toBeNull();
+    });
+
+    it('reissuing their teacher invite is withheld too', async () => {
+      const bed = setup();
+      const { account } = await pendingManagerElsewhere(bed);
+      const circle = await bed.seedCircle('Theirs', '+963944000077');
+      const before = await bed.invites.findActiveByAccount(account.id);
+      await expect(bed.invite.execute(bed.manager, circle.id)).resolves.toEqual({
+        inviteWithheld: true,
+      });
+      expect((await bed.invites.findActiveByAccount(account.id))?.id).toBe(before?.id);
+    });
+  });
+
+  it('locks the circle row on every manager write', async () => {
+    const { update, archive, circles, manager, seedCircle } = setup();
+    const circle = await seedCircle();
+    await update.execute(manager, circle.id, { name: 'Locked' });
+    await archive.execute(manager, circle.id);
+    expect(circles.lockedIds).toEqual([circle.id, circle.id]);
   });
 
   it('refuses to archive a circle that still has active students (409 CIRCLE_HAS_STUDENTS)', async () => {
