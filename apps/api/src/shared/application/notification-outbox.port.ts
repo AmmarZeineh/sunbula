@@ -25,8 +25,8 @@ export type OutboxEvent =
 
 /**
  * Events for the guardians' notifications. Callers enqueue inside the transaction of the write
- * that caused the event, so an event exists exactly when its write committed. Task 17 delivers
- * them; until then a no-op adapter is bound.
+ * that caused the event, so an event exists exactly when its write committed. The
+ * notifications module binds it (an OutboxEvent row) and delivers the events.
  */
 export interface NotificationOutbox {
   enqueue(event: OutboxEvent): Promise<void>;

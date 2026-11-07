@@ -7,13 +7,37 @@ const valid = {
 };
 
 describe('loadConfig', () => {
-  it('parses a valid environment and defaults the auth throttle to 10', () => {
+  it('parses a valid environment with defaults: throttle 10, no FCM credentials, dispatch on', () => {
     expect(loadConfig(valid)).toEqual({
       jwtSecret: valid.JWT_SECRET,
       invitePepper: valid.INVITE_PEPPER,
       appDownloadUrl: valid.APP_DOWNLOAD_URL,
       authThrottleLimit: 10,
+      firebaseServiceAccountJson: null,
+      outboxDispatchEnabled: true,
     });
+  });
+
+  it('reads the FCM service account and the outbox dispatch switch', () => {
+    const config = loadConfig({
+      ...valid,
+      FIREBASE_SERVICE_ACCOUNT_JSON: '{"project_id":"p"}',
+      OUTBOX_DISPATCH_ENABLED: 'false',
+    });
+    expect(config.firebaseServiceAccountJson).toBe('{"project_id":"p"}');
+    expect(config.outboxDispatchEnabled).toBe(false);
+  });
+
+  it('treats an empty FIREBASE_SERVICE_ACCOUNT_JSON as unset', () => {
+    expect(
+      loadConfig({ ...valid, FIREBASE_SERVICE_ACCOUNT_JSON: '' }).firebaseServiceAccountJson,
+    ).toBeNull();
+  });
+
+  it('rejects an OUTBOX_DISPATCH_ENABLED other than true/false', () => {
+    expect(() => loadConfig({ ...valid, OUTBOX_DISPATCH_ENABLED: 'no' })).toThrow(
+      /OUTBOX_DISPATCH_ENABLED/,
+    );
   });
 
   it('coerces AUTH_THROTTLE_LIMIT', () => {
