@@ -1,0 +1,51 @@
+import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post } from '@nestjs/common';
+import type { Actor } from '../../../shared/application/actor';
+import { CurrentActor } from '../../../shared/presentation/current-actor.decorator';
+import { ListPaperHistoryUseCase } from '../application/list-paper-history.use-case';
+import { RecordPaperHistoryUseCase } from '../application/record-paper-history.use-case';
+import { RevokePaperHistoryEntryUseCase } from '../application/revoke-paper-history-entry.use-case';
+import {
+  CreatePaperHistoryDto,
+  type CreatePaperHistoryResponseDto,
+  type PaperHistoryEntryDto,
+  PaperHistoryEntryParamsDto,
+  PaperHistoryStudentParamsDto,
+} from './paper-history.dto';
+import { presentPaperHistoryEntry } from './paper-history.presenter';
+
+/** Memorization a student did before the app. Every use case asserts its own access rule. */
+@Controller()
+export class PaperHistoryController {
+  constructor(
+    private readonly recordPaperHistory: RecordPaperHistoryUseCase,
+    private readonly listPaperHistory: ListPaperHistoryUseCase,
+    private readonly revokeEntry: RevokePaperHistoryEntryUseCase,
+  ) {}
+
+  @Post('students/:id/paper-history')
+  async create(
+    @CurrentActor() actor: Actor,
+    @Param() params: PaperHistoryStudentParamsDto,
+    @Body() body: CreatePaperHistoryDto,
+  ): Promise<CreatePaperHistoryResponseDto> {
+    const entries = await this.recordPaperHistory.execute(actor, params.id, body.entries);
+    return { entries: entries.map(presentPaperHistoryEntry) };
+  }
+
+  @Get('students/:id/paper-history')
+  async list(
+    @CurrentActor() actor: Actor,
+    @Param() params: PaperHistoryStudentParamsDto,
+  ): Promise<PaperHistoryEntryDto[]> {
+    return (await this.listPaperHistory.execute(actor, params.id)).map(presentPaperHistoryEntry);
+  }
+
+  @Post('paper-history/:entryId/revoke')
+  @HttpCode(HttpStatus.OK)
+  async revoke(
+    @CurrentActor() actor: Actor,
+    @Param() params: PaperHistoryEntryParamsDto,
+  ): Promise<PaperHistoryEntryDto> {
+    return presentPaperHistoryEntry(await this.revokeEntry.execute(actor, params.entryId));
+  }
+}
