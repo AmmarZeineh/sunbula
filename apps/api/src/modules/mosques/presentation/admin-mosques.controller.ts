@@ -9,8 +9,9 @@ import {
   Post,
   Put,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiCreatedResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type { Actor } from '../../../shared/application/actor';
+import { ApiResponseBody } from '../../../shared/presentation/api-docs';
 import { CurrentActor } from '../../../shared/presentation/current-actor.decorator';
 import { IssuedInviteDto } from '../../../shared/presentation/invite.dto';
 import { AccountProfiles } from '../../identity';
@@ -53,7 +54,7 @@ export class AdminMosquesController {
   ) {}
 
   @Post()
-  @ApiCreatedResponse({ type: MosqueWithInviteDto.Output })
+  @ApiResponseBody(HttpStatus.CREATED, MosqueWithInviteDto)
   async create(
     @CurrentActor() actor: Actor,
     @Body() body: CreateMosqueDto,
@@ -62,7 +63,7 @@ export class AdminMosquesController {
   }
 
   @Get()
-  @ApiOkResponse({ type: [MosqueDto.Output] })
+  @ApiResponseBody(HttpStatus.OK, [MosqueDto])
   async list(@CurrentActor() actor: Actor): Promise<MosqueDto[]> {
     const mosques = await this.listMosques.execute(actor);
     const withManagers = await this.accounts.attach(mosques, (m) => m.managerAccountId);
@@ -70,7 +71,7 @@ export class AdminMosquesController {
   }
 
   @Patch(':id')
-  @ApiOkResponse({ type: MosqueDto.Output })
+  @ApiResponseBody(HttpStatus.OK, MosqueDto)
   async rename(
     @CurrentActor() actor: Actor,
     @Param() params: MosqueIdParamsDto,
@@ -80,7 +81,7 @@ export class AdminMosquesController {
   }
 
   @Post(':id/deactivate')
-  @ApiOkResponse({ type: MosqueDto.Output })
+  @ApiResponseBody(HttpStatus.OK, MosqueDto)
   @HttpCode(HttpStatus.OK)
   async deactivate(
     @CurrentActor() actor: Actor,
@@ -90,7 +91,7 @@ export class AdminMosquesController {
   }
 
   @Post(':id/reactivate')
-  @ApiOkResponse({ type: MosqueDto.Output })
+  @ApiResponseBody(HttpStatus.OK, MosqueDto)
   @HttpCode(HttpStatus.OK)
   async reactivate(
     @CurrentActor() actor: Actor,
@@ -100,7 +101,7 @@ export class AdminMosquesController {
   }
 
   @Put(':id/manager')
-  @ApiOkResponse({ type: MosqueWithInviteDto.Output })
+  @ApiResponseBody(HttpStatus.OK, MosqueWithInviteDto)
   async assignManager(
     @CurrentActor() actor: Actor,
     @Param() params: MosqueIdParamsDto,
@@ -110,7 +111,7 @@ export class AdminMosquesController {
   }
 
   @Post(':id/manager/invite')
-  @ApiCreatedResponse({ type: IssuedInviteDto.Output })
+  @ApiResponseBody(HttpStatus.CREATED, IssuedInviteDto)
   async inviteManager(
     @CurrentActor() actor: Actor,
     @Param() params: MosqueIdParamsDto,

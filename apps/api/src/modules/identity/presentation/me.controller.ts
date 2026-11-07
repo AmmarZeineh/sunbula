@@ -1,6 +1,7 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Patch, Post } from '@nestjs/common';
-import { ApiBearerAuth, ApiNoContentResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiNoContentResponse, ApiTags } from '@nestjs/swagger';
 import type { Actor } from '../../../shared/application/actor';
+import { ApiResponseBody } from '../../../shared/presentation/api-docs';
 import { CurrentActor } from '../../../shared/presentation/current-actor.decorator';
 import { ChangePasswordUseCase } from '../application/change-password.use-case';
 import { GetMeUseCase } from '../application/get-me.use-case';
@@ -18,13 +19,13 @@ export class MeController {
   ) {}
 
   @Get()
-  @ApiOkResponse({ type: MeResponseDto.Output })
+  @ApiResponseBody(HttpStatus.OK, MeResponseDto)
   me(@CurrentActor() actor: Actor): Promise<MeResponseDto> {
     return this.getMe.execute(actor);
   }
 
   @Patch()
-  @ApiOkResponse({ type: MeResponseDto.Output })
+  @ApiResponseBody(HttpStatus.OK, MeResponseDto)
   async update(@CurrentActor() actor: Actor, @Body() body: UpdateMeDto): Promise<MeResponseDto> {
     await this.updateMe.execute(actor, body);
     return this.getMe.execute(actor);

@@ -1,6 +1,7 @@
-import { Body, Controller, Get, Param, Post, Put, Query } from '@nestjs/common';
-import { ApiBearerAuth, ApiCreatedResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { Body, Controller, Get, HttpStatus, Param, Post, Put, Query } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type { Actor } from '../../../shared/application/actor';
+import { ApiResponseBody } from '../../../shared/presentation/api-docs';
 import { CurrentActor } from '../../../shared/presentation/current-actor.decorator';
 import { GetTodaySessionUseCase } from '../application/get-today-session.use-case';
 import { ListStudentAttendanceUseCase } from '../application/list-student-attendance.use-case';
@@ -38,7 +39,7 @@ export class AttendanceController {
   ) {}
 
   @Get('circles/:id/sessions/today')
-  @ApiOkResponse({ type: TodaySessionResponseDto.Output })
+  @ApiResponseBody(HttpStatus.OK, TodaySessionResponseDto)
   async today(
     @CurrentActor() actor: Actor,
     @Param() params: AttendanceCircleParamsDto,
@@ -47,7 +48,7 @@ export class AttendanceController {
   }
 
   @Post('circles/:id/sessions')
-  @ApiCreatedResponse({ type: SessionDto.Output })
+  @ApiResponseBody(HttpStatus.CREATED, SessionDto)
   async open(
     @CurrentActor() actor: Actor,
     @Param() params: AttendanceCircleParamsDto,
@@ -57,7 +58,7 @@ export class AttendanceController {
   }
 
   @Put('sessions/:id/attendance')
-  @ApiOkResponse({ type: SaveAttendanceResponseDto.Output })
+  @ApiResponseBody(HttpStatus.OK, SaveAttendanceResponseDto)
   async save(
     @CurrentActor() actor: Actor,
     @Param() params: AttendanceSessionParamsDto,
@@ -69,7 +70,7 @@ export class AttendanceController {
   }
 
   @Get('students/:id/attendance')
-  @ApiOkResponse({ type: [StudentAttendanceEntryDto.Output] })
+  @ApiResponseBody(HttpStatus.OK, [StudentAttendanceEntryDto])
   async listForStudent(
     @CurrentActor() actor: Actor,
     @Param() params: AttendanceStudentParamsDto,

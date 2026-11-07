@@ -1,6 +1,7 @@
-import { Controller, Get, Param, Query } from '@nestjs/common';
-import { ApiBearerAuth, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { Controller, Get, HttpStatus, Param, Query } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type { Actor } from '../../../shared/application/actor';
+import { ApiResponseBody } from '../../../shared/presentation/api-docs';
 import { CurrentActor } from '../../../shared/presentation/current-actor.decorator';
 import { MosqueOverviewQuery } from '../application/mosque-overview.query';
 import { NeedsAttentionQuery } from '../application/needs-attention.query';
@@ -22,7 +23,7 @@ export class DashboardController {
   ) {}
 
   @Get('mosques/:id/overview')
-  @ApiOkResponse({ type: MosqueOverviewDto.Output })
+  @ApiResponseBody(HttpStatus.OK, MosqueOverviewDto)
   async overview(
     @CurrentActor() actor: Actor,
     @Param() params: DashboardMosqueParamsDto,
@@ -32,7 +33,7 @@ export class DashboardController {
   }
 
   @Get('mosques/:id/attention')
-  @ApiOkResponse({ type: NeedsAttentionDto.Output })
+  @ApiResponseBody(HttpStatus.OK, NeedsAttentionDto)
   async attention(
     @CurrentActor() actor: Actor,
     @Param() params: DashboardMosqueParamsDto,

@@ -1,6 +1,10 @@
+import SwaggerParser from '@apidevtools/swagger-parser';
 import type { OpenAPIObject } from '@nestjs/swagger';
-import { buildOpenApiDocument } from './openapi';
+import { z } from 'zod';
+import { buildOpenApi, buildOpenApiDocument } from './openapi';
+import type { ZodComponent } from './openapi/zod-components';
 
+type Json = Record<string, unknown>;
 type Operation = {
   operationId?: string;
   security?: Record<string, string[]>[];
@@ -9,6 +13,59 @@ type Operation = {
 
 const METHODS = ['get', 'post', 'put', 'patch', 'delete'] as const;
 const PUBLIC_PATHS = /^\/api\/v1\/(auth\/|health$)/;
+const REF_PREFIX = '#/components/schemas/';
+
+const ROUTES = [
+  'DELETE /api/v1/me/devices/{token}',
+  'DELETE /api/v1/students/{id}/guardians/{accountId}',
+  'GET /api/v1/admin/mosques',
+  'GET /api/v1/circles/{circleId}/students',
+  'GET /api/v1/circles/{id}/sessions/today',
+  'GET /api/v1/health',
+  'GET /api/v1/me',
+  'GET /api/v1/mosques/{id}/attention',
+  'GET /api/v1/mosques/{id}/overview',
+  'GET /api/v1/mosques/{mosqueId}/circles',
+  'GET /api/v1/mosques/{mosqueId}/students',
+  'GET /api/v1/recitations/{id}',
+  'GET /api/v1/students/{id}',
+  'GET /api/v1/students/{id}/attendance',
+  'GET /api/v1/students/{id}/paper-history',
+  'GET /api/v1/students/{id}/progress',
+  'GET /api/v1/students/{id}/recitations',
+  'PATCH /api/v1/admin/mosques/{id}',
+  'PATCH /api/v1/circles/{id}',
+  'PATCH /api/v1/me',
+  'PATCH /api/v1/students/{id}',
+  'POST /api/v1/admin/mosques',
+  'POST /api/v1/admin/mosques/{id}/deactivate',
+  'POST /api/v1/admin/mosques/{id}/manager/invite',
+  'POST /api/v1/admin/mosques/{id}/reactivate',
+  'POST /api/v1/auth/login',
+  'POST /api/v1/auth/logout',
+  'POST /api/v1/auth/redeem',
+  'POST /api/v1/auth/refresh',
+  'POST /api/v1/circles/{circleId}/students',
+  'POST /api/v1/circles/{id}/archive',
+  'POST /api/v1/circles/{id}/sessions',
+  'POST /api/v1/circles/{id}/teacher/invite',
+  'POST /api/v1/me/devices',
+  'POST /api/v1/me/password',
+  'POST /api/v1/mosques/{mosqueId}/circles',
+  'POST /api/v1/mosques/{mosqueId}/transfers',
+  'POST /api/v1/paper-history/{entryId}/revoke',
+  'POST /api/v1/students/{id}/deactivate',
+  'POST /api/v1/students/{id}/guardians',
+  'POST /api/v1/students/{id}/guardians/{accountId}/invite',
+  'POST /api/v1/students/{id}/move',
+  'POST /api/v1/students/{id}/paper-history',
+  'POST /api/v1/students/{id}/recitations',
+  'POST /api/v1/students/{id}/transfer-codes',
+  'PUT /api/v1/admin/mosques/{id}/manager',
+  'PUT /api/v1/circles/{id}/teacher',
+  'PUT /api/v1/recitations/{id}',
+  'PUT /api/v1/sessions/{id}/attendance',
+];
 
 function operations(doc: OpenAPIObject): { route: string; path: string; op: Operation }[] {
   return Object.entries(doc.paths).flatMap(([path, item]) =>
@@ -19,25 +76,172 @@ function operations(doc: OpenAPIObject): { route: string; path: string; op: Oper
   );
 }
 
+/** Every value in a JSON tree, with its JSON pointer. */
+function* nodes(value: unknown, pointer = ''): Generator<[string, Json]> {
+  if (Array.isArray(value)) {
+    for (const [i, item] of value.entries()) yield* nodes(item, `${pointer}/${i}`);
+  } else if (value !== null && typeof value === 'object') {
+    yield [pointer, value as Json];
+    for (const [key, item] of Object.entries(value)) yield* nodes(item, `${pointer}/${key}`);
+  }
+}
+
+/**
+ * The places in a draft-2020-12 schema (straight from zod) where null is allowed, as paths of
+ * steps joined by `/`: a property name, `[]` for array items, `oneOf:2` for a union branch.
+ * zod writes "or null" as a `null` type or an `anyOf` with a `null` branch; the other branch of
+ * such an `anyOf` continues at the same path, as OpenAPI 3.0 writes it as `nullable: true`.
+ */
+function nullablePaths(schema: Json, steps: string[] = []): string[] {
+  const found: string[] = [];
+  const types = schema['type'];
+  const keyword = 'anyOf' in schema ? 'anyOf' : 'oneOf';
+  const branches = (schema[keyword] ?? []) as Json[];
+  const nonNull = branches.filter((branch) => branch['type'] !== 'null');
+  if ((Array.isArray(types) && types.includes('null')) || nonNull.length < branches.length) {
+    found.push(steps.join('/'));
+  }
+  if (nonNull.length === 1 && nonNull.length < branches.length) {
+    found.push(...nullablePaths(nonNull[0] as Json, steps));
+  } else {
+    nonNull.forEach((branch, i) =>
+      found.push(...nullablePaths(branch, [...steps, `${keyword}:${i}`])),
+    );
+  }
+  for (const [key, property] of Object.entries(
+    (schema['properties'] ?? {}) as Record<string, Json>,
+  )) {
+    found.push(...nullablePaths(property, [...steps, key]));
+  }
+  if (schema['items'] && typeof schema['items'] === 'object') {
+    found.push(...nullablePaths(schema['items'] as Json, [...steps, '[]']));
+  }
+  return [...new Set(found)];
+}
+
+/** The same path for a JSON pointer inside a component of the document. */
+function pathOfPointer(parts: string[]): string {
+  const steps: string[] = [];
+  for (let i = 0; i < parts.length; i++) {
+    const part = parts[i] ?? '';
+    if (part === 'properties') steps.push(parts[++i] ?? '');
+    else if (part === 'items') steps.push('[]');
+    else if (part === 'oneOf' || part === 'anyOf') steps.push(`${part}:${parts[++i] ?? ''}`);
+    else if (part === 'allOf') i++;
+  }
+  return steps.join('/');
+}
+
+/** The OpenAPI schema at `path`, following `$ref`s and single `allOf`s between the steps. */
+function schemaAt(doc: OpenAPIObject, root: Json, path: string): Json | undefined {
+  const schemas = (doc.components?.schemas ?? {}) as Record<string, Json>;
+  const resolve = (node: Json): Json => {
+    const ref = node['$ref'];
+    if (typeof ref === 'string') return resolve(schemas[ref.slice(REF_PREFIX.length)] ?? {});
+    const allOf = node['allOf'] as Json[] | undefined;
+    return allOf?.length === 1 && allOf[0] ? resolve(allOf[0]) : node;
+  };
+  let node: Json | undefined = root;
+  for (const step of path ? path.split('/') : []) {
+    if (!node) return undefined;
+    const target: Json = resolve(node);
+    const branch = /^(oneOf|anyOf):(\d+)$/.exec(step);
+    if (step === '[]') node = target['items'] as Json | undefined;
+    else if (branch) node = (target[branch[1] ?? ''] as Json[] | undefined)?.[Number(branch[2])];
+    else node = (target['properties'] as Record<string, Json> | undefined)?.[step];
+  }
+  return node;
+}
+
 describe('buildOpenApiDocument', () => {
   let doc: OpenAPIObject;
+  let components: readonly ZodComponent[];
 
   beforeAll(async () => {
     // Builds without a database: no DATABASE_URL or app configuration is needed.
-    doc = await buildOpenApiDocument();
+    ({ document: doc, components } = await buildOpenApi());
   });
 
-  it('documents every route under /api/v1', () => {
-    const routes = operations(doc).map((o) => o.route);
-    expect(routes).toHaveLength(49);
-    expect(routes).toEqual(
-      expect.arrayContaining([
-        'POST /api/v1/auth/redeem',
-        'POST /api/v1/admin/mosques',
-        'POST /api/v1/students/{id}/recitations',
-        'GET /api/v1/mosques/{id}/overview',
-      ]),
-    );
+  it('documents exactly the routes of the API', () => {
+    expect(
+      operations(doc)
+        .map((o) => o.route)
+        .sort(),
+    ).toEqual(ROUTES);
+  });
+
+  it('is a valid OpenAPI 3.0 document', async () => {
+    expect(doc.openapi).toBe('3.0.0');
+    await expect(SwaggerParser.validate(structuredClone(doc) as never)).resolves.toBeDefined();
+  });
+
+  it('uses no JSON Schema 2020-12 syntax that OpenAPI 3.0 lacks', () => {
+    for (const [pointer, node] of nodes(doc)) {
+      const problem = Array.isArray(node['type']) || '$id' in node || '$schema' in node;
+      expect({ pointer, problem }).toEqual({ pointer, problem: false });
+    }
+  });
+
+  it('makes every field the zod contracts allow to be null nullable, and only those', () => {
+    let checked = 0;
+    for (const component of components) {
+      const contract = z.toJSONSchema(component.schema, {
+        target: 'draft-2020-12',
+        io: component.io,
+      }) as Json;
+      const documented = doc.components?.schemas?.[component.name] as Json;
+      for (const path of nullablePaths(contract).filter(Boolean)) {
+        const node = schemaAt(doc, documented, path);
+        const field = { component: component.name, path, nullable: node?.['nullable'] };
+        expect(field).toEqual({ ...field, nullable: true });
+        expect(typeof node?.['type'] === 'string' || node?.['allOf'] !== undefined).toBe(true);
+        checked++;
+      }
+    }
+    for (const [pointer, node] of nodes(doc.components?.schemas)) {
+      if (node['nullable'] !== true) continue;
+      const [, name = '', ...parts] = pointer.split('/');
+      const component = components.find((c) => c.name === name);
+      const contract = component
+        ? nullablePaths(z.toJSONSchema(component.schema, { io: component.io }) as Json)
+        : [];
+      const path = pathOfPointer(parts);
+      expect({ pointer, inContract: contract.includes(path) }).toEqual({
+        pointer,
+        inContract: true,
+      });
+    }
+    expect(checked).toBeGreaterThan(20);
+    expect(schemaAt(doc, doc.components?.schemas?.['CircleDto'] as Json, 'teacherName')).toEqual({
+      type: 'string',
+      nullable: true,
+    });
+    expect(schemaAt(doc, doc.components?.schemas?.['MeResponseDto'] as Json, 'fullName')).toEqual({
+      type: 'string',
+      nullable: true,
+    });
+  });
+
+  it('names components after their DTOs and references shared ones', () => {
+    const names = Object.keys(doc.components?.schemas ?? {});
+    expect(names.filter((name) => name.endsWith('_Output'))).toEqual([]);
+    const schemas = doc.components?.schemas as Record<string, Json>;
+    expect((schemas['MosqueWithInviteDto']?.['properties'] as Json)['invite']).toEqual({
+      $ref: `${REF_PREFIX}IssuedInviteDto`,
+    });
+    expect((schemas['CircleWithInviteDto']?.['properties'] as Json)['circle']).toEqual({
+      $ref: `${REF_PREFIX}CircleDto`,
+    });
+  });
+
+  it('lets response schemas grow: no additionalProperties: false', () => {
+    // Request objects are not strict either: the API strips unknown keys (zod z.object).
+    for (const [pointer, node] of nodes(doc.components?.schemas)) {
+      expect({ pointer, closed: node['additionalProperties'] === false }).toEqual({
+        pointer,
+        closed: false,
+      });
+    }
   });
 
   it('gives every success response with a body a schema', () => {
@@ -61,10 +265,10 @@ describe('buildOpenApiDocument', () => {
     expect(doc.components?.responses?.['Error']).toEqual({
       description: expect.any(String),
       content: {
-        'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } },
+        'application/json': { schema: { $ref: `${REF_PREFIX}ErrorResponseDto` } },
       },
     });
-    expect(doc.components?.schemas?.['ErrorResponse']).toMatchObject({
+    expect(doc.components?.schemas?.['ErrorResponseDto']).toEqual({
       type: 'object',
       required: ['error'],
       properties: {

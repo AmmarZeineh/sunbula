@@ -1,6 +1,7 @@
-import { Controller, Get, Param } from '@nestjs/common';
-import { ApiBearerAuth, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { Controller, Get, HttpStatus, Param } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type { Actor } from '../../../shared/application/actor';
+import { ApiResponseBody } from '../../../shared/presentation/api-docs';
 import { CurrentActor } from '../../../shared/presentation/current-actor.decorator';
 import { GetProgressUseCase } from '../application/get-progress.use-case';
 import { ProgressStudentParamsDto, StudentProgressDto } from './progress.dto';
@@ -13,7 +14,7 @@ export class ProgressController {
   constructor(private readonly getProgress: GetProgressUseCase) {}
 
   @Get('students/:id/progress')
-  @ApiOkResponse({ type: StudentProgressDto.Output })
+  @ApiResponseBody(HttpStatus.OK, StudentProgressDto)
   async get(
     @CurrentActor() actor: Actor,
     @Param() params: ProgressStudentParamsDto,

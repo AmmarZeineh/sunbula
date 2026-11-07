@@ -101,3 +101,13 @@ The output is deterministic (running it twice changes nothing). Every protected 
 `bearer` scheme (an access token from `/auth/login`, `/auth/redeem` or `/auth/refresh`); every
 route documents errors as the shared `Error` response, whose body is
 `{ "error": { "code": "SCREAMING_SNAKE", "message": "..." } }`.
+
+The document is OpenAPI 3.0. Routes, parameters and security come from the controllers
+(`@nestjs/swagger`); every component schema is generated straight from the zod contracts with
+zod's OpenAPI 3.0 target (`src/openapi/zod-components.ts`), so a nullable field is
+`nullable: true` and a shared schema (e.g. `IssuedInviteDto`) is a `$ref`. Response schemas omit
+`additionalProperties: false`, so clients keep working when the server adds a field.
+
+Errors raised outside the use cases have the same body: `ROUTE_NOT_FOUND` (404),
+`MALFORMED_REQUEST` (400: the body is not valid JSON or the URL is malformed),
+`PAYLOAD_TOO_LARGE` (413), `INTERNAL_ERROR` (500; the cause is logged, never sent).

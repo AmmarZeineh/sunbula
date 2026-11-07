@@ -1,7 +1,8 @@
-import { Controller, Get } from '@nestjs/common';
-import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { Controller, Get, HttpStatus } from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
 import { createZodDto } from 'nestjs-zod';
 import { z } from 'zod';
+import { ApiResponseBody } from '../shared/presentation/api-docs';
 import { Public } from '../shared/presentation/public.decorator';
 
 class HealthDto extends createZodDto(z.object({ status: z.literal('ok') })) {}
@@ -11,7 +12,7 @@ class HealthDto extends createZodDto(z.object({ status: z.literal('ok') })) {}
 @Controller('health')
 export class HealthController {
   @Get()
-  @ApiOkResponse({ type: HealthDto.Output })
+  @ApiResponseBody(HttpStatus.OK, HealthDto)
   check(): { status: 'ok' } {
     return { status: 'ok' };
   }

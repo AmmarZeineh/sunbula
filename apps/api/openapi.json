@@ -5,7 +5,7 @@
         "content": {
           "application/json": {
             "schema": {
-              "$ref": "#/components/schemas/ErrorResponse"
+              "$ref": "#/components/schemas/ErrorResponseDto"
             }
           }
         },
@@ -32,32 +32,10 @@
         ],
         "type": "object"
       },
-      "AddGuardianResponseDto_Output": {
-        "additionalProperties": false,
+      "AddGuardianResponseDto": {
         "properties": {
           "invite": {
-            "additionalProperties": false,
-            "properties": {
-              "code": {
-                "type": "string"
-              },
-              "expiresAt": {
-                "type": "string"
-              },
-              "whatsappUrl": {
-                "type": "string"
-              },
-              "message": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "code",
-              "expiresAt",
-              "whatsappUrl",
-              "message"
-            ],
-            "type": "object"
+            "$ref": "#/components/schemas/IssuedInviteDto"
           },
           "inviteWithheld": {
             "enum": [
@@ -123,8 +101,7 @@
         ],
         "type": "object"
       },
-      "CircleDto_Output": {
-        "additionalProperties": false,
+      "CircleDto": {
         "properties": {
           "id": {
             "type": "string"
@@ -142,10 +119,8 @@
             "type": "string"
           },
           "teacherName": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
+            "nullable": true,
+            "type": "string"
           },
           "scheduleDays": {
             "items": {
@@ -164,10 +139,8 @@
             "type": "string"
           },
           "archivedAt": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
+            "nullable": true,
+            "type": "string"
           }
         },
         "required": [
@@ -184,93 +157,13 @@
         ],
         "type": "object"
       },
-      "CircleWithInviteDto_Output": {
-        "additionalProperties": false,
+      "CircleWithInviteDto": {
         "properties": {
           "circle": {
-            "additionalProperties": false,
-            "properties": {
-              "id": {
-                "type": "string"
-              },
-              "mosqueId": {
-                "type": "string"
-              },
-              "name": {
-                "type": "string"
-              },
-              "teacherAccountId": {
-                "type": "string"
-              },
-              "teacherPhone": {
-                "type": "string"
-              },
-              "teacherName": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "scheduleDays": {
-                "items": {
-                  "type": "number"
-                },
-                "type": "array"
-              },
-              "status": {
-                "enum": [
-                  "ACTIVE",
-                  "ARCHIVED"
-                ],
-                "type": "string"
-              },
-              "createdAt": {
-                "type": "string"
-              },
-              "archivedAt": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              }
-            },
-            "required": [
-              "id",
-              "mosqueId",
-              "name",
-              "teacherAccountId",
-              "teacherPhone",
-              "teacherName",
-              "scheduleDays",
-              "status",
-              "createdAt",
-              "archivedAt"
-            ],
-            "type": "object"
+            "$ref": "#/components/schemas/CircleDto"
           },
           "invite": {
-            "additionalProperties": false,
-            "properties": {
-              "code": {
-                "type": "string"
-              },
-              "expiresAt": {
-                "type": "string"
-              },
-              "whatsappUrl": {
-                "type": "string"
-              },
-              "message": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "code",
-              "expiresAt",
-              "whatsappUrl",
-              "message"
-            ],
-            "type": "object"
+            "$ref": "#/components/schemas/IssuedInviteDto"
           },
           "inviteWithheld": {
             "enum": [
@@ -482,73 +375,11 @@
         ],
         "type": "object"
       },
-      "CreatePaperHistoryResponseDto_Output": {
-        "additionalProperties": false,
+      "CreatePaperHistoryResponseDto": {
         "properties": {
           "entries": {
             "items": {
-              "additionalProperties": false,
-              "properties": {
-                "id": {
-                  "type": "string"
-                },
-                "studentId": {
-                  "type": "string"
-                },
-                "mosqueId": {
-                  "type": "string"
-                },
-                "kind": {
-                  "enum": [
-                    "JUZ",
-                    "SURAH"
-                  ],
-                  "type": "string"
-                },
-                "number": {
-                  "maximum": 9007199254740991,
-                  "minimum": -9007199254740991,
-                  "type": "integer"
-                },
-                "status": {
-                  "enum": [
-                    "ACTIVE",
-                    "REVOKED"
-                  ],
-                  "type": "string"
-                },
-                "enteredBy": {
-                  "type": "string"
-                },
-                "enteredAt": {
-                  "type": "string"
-                },
-                "revokedAt": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                },
-                "revokedBy": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                }
-              },
-              "required": [
-                "id",
-                "studentId",
-                "mosqueId",
-                "kind",
-                "number",
-                "status",
-                "enteredBy",
-                "enteredAt",
-                "revokedAt",
-                "revokedBy"
-              ],
-              "type": "object"
+              "$ref": "#/components/schemas/PaperHistoryEntryDto"
             },
             "type": "array"
           }
@@ -567,23 +398,7 @@
           },
           "guardians": {
             "items": {
-              "properties": {
-                "phone": {
-                  "maxLength": 32,
-                  "minLength": 1,
-                  "type": "string"
-                },
-                "name": {
-                  "maxLength": 120,
-                  "minLength": 1,
-                  "type": "string"
-                }
-              },
-              "required": [
-                "phone",
-                "name"
-              ],
-              "type": "object"
+              "$ref": "#/components/schemas/AddGuardianDto"
             },
             "maxItems": 16,
             "minItems": 1,
@@ -596,78 +411,19 @@
         ],
         "type": "object"
       },
-      "CreateStudentResponseDto_Output": {
-        "additionalProperties": false,
+      "CreateStudentResponseDto": {
         "properties": {
           "student": {
-            "additionalProperties": false,
-            "properties": {
-              "id": {
-                "type": "string"
-              },
-              "fullName": {
-                "type": "string"
-              },
-              "status": {
-                "enum": [
-                  "ACTIVE",
-                  "INACTIVE"
-                ],
-                "type": "string"
-              },
-              "currentCircleId": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "currentMosqueId": {
-                "type": "string"
-              },
-              "createdAt": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "id",
-              "fullName",
-              "status",
-              "currentCircleId",
-              "currentMosqueId",
-              "createdAt"
-            ],
-            "type": "object"
+            "$ref": "#/components/schemas/StudentDto"
           },
           "invites": {
             "items": {
-              "additionalProperties": false,
               "properties": {
                 "phone": {
                   "type": "string"
                 },
                 "invite": {
-                  "additionalProperties": false,
-                  "properties": {
-                    "code": {
-                      "type": "string"
-                    },
-                    "expiresAt": {
-                      "type": "string"
-                    },
-                    "whatsappUrl": {
-                      "type": "string"
-                    },
-                    "message": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "code",
-                    "expiresAt",
-                    "whatsappUrl",
-                    "message"
-                  ],
-                  "type": "object"
+                  "$ref": "#/components/schemas/IssuedInviteDto"
                 },
                 "inviteWithheld": {
                   "enum": [
@@ -690,7 +446,7 @@
         ],
         "type": "object"
       },
-      "ErrorResponse": {
+      "ErrorResponseDto": {
         "properties": {
           "error": {
             "properties": {
@@ -713,8 +469,7 @@
         ],
         "type": "object"
       },
-      "HealthDto_Output": {
-        "additionalProperties": false,
+      "HealthDto": {
         "properties": {
           "status": {
             "enum": [
@@ -728,8 +483,7 @@
         ],
         "type": "object"
       },
-      "InviteWithheldDto_Output": {
-        "additionalProperties": false,
+      "InviteWithheldDto": {
         "properties": {
           "inviteWithheld": {
             "enum": [
@@ -743,8 +497,7 @@
         ],
         "type": "object"
       },
-      "IssuedInviteDto_Output": {
-        "additionalProperties": false,
+      "IssuedInviteDto": {
         "properties": {
           "code": {
             "type": "string"
@@ -798,8 +551,7 @@
         ],
         "type": "object"
       },
-      "MeResponseDto_Output": {
-        "additionalProperties": false,
+      "MeResponseDto": {
         "properties": {
           "accountId": {
             "type": "string"
@@ -808,16 +560,13 @@
             "type": "string"
           },
           "fullName": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
+            "nullable": true,
+            "type": "string"
           },
           "roles": {
             "items": {
               "oneOf": [
                 {
-                  "additionalProperties": false,
                   "properties": {
                     "role": {
                       "enum": [
@@ -832,7 +581,6 @@
                   "type": "object"
                 },
                 {
-                  "additionalProperties": false,
                   "properties": {
                     "role": {
                       "enum": [
@@ -855,7 +603,6 @@
                   "type": "object"
                 },
                 {
-                  "additionalProperties": false,
                   "properties": {
                     "role": {
                       "enum": [
@@ -886,7 +633,6 @@
                   "type": "object"
                 },
                 {
-                  "additionalProperties": false,
                   "properties": {
                     "role": {
                       "enum": [
@@ -901,10 +647,8 @@
                       "type": "string"
                     },
                     "mosqueName": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
+                      "nullable": true,
+                      "type": "string"
                     }
                   },
                   "required": [
@@ -928,8 +672,7 @@
         ],
         "type": "object"
       },
-      "MosqueDto_Output": {
-        "additionalProperties": false,
+      "MosqueDto": {
         "properties": {
           "id": {
             "type": "string"
@@ -951,19 +694,15 @@
             "type": "string"
           },
           "managerName": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
+            "nullable": true,
+            "type": "string"
           },
           "createdAt": {
             "type": "string"
           },
           "deactivatedAt": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
+            "nullable": true,
+            "type": "string"
           }
         },
         "required": [
@@ -978,8 +717,7 @@
         ],
         "type": "object"
       },
-      "MosqueOverviewDto_Output": {
-        "additionalProperties": false,
+      "MosqueOverviewDto": {
         "properties": {
           "month": {
             "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
@@ -987,7 +725,6 @@
           },
           "circles": {
             "items": {
-              "additionalProperties": false,
               "properties": {
                 "circleId": {
                   "type": "string"
@@ -996,10 +733,8 @@
                   "type": "string"
                 },
                 "teacherName": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
+                  "nullable": true,
+                  "type": "string"
                 },
                 "teacherPhone": {
                   "type": "string"
@@ -1010,10 +745,8 @@
                   "type": "integer"
                 },
                 "attendanceRate": {
-                  "type": [
-                    "number",
-                    "null"
-                  ]
+                  "nullable": true,
+                  "type": "number"
                 },
                 "pagesRecited": {
                   "maximum": 9007199254740991,
@@ -1041,82 +774,13 @@
         ],
         "type": "object"
       },
-      "MosqueWithInviteDto_Output": {
-        "additionalProperties": false,
+      "MosqueWithInviteDto": {
         "properties": {
           "mosque": {
-            "additionalProperties": false,
-            "properties": {
-              "id": {
-                "type": "string"
-              },
-              "name": {
-                "type": "string"
-              },
-              "status": {
-                "enum": [
-                  "ACTIVE",
-                  "DEACTIVATED"
-                ],
-                "type": "string"
-              },
-              "managerAccountId": {
-                "type": "string"
-              },
-              "managerPhone": {
-                "type": "string"
-              },
-              "managerName": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "createdAt": {
-                "type": "string"
-              },
-              "deactivatedAt": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              }
-            },
-            "required": [
-              "id",
-              "name",
-              "status",
-              "managerAccountId",
-              "managerPhone",
-              "managerName",
-              "createdAt",
-              "deactivatedAt"
-            ],
-            "type": "object"
+            "$ref": "#/components/schemas/MosqueDto"
           },
           "invite": {
-            "additionalProperties": false,
-            "properties": {
-              "code": {
-                "type": "string"
-              },
-              "expiresAt": {
-                "type": "string"
-              },
-              "whatsappUrl": {
-                "type": "string"
-              },
-              "message": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "code",
-              "expiresAt",
-              "whatsappUrl",
-              "message"
-            ],
-            "type": "object"
+            "$ref": "#/components/schemas/IssuedInviteDto"
           }
         },
         "required": [
@@ -1137,12 +801,10 @@
         ],
         "type": "object"
       },
-      "NeedsAttentionDto_Output": {
-        "additionalProperties": false,
+      "NeedsAttentionDto": {
         "properties": {
           "studentsWithoutRecitation": {
             "items": {
-              "additionalProperties": false,
               "properties": {
                 "studentId": {
                   "type": "string"
@@ -1154,10 +816,8 @@
                   "type": "string"
                 },
                 "lastRecitationAt": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
+                  "nullable": true,
+                  "type": "string"
                 }
               },
               "required": [
@@ -1172,7 +832,6 @@
           },
           "frequentAbsences": {
             "items": {
-              "additionalProperties": false,
               "properties": {
                 "studentId": {
                   "type": "string"
@@ -1201,7 +860,6 @@
           },
           "missedSessions": {
             "items": {
-              "additionalProperties": false,
               "properties": {
                 "circleId": {
                   "type": "string"
@@ -1240,8 +898,7 @@
         },
         "type": "object"
       },
-      "PaperHistoryEntryDto_Output": {
-        "additionalProperties": false,
+      "PaperHistoryEntryDto": {
         "properties": {
           "id": {
             "type": "string"
@@ -1278,16 +935,12 @@
             "type": "string"
           },
           "revokedAt": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
+            "nullable": true,
+            "type": "string"
           },
           "revokedBy": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
+            "nullable": true,
+            "type": "string"
           }
         },
         "required": [
@@ -1304,8 +957,7 @@
         ],
         "type": "object"
       },
-      "RecitationDto_Output": {
-        "additionalProperties": false,
+      "RecitationDto": {
         "properties": {
           "id": {
             "type": "string"
@@ -1320,13 +972,10 @@
             "type": "string"
           },
           "sessionId": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
+            "nullable": true,
+            "type": "string"
           },
           "from": {
-            "additionalProperties": false,
             "properties": {
               "surah": {
                 "maximum": 9007199254740991,
@@ -1346,7 +995,6 @@
             "type": "object"
           },
           "to": {
-            "additionalProperties": false,
             "properties": {
               "surah": {
                 "maximum": 9007199254740991,
@@ -1375,14 +1023,11 @@
             "type": "string"
           },
           "note": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
+            "nullable": true,
+            "type": "string"
           },
           "mistakes": {
             "items": {
-              "additionalProperties": false,
               "properties": {
                 "surah": {
                   "maximum": 9007199254740991,
@@ -1457,170 +1102,17 @@
         ],
         "type": "object"
       },
-      "RecitationPageDto_Output": {
-        "additionalProperties": false,
+      "RecitationPageDto": {
         "properties": {
           "items": {
             "items": {
-              "additionalProperties": false,
-              "properties": {
-                "id": {
-                  "type": "string"
-                },
-                "studentId": {
-                  "type": "string"
-                },
-                "circleId": {
-                  "type": "string"
-                },
-                "mosqueId": {
-                  "type": "string"
-                },
-                "sessionId": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                },
-                "from": {
-                  "additionalProperties": false,
-                  "properties": {
-                    "surah": {
-                      "maximum": 9007199254740991,
-                      "minimum": -9007199254740991,
-                      "type": "integer"
-                    },
-                    "ayah": {
-                      "maximum": 9007199254740991,
-                      "minimum": -9007199254740991,
-                      "type": "integer"
-                    }
-                  },
-                  "required": [
-                    "surah",
-                    "ayah"
-                  ],
-                  "type": "object"
-                },
-                "to": {
-                  "additionalProperties": false,
-                  "properties": {
-                    "surah": {
-                      "maximum": 9007199254740991,
-                      "minimum": -9007199254740991,
-                      "type": "integer"
-                    },
-                    "ayah": {
-                      "maximum": 9007199254740991,
-                      "minimum": -9007199254740991,
-                      "type": "integer"
-                    }
-                  },
-                  "required": [
-                    "surah",
-                    "ayah"
-                  ],
-                  "type": "object"
-                },
-                "grade": {
-                  "enum": [
-                    "EXCELLENT",
-                    "VERY_GOOD",
-                    "GOOD",
-                    "REPEAT"
-                  ],
-                  "type": "string"
-                },
-                "note": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                },
-                "mistakes": {
-                  "items": {
-                    "additionalProperties": false,
-                    "properties": {
-                      "surah": {
-                        "maximum": 9007199254740991,
-                        "minimum": -9007199254740991,
-                        "type": "integer"
-                      },
-                      "ayah": {
-                        "maximum": 9007199254740991,
-                        "minimum": -9007199254740991,
-                        "type": "integer"
-                      },
-                      "word": {
-                        "maximum": 9007199254740991,
-                        "minimum": -9007199254740991,
-                        "type": "integer"
-                      },
-                      "type": {
-                        "enum": [
-                          "FORGOT",
-                          "DIACRITICS",
-                          "PRONUNCIATION",
-                          "HESITATION",
-                          "TAJWEED",
-                          "PROMPTED"
-                        ],
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "surah",
-                      "ayah",
-                      "word",
-                      "type"
-                    ],
-                    "type": "object"
-                  },
-                  "type": "array"
-                },
-                "pages": {
-                  "items": {
-                    "maximum": 9007199254740991,
-                    "minimum": -9007199254740991,
-                    "type": "integer"
-                  },
-                  "type": "array"
-                },
-                "recordedBy": {
-                  "type": "string"
-                },
-                "recordedAt": {
-                  "type": "string"
-                },
-                "updatedAt": {
-                  "type": "string"
-                }
-              },
-              "required": [
-                "id",
-                "studentId",
-                "circleId",
-                "mosqueId",
-                "sessionId",
-                "from",
-                "to",
-                "grade",
-                "note",
-                "mistakes",
-                "pages",
-                "recordedBy",
-                "recordedAt",
-                "updatedAt"
-              ],
-              "type": "object"
+              "$ref": "#/components/schemas/RecitationDto"
             },
             "type": "array"
           },
           "nextCursor": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
+            "nullable": true,
+            "type": "string"
           }
         },
         "required": [
@@ -1672,47 +1164,10 @@
         ],
         "type": "object"
       },
-      "RedeemTransferResponseDto_Output": {
-        "additionalProperties": false,
+      "RedeemTransferResponseDto": {
         "properties": {
           "student": {
-            "additionalProperties": false,
-            "properties": {
-              "id": {
-                "type": "string"
-              },
-              "fullName": {
-                "type": "string"
-              },
-              "status": {
-                "enum": [
-                  "ACTIVE",
-                  "INACTIVE"
-                ],
-                "type": "string"
-              },
-              "currentCircleId": {
-                "type": [
-                  "string",
-                  "null"
-                ]
-              },
-              "currentMosqueId": {
-                "type": "string"
-              },
-              "createdAt": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "id",
-              "fullName",
-              "status",
-              "currentCircleId",
-              "currentMosqueId",
-              "createdAt"
-            ],
-            "type": "object"
+            "$ref": "#/components/schemas/StudentDto"
           }
         },
         "required": [
@@ -1816,12 +1271,10 @@
         ],
         "type": "object"
       },
-      "SaveAttendanceResponseDto_Output": {
-        "additionalProperties": false,
+      "SaveAttendanceResponseDto": {
         "properties": {
           "records": {
             "items": {
-              "additionalProperties": false,
               "properties": {
                 "id": {
                   "type": "string"
@@ -1874,8 +1327,7 @@
         ],
         "type": "object"
       },
-      "SessionDto_Output": {
-        "additionalProperties": false,
+      "SessionDto": {
         "properties": {
           "id": {
             "type": "string"
@@ -1914,8 +1366,7 @@
         ],
         "type": "object"
       },
-      "StudentAttendanceEntryDto_Output": {
-        "additionalProperties": false,
+      "StudentAttendanceEntryDto": {
         "properties": {
           "id": {
             "type": "string"
@@ -1976,8 +1427,7 @@
         ],
         "type": "object"
       },
-      "StudentDetailDto_Output": {
-        "additionalProperties": false,
+      "StudentDetailDto": {
         "properties": {
           "id": {
             "type": "string"
@@ -1993,10 +1443,8 @@
             "type": "string"
           },
           "currentCircleId": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
+            "nullable": true,
+            "type": "string"
           },
           "currentMosqueId": {
             "type": "string"
@@ -2006,7 +1454,6 @@
           },
           "guardians": {
             "items": {
-              "additionalProperties": false,
               "properties": {
                 "accountId": {
                   "type": "string"
@@ -2015,10 +1462,8 @@
                   "type": "string"
                 },
                 "name": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
+                  "nullable": true,
+                  "type": "string"
                 },
                 "addedAt": {
                   "type": "string"
@@ -2046,8 +1491,7 @@
         ],
         "type": "object"
       },
-      "StudentDto_Output": {
-        "additionalProperties": false,
+      "StudentDto": {
         "properties": {
           "id": {
             "type": "string"
@@ -2063,10 +1507,8 @@
             "type": "string"
           },
           "currentCircleId": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array"
+            "nullable": true,
+            "type": "string"
           },
           "currentMosqueId": {
             "type": "string"
@@ -2085,8 +1527,7 @@
         ],
         "type": "object"
       },
-      "StudentHistoryViewDto_Output": {
-        "additionalProperties": false,
+      "StudentHistoryViewDto": {
         "properties": {
           "id": {
             "type": "string"
@@ -2109,8 +1550,7 @@
         ],
         "type": "object"
       },
-      "StudentProgressDto_Output": {
-        "additionalProperties": false,
+      "StudentProgressDto": {
         "properties": {
           "memorizedWords": {
             "maximum": 9007199254740991,
@@ -2140,7 +1580,6 @@
           },
           "surahs": {
             "items": {
-              "additionalProperties": false,
               "properties": {
                 "surah": {
                   "maximum": 9007199254740991,
@@ -2167,7 +1606,6 @@
             "type": "array"
           },
           "sources": {
-            "additionalProperties": false,
             "properties": {
               "app": {
                 "maximum": 9007199254740991,
@@ -2311,8 +1749,7 @@
         ],
         "type": "object"
       },
-      "TodaySessionResponseDto_Output": {
-        "additionalProperties": false,
+      "TodaySessionResponseDto": {
         "properties": {
           "date": {
             "type": "string"
@@ -2321,49 +1758,15 @@
             "type": "boolean"
           },
           "session": {
-            "additionalProperties": false,
-            "nullable": true,
-            "properties": {
-              "id": {
-                "type": "string"
-              },
-              "circleId": {
-                "type": "string"
-              },
-              "mosqueId": {
-                "type": "string"
-              },
-              "date": {
-                "type": "string"
-              },
-              "kind": {
-                "enum": [
-                  "SCHEDULED",
-                  "EXTRA"
-                ],
-                "type": "string"
-              },
-              "openedBy": {
-                "type": "string"
-              },
-              "openedAt": {
-                "type": "string"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SessionDto"
               }
-            },
-            "required": [
-              "id",
-              "circleId",
-              "mosqueId",
-              "date",
-              "kind",
-              "openedBy",
-              "openedAt"
             ],
-            "type": "object"
+            "nullable": true
           },
           "students": {
             "items": {
-              "additionalProperties": false,
               "properties": {
                 "id": {
                   "type": "string"
@@ -2398,8 +1801,7 @@
         ],
         "type": "object"
       },
-      "TokenPairDto_Output": {
-        "additionalProperties": false,
+      "TokenPairDto": {
         "properties": {
           "accessToken": {
             "type": "string"
@@ -2414,8 +1816,7 @@
         ],
         "type": "object"
       },
-      "TransferCodeDto_Output": {
-        "additionalProperties": false,
+      "TransferCodeDto": {
         "properties": {
           "code": {
             "type": "string"
@@ -2489,7 +1890,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HealthDto_Output"
+                  "$ref": "#/components/schemas/HealthDto"
                 }
               }
             },
@@ -2523,7 +1924,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TokenPairDto_Output"
+                  "$ref": "#/components/schemas/TokenPairDto"
                 }
               }
             },
@@ -2557,7 +1958,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TokenPairDto_Output"
+                  "$ref": "#/components/schemas/TokenPairDto"
                 }
               }
             },
@@ -2591,7 +1992,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TokenPairDto_Output"
+                  "$ref": "#/components/schemas/TokenPairDto"
                 }
               }
             },
@@ -2642,7 +2043,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MeResponseDto_Output"
+                  "$ref": "#/components/schemas/MeResponseDto"
                 }
               }
             },
@@ -2679,7 +2080,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MeResponseDto_Output"
+                  "$ref": "#/components/schemas/MeResponseDto"
                 }
               }
             },
@@ -2741,7 +2142,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/MosqueDto_Output"
+                    "$ref": "#/components/schemas/MosqueDto"
                   },
                   "type": "array"
                 }
@@ -2780,7 +2181,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MosqueWithInviteDto_Output"
+                  "$ref": "#/components/schemas/MosqueWithInviteDto"
                 }
               }
             },
@@ -2830,7 +2231,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MosqueDto_Output"
+                  "$ref": "#/components/schemas/MosqueDto"
                 }
               }
             },
@@ -2870,7 +2271,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MosqueDto_Output"
+                  "$ref": "#/components/schemas/MosqueDto"
                 }
               }
             },
@@ -2910,7 +2311,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MosqueDto_Output"
+                  "$ref": "#/components/schemas/MosqueDto"
                 }
               }
             },
@@ -2960,7 +2361,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MosqueWithInviteDto_Output"
+                  "$ref": "#/components/schemas/MosqueWithInviteDto"
                 }
               }
             },
@@ -3000,7 +2401,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/IssuedInviteDto_Output"
+                  "$ref": "#/components/schemas/IssuedInviteDto"
                 }
               }
             },
@@ -3053,7 +2454,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/CircleDto_Output"
+                    "$ref": "#/components/schemas/CircleDto"
                   },
                   "type": "array"
                 }
@@ -3103,7 +2504,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CircleWithInviteDto_Output"
+                  "$ref": "#/components/schemas/CircleWithInviteDto"
                 }
               }
             },
@@ -3153,7 +2554,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CircleDto_Output"
+                  "$ref": "#/components/schemas/CircleDto"
                 }
               }
             },
@@ -3203,7 +2604,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CircleWithInviteDto_Output"
+                  "$ref": "#/components/schemas/CircleWithInviteDto"
                 }
               }
             },
@@ -3243,7 +2644,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CircleDto_Output"
+                  "$ref": "#/components/schemas/CircleDto"
                 }
               }
             },
@@ -3285,10 +2686,10 @@
                 "schema": {
                   "oneOf": [
                     {
-                      "$ref": "#/components/schemas/IssuedInviteDto_Output"
+                      "$ref": "#/components/schemas/IssuedInviteDto"
                     },
                     {
-                      "$ref": "#/components/schemas/InviteWithheldDto_Output"
+                      "$ref": "#/components/schemas/InviteWithheldDto"
                     }
                   ]
                 }
@@ -3331,7 +2732,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/StudentDto_Output"
+                    "$ref": "#/components/schemas/StudentDto"
                   },
                   "type": "array"
                 }
@@ -3381,7 +2782,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CreateStudentResponseDto_Output"
+                  "$ref": "#/components/schemas/CreateStudentResponseDto"
                 }
               }
             },
@@ -3422,7 +2823,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/StudentDto_Output"
+                    "$ref": "#/components/schemas/StudentDto"
                   },
                   "type": "array"
                 }
@@ -3466,10 +2867,10 @@
                 "schema": {
                   "oneOf": [
                     {
-                      "$ref": "#/components/schemas/StudentDetailDto_Output"
+                      "$ref": "#/components/schemas/StudentDetailDto"
                     },
                     {
-                      "$ref": "#/components/schemas/StudentHistoryViewDto_Output"
+                      "$ref": "#/components/schemas/StudentHistoryViewDto"
                     }
                   ]
                 }
@@ -3519,7 +2920,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/StudentDto_Output"
+                  "$ref": "#/components/schemas/StudentDto"
                 }
               }
             },
@@ -3569,7 +2970,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/StudentDto_Output"
+                  "$ref": "#/components/schemas/StudentDto"
                 }
               }
             },
@@ -3609,7 +3010,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/StudentDto_Output"
+                  "$ref": "#/components/schemas/StudentDto"
                 }
               }
             },
@@ -3659,7 +3060,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AddGuardianResponseDto_Output"
+                  "$ref": "#/components/schemas/AddGuardianResponseDto"
                 }
               }
             },
@@ -3754,10 +3155,10 @@
                 "schema": {
                   "oneOf": [
                     {
-                      "$ref": "#/components/schemas/IssuedInviteDto_Output"
+                      "$ref": "#/components/schemas/IssuedInviteDto"
                     },
                     {
-                      "$ref": "#/components/schemas/InviteWithheldDto_Output"
+                      "$ref": "#/components/schemas/InviteWithheldDto"
                     }
                   ]
                 }
@@ -3799,7 +3200,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TransferCodeDto_Output"
+                  "$ref": "#/components/schemas/TransferCodeDto"
                 }
               }
             },
@@ -3849,7 +3250,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RedeemTransferResponseDto_Output"
+                  "$ref": "#/components/schemas/RedeemTransferResponseDto"
                 }
               }
             },
@@ -3890,7 +3291,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/PaperHistoryEntryDto_Output"
+                    "$ref": "#/components/schemas/PaperHistoryEntryDto"
                   },
                   "type": "array"
                 }
@@ -3940,7 +3341,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CreatePaperHistoryResponseDto_Output"
+                  "$ref": "#/components/schemas/CreatePaperHistoryResponseDto"
                 }
               }
             },
@@ -3980,7 +3381,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PaperHistoryEntryDto_Output"
+                  "$ref": "#/components/schemas/PaperHistoryEntryDto"
                 }
               }
             },
@@ -4020,7 +3421,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TodaySessionResponseDto_Output"
+                  "$ref": "#/components/schemas/TodaySessionResponseDto"
                 }
               }
             },
@@ -4070,7 +3471,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SessionDto_Output"
+                  "$ref": "#/components/schemas/SessionDto"
                 }
               }
             },
@@ -4120,7 +3521,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SaveAttendanceResponseDto_Output"
+                  "$ref": "#/components/schemas/SaveAttendanceResponseDto"
                 }
               }
             },
@@ -4170,7 +3571,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/StudentAttendanceEntryDto_Output"
+                    "$ref": "#/components/schemas/StudentAttendanceEntryDto"
                   },
                   "type": "array"
                 }
@@ -4233,7 +3634,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RecitationPageDto_Output"
+                  "$ref": "#/components/schemas/RecitationPageDto"
                 }
               }
             },
@@ -4281,7 +3682,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RecitationDto_Output"
+                  "$ref": "#/components/schemas/RecitationDto"
                 }
               }
             },
@@ -4291,7 +3692,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RecitationDto_Output"
+                  "$ref": "#/components/schemas/RecitationDto"
                 }
               }
             },
@@ -4331,7 +3732,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RecitationDto_Output"
+                  "$ref": "#/components/schemas/RecitationDto"
                 }
               }
             },
@@ -4379,7 +3780,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RecitationDto_Output"
+                  "$ref": "#/components/schemas/RecitationDto"
                 }
               }
             },
@@ -4419,7 +3820,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/StudentProgressDto_Output"
+                  "$ref": "#/components/schemas/StudentProgressDto"
                 }
               }
             },
@@ -4533,7 +3934,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MosqueOverviewDto_Output"
+                  "$ref": "#/components/schemas/MosqueOverviewDto"
                 }
               }
             },
@@ -4573,7 +3974,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/NeedsAttentionDto_Output"
+                  "$ref": "#/components/schemas/NeedsAttentionDto"
                 }
               }
             },

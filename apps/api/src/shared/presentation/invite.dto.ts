@@ -9,5 +9,5 @@ export class InviteWithheldDto extends createZodDto(inviteWithheldResponseSchema
 
 /** Documents an explicit reissue endpoint: 201 with a fresh invite or `{ inviteWithheld }`. */
 export function ApiReissuedInviteResponse(): MethodDecorator {
-  return ApiOneOfResponse(HttpStatus.CREATED, IssuedInviteDto.Output, InviteWithheldDto.Output);
+  return ApiOneOfResponse(HttpStatus.CREATED, IssuedInviteDto, InviteWithheldDto);
 }
