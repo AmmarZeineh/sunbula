@@ -3,6 +3,16 @@ import type { InMemoryAccounts } from './identity-fakes';
 import type { InMemoryMosques } from './mosque-fakes';
 import type { InMemoryGuardianships, InMemoryStudents } from './student-fakes';
 
+/** In-memory twin of PrismaAccessReadAdapter.accountIsStaff. */
+export function isStaff(stores: {
+  mosques: InMemoryMosques;
+  circles: InMemoryCircles;
+}): (accountId: string) => Promise<boolean> {
+  return async (accountId) =>
+    [...stores.mosques.byId.values()].some((m) => m.managerAccountId === accountId) ||
+    [...stores.circles.byId.values()].some((c) => c.teacherAccountId === accountId);
+}
+
 /** In-memory twin of PrismaAccessReadAdapter.accountRolesConfinedToMosque. */
 export function rolesConfinedToMosque(stores: {
   accounts: InMemoryAccounts;

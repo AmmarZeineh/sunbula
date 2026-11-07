@@ -45,7 +45,7 @@ export class AddGuardianUseCase {
     assertCanAddGuardian(await this.guardianships.countActive(student.id));
     const guardian = await this.resolver.resolve(phone, actor.accountId, {
       mayIssueInvite: (accountId) =>
-        this.access.mayInviteNewRoleHolder(accountId, student.currentMosqueId),
+        this.access.mayInviteNewRoleHolder(actor, accountId, student.currentMosqueId),
     });
     await this.guardianships.save(
       Guardianship.add(

@@ -92,6 +92,14 @@ export class PrismaAccessReadAdapter implements AccessReadPort {
     return guardsElsewhere === 0;
   }
 
+  async accountIsStaff(accountId: string): Promise<boolean> {
+    if (!isUuid(accountId)) return false;
+    const tx = this.txHost.tx;
+    const managed = await tx.mosque.count({ where: { managerAccountId: accountId } });
+    if (managed > 0) return true;
+    return (await tx.circle.count({ where: { teacherAccountId: accountId } })) > 0;
+  }
+
   // A malformed id cannot name a mosque; checking it here keeps Postgres from
   // rejecting the uuid cast with a 500 when a caller forwards an unvalidated id.
   private async findMosque(

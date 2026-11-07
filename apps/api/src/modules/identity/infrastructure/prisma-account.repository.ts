@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { TransactionHost } from '@nestjs-cls/transactional';
 import type { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
 import type { Account as AccountRow } from '@prisma/client';
+import { validate as isUuid } from 'uuid';
 import type { PhoneNumber } from '../../../shared/domain/phone-number';
 import { newId } from '../../../shared/domain/ids';
 import type { AccountRepository } from '../application/account.repository.port';
@@ -31,6 +32,13 @@ export class PrismaAccountRepository implements AccountRepository {
       SELECT "id" FROM "Account" WHERE "phone" = ${phone.e164} FOR UPDATE`;
     const id = locked[0]?.id;
     return id ? this.findById(id) : null;
+  }
+
+  async findByIdForUpdate(id: string): Promise<Account | null> {
+    if (!isUuid(id)) return null;
+    const locked = await this.txHost.tx.$queryRaw<{ id: string }[]>`
+      SELECT "id" FROM "Account" WHERE "id" = ${id}::uuid FOR UPDATE`;
+    return locked.length > 0 ? this.findById(id) : null;
   }
 
   async findById(id: string): Promise<Account | null> {

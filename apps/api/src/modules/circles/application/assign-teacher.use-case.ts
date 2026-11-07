@@ -23,7 +23,8 @@ export class AssignTeacherUseCase {
     const circle = await loadCircleForManagerWrite(this.access, this.circles, actor, circleId);
     circle.assertActive();
     const teacher = await this.accounts.resolve(phone, actor.accountId, {
-      mayIssueInvite: (accountId) => this.access.mayInviteNewRoleHolder(accountId, circle.mosqueId),
+      mayIssueInvite: (accountId) =>
+        this.access.mayInviteNewRoleHolder(actor, accountId, circle.mosqueId),
     });
     circle.assignTeacher(teacher.accountId);
     await this.circles.save(circle);

@@ -5,7 +5,7 @@ import { AccessPolicy } from '../../src/shared/application/access-policy';
 import type { Actor } from '../../src/shared/application/actor';
 import { PhoneNumber } from '../../src/shared/domain/phone-number';
 import { circlesTestBed } from './circles-test-bed';
-import { rolesConfinedToMosque } from './confinement';
+import { isStaff, rolesConfinedToMosque } from './confinement';
 import { FakeAccessRead } from './mosque-fakes';
 import { InMemoryGuardianships, InMemoryStudents, studentAccessLookup } from './student-fakes';
 
@@ -27,13 +27,23 @@ export async function studentsTestBed() {
       (id) => bed.circles.access(id),
       studentAccessLookup(students, guardianships),
       rolesConfinedToMosque({ ...bed, students, guardianships }),
+      isStaff(bed),
     ),
   );
   bed.circles.activeStudentsIn = async (circleId) =>
     (await students.listByCircle(circleId)).length > 0;
 
-  async function addCircle(mosqueId: string, name: string, teacherPhone: string) {
-    const teacher = bed.accounts.add(PhoneNumber.parse(teacherPhone), 'hashed:pw');
+  /** A circle with a new teacher account (with a password unless `withPassword` is false). */
+  async function addCircle(
+    mosqueId: string,
+    name: string,
+    teacherPhone: string,
+    withPassword = true,
+  ) {
+    const teacher = bed.accounts.add(
+      PhoneNumber.parse(teacherPhone),
+      withPassword ? 'hashed:pw' : null,
+    );
     const circle = Circle.create(
       { mosqueId, name, teacherAccountId: teacher.id, scheduleDays: [0] },
       bed.clock,
@@ -88,6 +98,7 @@ export async function studentsTestBed() {
     teacherB: b.teacher,
     otherTeacher: other.teacher,
     seedStudent,
+    addCircle,
     archive,
     accountIdOf,
   };

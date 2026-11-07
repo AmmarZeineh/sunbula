@@ -54,6 +54,12 @@ class FakeAccessRead implements AccessReadPort {
   async accountRolesConfinedToMosque(accountId: string, mosqueId: string): Promise<boolean> {
     return this.confinedTo[accountId] === mosqueId;
   }
+  async accountIsStaff(accountId: string): Promise<boolean> {
+    return (
+      Object.values(this.mosques).some((m) => m.managerAccountId === accountId) ||
+      Object.values(this.circles).some((c) => c.teacherAccountId === accountId)
+    );
+  }
 }
 
 const admin = { accountId: 'admin' };
@@ -117,7 +123,7 @@ describe('AccessPolicy', () => {
           enrollmentMosqueIds: ['active'],
         },
       },
-      { guardian: 'active', teacher: 'active' },
+      { guardian: 'active', teacher: 'active', 'fresh-account': 'active' },
     ),
   );
 
@@ -261,6 +267,15 @@ describe('AccessPolicy', () => {
       }
     });
 
+    it('withholds from a teacher a passwordless co-teacher of the mosque; the manager gets it', async () => {
+      await expect(
+        policy.reissueInviteDecision({ accountId: 'other' }, pending('teacher'), 'active'),
+      ).resolves.toBe('withhold');
+      await expect(
+        policy.reissueInviteDecision(manager, pending('teacher'), 'active'),
+      ).resolves.toBe('issue');
+    });
+
     it('withholds for a passwordless admin or account with roles elsewhere', async () => {
       for (const target of ['admin', 'other-teacher', 'unknown']) {
         await expect(
@@ -299,13 +314,31 @@ describe('AccessPolicy', () => {
   });
 
   describe('mayInviteNewRoleHolder', () => {
-    it('allows an account whose existing roles all lie in the mosque (a new one has none)', async () => {
-      await expect(policy.mayInviteNewRoleHolder('guardian', 'active')).resolves.toBe(true);
+    it('lets the manager invite an account whose existing roles all lie in the mosque', async () => {
+      for (const target of ['guardian', 'teacher', 'fresh-account']) {
+        await expect(policy.mayInviteNewRoleHolder(manager, target, 'active')).resolves.toBe(true);
+      }
     });
 
-    it('refuses an admin or an account with roles in another mosque', async () => {
-      await expect(policy.mayInviteNewRoleHolder('admin', 'active')).resolves.toBe(false);
-      await expect(policy.mayInviteNewRoleHolder('other-teacher', 'active')).resolves.toBe(false);
+    it('lets a teacher invite only accounts with no roles or guardian roles in the mosque', async () => {
+      await expect(policy.mayInviteNewRoleHolder(teacher, 'fresh-account', 'active')).resolves.toBe(
+        true,
+      );
+      await expect(policy.mayInviteNewRoleHolder(teacher, 'guardian', 'active')).resolves.toBe(
+        true,
+      );
+      await expect(policy.mayInviteNewRoleHolder(teacher, 'teacher', 'active')).resolves.toBe(
+        false,
+      );
+    });
+
+    it('refuses everyone for an admin or an account with roles in another mosque', async () => {
+      for (const actor of [manager, teacher]) {
+        await expect(policy.mayInviteNewRoleHolder(actor, 'admin', 'active')).resolves.toBe(false);
+        await expect(policy.mayInviteNewRoleHolder(actor, 'other-teacher', 'active')).resolves.toBe(
+          false,
+        );
+      }
     });
   });
 

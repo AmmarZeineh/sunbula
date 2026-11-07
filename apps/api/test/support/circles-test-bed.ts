@@ -8,7 +8,7 @@ import { Mosque } from '../../src/modules/mosques/domain/mosque';
 import { AccessPolicy } from '../../src/shared/application/access-policy';
 import { PhoneNumber } from '../../src/shared/domain/phone-number';
 import { InMemoryCircles } from './circle-fakes';
-import { rolesConfinedToMosque } from './confinement';
+import { isStaff, rolesConfinedToMosque } from './confinement';
 import { FixedClock } from './fixed-clock';
 import { InMemoryAccounts, InMemoryInvites } from './identity-fakes';
 import { FakeAccessRead, InMemoryMosques } from './mosque-fakes';
@@ -29,6 +29,7 @@ export function circlesTestBed() {
       (id) => circles.access(id),
       undefined,
       rolesConfinedToMosque({ accounts, mosques, circles }),
+      isStaff({ mosques, circles }),
     ),
   );
   const issueInvite = new IssueInviteService(
