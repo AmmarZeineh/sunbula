@@ -257,5 +257,21 @@ describe('paper history use cases', () => {
       const { reader, student } = await setup();
       expect(await reader.activeRanges(student.id)).toEqual([]);
     });
+
+    it('narrows to entries made in the given mosques; lists the mosques of active entries', async () => {
+      const { reader, student, mosque, otherMosque, seedEntry, revoke, teacherA } = await setup();
+      await seedEntry(otherMosque.id, JUZ_30);
+      const baqarah = await seedEntry(mosque.id, AL_BAQARAH);
+      const juz30 = { from: { surah: 78, ayah: 1 }, to: { surah: 114, ayah: 6 } };
+      expect(await reader.activeRanges(student.id, { mosqueIds: [otherMosque.id] })).toEqual([
+        juz30,
+      ]);
+      expect(await reader.activeRanges(student.id, { mosqueIds: [] })).toEqual([]);
+      expect((await reader.mosqueIdsOfStudent(student.id)).sort()).toEqual(
+        [mosque.id, otherMosque.id].sort(),
+      );
+      await revoke.execute(teacherA, baqarah.id);
+      expect(await reader.mosqueIdsOfStudent(student.id)).toEqual([otherMosque.id]);
+    });
   });
 });

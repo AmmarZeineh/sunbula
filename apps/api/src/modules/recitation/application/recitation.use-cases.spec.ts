@@ -552,5 +552,35 @@ describe('recitation use cases', () => {
       expect(await reader.passingRanges(student.id)).toEqual([fatiha, ikhlas]);
       expect(await reader.lastRecitationAt(student.id)).toEqual(clock.now());
     });
+
+    it('narrows passing ranges to recitations made in the given mosques', async () => {
+      const {
+        submit,
+        reader,
+        student,
+        teacherA,
+        otherTeacher,
+        mosque,
+        otherMosque,
+        transferStudent,
+      } = await setup();
+      const fatiha = { from: { surah: 1, ayah: 1 }, to: { surah: 1, ayah: 7 } };
+      await submit.execute(teacherA, student.id, submission());
+      await transferStudent();
+      await submit.execute(
+        otherTeacher,
+        student.id,
+        submission({ idempotencyKey: OTHER_KEY, range: fatiha, mistakes: [] }),
+      );
+      expect(await reader.passingRanges(student.id, { mosqueIds: [mosque.id] })).toEqual([NABA]);
+      expect(await reader.passingRanges(student.id, { mosqueIds: [otherMosque.id] })).toEqual([
+        fatiha,
+      ]);
+      expect(await reader.passingRanges(student.id, { mosqueIds: [] })).toEqual([]);
+      expect(await reader.passingRanges(student.id)).toEqual([fatiha, NABA]);
+      expect((await reader.mosqueIdsOfStudent(student.id)).sort()).toEqual(
+        [mosque.id, otherMosque.id].sort(),
+      );
+    });
   });
 });

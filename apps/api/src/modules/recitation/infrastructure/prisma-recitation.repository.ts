@@ -8,6 +8,7 @@ import type { AyahRange } from '../../quran';
 import {
   IdempotencyKeyTakenError,
   type RecitationPosition,
+  type RecordMosqueFilter,
   type RecitationRepository,
 } from '../application/recitation.repository.port';
 import type { Mistake } from '../domain/mistake';
@@ -178,10 +179,14 @@ export class PrismaRecitationRepository implements RecitationRepository {
     return rows.map(toDomain);
   }
 
-  async passingRanges(studentId: string): Promise<AyahRange[]> {
+  async passingRanges(studentId: string, filter: RecordMosqueFilter = {}): Promise<AyahRange[]> {
     if (!isUuid(studentId)) return [];
     const rows = await this.txHost.tx.recitation.findMany({
-      where: { studentId, grade: { not: 'REPEAT' } },
+      where: {
+        studentId,
+        grade: { not: 'REPEAT' },
+        ...(filter.mosqueIds !== undefined && { mosqueId: { in: [...filter.mosqueIds] } }),
+      },
       select: { fromSurah: true, fromAyah: true, toSurah: true, toAyah: true },
       orderBy: [{ fromGlobal: 'asc' }, { toGlobal: 'asc' }, { id: 'asc' }],
     });

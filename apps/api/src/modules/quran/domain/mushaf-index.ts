@@ -12,9 +12,24 @@ function at<T>(arr: readonly T[], i: number): T {
 
 const TOTAL_PAGES_MESSAGE = 'page out of range';
 
+/** The words of one ayah that lie on one page. */
+export interface AyahSpan {
+  globalIndex: number;
+  words: number;
+}
+
+/** First and last global ayah index of a surah, inclusive. */
+export interface GlobalSpan {
+  first: number;
+  last: number;
+}
+
 /** Read-only, precomputed lookups over the canonical Madani mushaf dataset. */
 export class MushafIndex {
   readonly totalWords: number;
+  readonly ayahCount: number;
+  readonly pageCount: number;
+  readonly surahCount: number;
 
   /** surah number → global index of its ayah 1 minus 1; index 0 unused. */
   private readonly surahOffset: number[] = [0];
@@ -28,6 +43,8 @@ export class MushafIndex {
   private readonly juzStart: number[] = [0];
   private readonly juzEnd: number[] = [0];
   private readonly pageWords: WordRef[][] = [[]];
+  /** page → the ayahs it touches, in mushaf order, with their word count on the page. */
+  private readonly pageAyahSpans: AyahSpan[][] = [[]];
 
   constructor(dataset: MushafDataset) {
     let offset = 0;
@@ -43,14 +60,24 @@ export class MushafIndex {
       this.juzStart[a.juz] ??= a.globalIndex;
       this.juzEnd[a.juz] = a.globalIndex;
     }
-    for (const p of dataset.pages) this.pageWords[p.page] = [];
+    for (const p of dataset.pages) {
+      this.pageWords[p.page] = [];
+      this.pageAyahSpans[p.page] = [];
+    }
     for (const w of dataset.words) {
       const g = at(this.surahOffset, w.surah) + w.ayah;
       this.ayahFirstPage[g] ??= w.page;
       this.ayahLastPage[g] = w.page;
       at(this.pageWords, w.page).push({ surah: w.surah, ayah: w.ayah, word: w.wordIndex });
+      const spans = at(this.pageAyahSpans, w.page);
+      const last = spans.at(-1);
+      if (last?.globalIndex === g) last.words += 1;
+      else spans.push({ globalIndex: g, words: 1 });
     }
     this.totalWords = dataset.words.length;
+    this.ayahCount = dataset.ayahs.length;
+    this.pageCount = dataset.pages.length;
+    this.surahCount = dataset.surahs.length;
   }
 
   globalIndex(ref: AyahRef): number {
@@ -118,6 +145,21 @@ export class MushafIndex {
       throw new DomainError('INVALID_RANGE', `${TOTAL_PAGES_MESSAGE}: ${page}`, 'validation');
     }
     return words;
+  }
+
+  /** The ayahs the page touches, in mushaf order, each with its number of words on the page. */
+  ayahSpansOfPage(page: number): readonly AyahSpan[] {
+    const spans = Number.isInteger(page) && page >= 1 ? this.pageAyahSpans[page] : undefined;
+    if (spans === undefined) {
+      throw new DomainError('INVALID_RANGE', `${TOTAL_PAGES_MESSAGE}: ${page}`, 'validation');
+    }
+    return spans;
+  }
+
+  surahSpan(surah: number): GlobalSpan {
+    this.assertSurah(surah);
+    const offset = at(this.surahOffset, surah);
+    return { first: offset + 1, last: offset + at(this.surahAyahCount, surah) };
   }
 
   wordCountOfAyah(globalIndex: number): number {
