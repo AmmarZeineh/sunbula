@@ -14,6 +14,7 @@ import { AttendanceModule } from './modules/attendance/attendance.module';
 import { RecitationModule } from './modules/recitation/recitation.module';
 import { ProgressModule } from './modules/progress/progress.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
+import { DashboardModule } from './modules/dashboard/dashboard.module';
 import { AccessModule } from './shared/infrastructure/access.module';
 import { PrismaModule } from './shared/infrastructure/prisma/prisma.module';
 import { PrismaService } from './shared/infrastructure/prisma/prisma.service';
@@ -36,6 +37,7 @@ import { AuthGuard } from './shared/presentation/auth.guard';
     RecitationModule,
     ProgressModule,
     NotificationsModule,
+    DashboardModule,
     QuranModule,
     ClsModule.forRoot({
       global: true,

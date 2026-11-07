@@ -46,4 +46,15 @@ describe('LocalDate', () => {
     expect(d.isAfter(d)).toBe(false);
     expect(d.isBefore(d)).toBe(false);
   });
+  it('startInstant is local midnight in Damascus as a UTC instant', () => {
+    expect(LocalDate.parse('2026-11-01').startInstant().toISOString()).toBe(
+      '2026-10-31T21:00:00.000Z',
+    );
+    expect(LocalDate.parse('2027-01-01').startInstant().toISOString()).toBe(
+      '2026-12-31T21:00:00.000Z',
+    );
+    expect(LocalDate.ofInstant(LocalDate.parse('2026-06-15').startInstant()).iso).toBe(
+      '2026-06-15',
+    );
+  });
 });
