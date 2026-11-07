@@ -1,5 +1,4 @@
-import { IssueInviteService } from '../../src/modules/identity';
-import { ManagerAccountResolver } from '../../src/modules/mosques/application/manager-account.resolver';
+import { AccountByPhoneResolver, IssueInviteService } from '../../src/modules/identity';
 import { Mosque } from '../../src/modules/mosques/domain/mosque';
 import { AccessPolicy } from '../../src/shared/application/access-policy';
 import { PhoneNumber } from '../../src/shared/domain/phone-number';
@@ -23,7 +22,7 @@ export function mosquesTestBed() {
     { invitePepper: 'pepper', appDownloadUrl: 'https://sunbula.example/app' },
     clock,
   );
-  const resolver = new ManagerAccountResolver(accounts, issueInvite);
+  const resolver = new AccountByPhoneResolver(accounts, issueInvite);
 
   async function seedMosque(name = 'Al-Noor', managerPhone = '+963944000001'): Promise<Mosque> {
     const manager = accounts.add(PhoneNumber.parse(managerPhone));

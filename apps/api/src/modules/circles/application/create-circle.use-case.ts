@@ -1,0 +1,50 @@
+import { Inject, Injectable } from '@nestjs/common';
+import { Transactional } from '@nestjs-cls/transactional';
+import { AccessPolicy } from '../../../shared/application/access-policy';
+import type { Actor } from '../../../shared/application/actor';
+import { CLOCK, type Clock } from '../../../shared/domain/clock';
+import { PhoneNumber } from '../../../shared/domain/phone-number';
+import { AccountByPhoneResolver } from '../../identity';
+import { Circle } from '../domain/circle';
+import { CIRCLE_REPOSITORY, type CircleRepository } from './circle.repository.port';
+import type { CircleWithInvite } from './circle-with-invite';
+
+export interface CreateCircleCommand {
+  name: string;
+  teacherPhone: string;
+  scheduleDays: readonly number[];
+}
+
+/** The mosque's manager adds a circle with its teacher's phone number (may be their own). */
+@Injectable()
+export class CreateCircleUseCase {
+  constructor(
+    private readonly access: AccessPolicy,
+    @Inject(CIRCLE_REPOSITORY) private readonly circles: CircleRepository,
+    private readonly accounts: AccountByPhoneResolver,
+    @Inject(CLOCK) private readonly clock: Clock,
+  ) {}
+
+  @Transactional()
+  async execute(
+    actor: Actor,
+    mosqueId: string,
+    command: CreateCircleCommand,
+  ): Promise<CircleWithInvite> {
+    await this.access.assertManagerOf(actor, mosqueId);
+    await this.access.assertMosqueWritable(mosqueId);
+    const phone = PhoneNumber.parse(command.teacherPhone);
+    const teacher = await this.accounts.resolve(phone, actor.accountId);
+    const circle = Circle.create(
+      {
+        mosqueId,
+        name: command.name,
+        teacherAccountId: teacher.accountId,
+        scheduleDays: command.scheduleDays,
+      },
+      this.clock,
+    );
+    await this.circles.save(circle);
+    return teacher.invite ? { circle, invite: teacher.invite } : { circle };
+  }
+}

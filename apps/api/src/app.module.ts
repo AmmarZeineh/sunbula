@@ -7,6 +7,7 @@ import { HealthController } from './health/health.controller';
 import { QuranModule } from './modules/quran/quran.module';
 import { IdentityModule } from './modules/identity/identity.module';
 import { MosquesModule } from './modules/mosques/mosques.module';
+import { CirclesModule } from './modules/circles/circles.module';
 import { AccessModule } from './shared/infrastructure/access.module';
 import { PrismaModule } from './shared/infrastructure/prisma/prisma.module';
 import { PrismaService } from './shared/infrastructure/prisma/prisma.service';
@@ -20,6 +21,7 @@ import { AuthGuard } from './shared/presentation/auth.guard';
     AccessModule,
     IdentityModule,
     MosquesModule,
+    CirclesModule,
     QuranModule,
     ClsModule.forRoot({
       global: true,

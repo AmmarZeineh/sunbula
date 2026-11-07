@@ -5,7 +5,6 @@ import { CreateMosqueUseCase } from './application/create-mosque.use-case';
 import { DeactivateMosqueUseCase } from './application/deactivate-mosque.use-case';
 import { IssueManagerInviteUseCase } from './application/issue-manager-invite.use-case';
 import { ListMosquesUseCase } from './application/list-mosques.use-case';
-import { ManagerAccountResolver } from './application/manager-account.resolver';
 import { MOSQUE_REPOSITORY } from './application/mosque.repository.port';
 import { MosqueRoleSource } from './application/mosque-role.source';
 import { ReactivateMosqueUseCase } from './application/reactivate-mosque.use-case';
@@ -19,7 +18,6 @@ import { AdminMosquesController } from './presentation/admin-mosques.controller'
   controllers: [AdminMosquesController],
   providers: [
     { provide: MOSQUE_REPOSITORY, useClass: PrismaMosqueRepository },
-    ManagerAccountResolver,
     CreateMosqueUseCase,
     ListMosquesUseCase,
     RenameMosqueUseCase,

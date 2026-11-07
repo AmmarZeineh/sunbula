@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { circleArchived, circleNotFound } from '../domain/circle-errors';
 import { DomainError } from '../domain/domain-error';
 import { mosqueDeactivated, mosqueNotFound } from '../domain/mosque-errors';
 import { ACCESS_READ_PORT, type AccessReadPort } from './access-read.port';
@@ -42,9 +43,19 @@ export class AccessPolicy {
     if (status === 'DEACTIVATED') throw mosqueDeactivated();
   }
 
-  /** Filled in by Task 10 (circles): teacher of the circle OR manager of its mosque. */
-  async assertCanTeach(_actor: Actor, _circleId: string): Promise<void> {
-    throw notAllowed();
+  /**
+   * The actor is the circle's teacher or the manager of its mosque, and the circle is active
+   * (409 CIRCLE_ARCHIVED otherwise; checked after authorization so outsiders learn nothing).
+   * Writes must also call assertMosqueWritable for the circle's mosque.
+   */
+  async assertCanTeach(actor: Actor, circleId: string): Promise<void> {
+    const circle = await this.read.circle(circleId);
+    if (circle === null) throw circleNotFound();
+    const isTeacher = circle.teacherAccountId === actor.accountId;
+    if (!isTeacher && (await this.read.managerOf(circle.mosqueId)) !== actor.accountId) {
+      throw notAllowed();
+    }
+    if (circle.status === 'ARCHIVED') throw circleArchived();
   }
 
   /** Filled in by Task 11 (students) and Task 12 (guardians). */

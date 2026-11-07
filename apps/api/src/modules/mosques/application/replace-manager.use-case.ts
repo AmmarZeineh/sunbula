@@ -4,7 +4,7 @@ import { AccessPolicy } from '../../../shared/application/access-policy';
 import type { Actor } from '../../../shared/application/actor';
 import { PhoneNumber } from '../../../shared/domain/phone-number';
 import { loadMosque } from './load-mosque';
-import { ManagerAccountResolver } from './manager-account.resolver';
+import { AccountByPhoneResolver } from '../../identity';
 import { MOSQUE_REPOSITORY, type MosqueRepository } from './mosque.repository.port';
 import type { MosqueWithInvite } from './mosque-with-invite';
 
@@ -14,7 +14,7 @@ export class ReplaceManagerUseCase {
   constructor(
     private readonly access: AccessPolicy,
     @Inject(MOSQUE_REPOSITORY) private readonly mosques: MosqueRepository,
-    private readonly managers: ManagerAccountResolver,
+    private readonly managers: AccountByPhoneResolver,
   ) {}
 
   @Transactional()

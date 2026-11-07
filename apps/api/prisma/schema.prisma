@@ -16,6 +16,7 @@ model Account {
   invites         Invite[]
   refreshTokens   RefreshToken[]
   managedMosques  Mosque[]
+  taughtCircles   Circle[]
 }
 
 model Invite {
@@ -60,6 +61,29 @@ model Mosque {
   manager          Account      @relation(fields: [managerAccountId], references: [id])
   createdAt        DateTime     @db.Timestamptz(3)
   deactivatedAt    DateTime?    @db.Timestamptz(3)
+  circles          Circle[]
 
   @@index([managerAccountId])
+}
+
+enum CircleStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+model Circle {
+  id               String       @id @db.Uuid
+  mosqueId         String       @db.Uuid
+  mosque           Mosque       @relation(fields: [mosqueId], references: [id])
+  name             String
+  teacherAccountId String       @db.Uuid
+  teacher          Account      @relation(fields: [teacherAccountId], references: [id])
+  /// Weekdays the circle meets, 0=Sunday..6=Saturday, distinct and ascending.
+  scheduleDays     Int[]
+  status           CircleStatus @default(ACTIVE)
+  createdAt        DateTime     @db.Timestamptz(3)
+  archivedAt       DateTime?    @db.Timestamptz(3)
+
+  @@index([mosqueId])
+  @@index([teacherAccountId])
 }
