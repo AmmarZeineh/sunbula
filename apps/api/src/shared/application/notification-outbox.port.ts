@@ -1,3 +1,5 @@
+import type { Grade } from '../domain/labels.ar';
+
 /** Enqueued when a student is marked ABSENT (a new record, or a correction into ABSENT). */
 export interface AbsenceRecordedPayload {
   studentId: string;
@@ -7,10 +9,19 @@ export interface AbsenceRecordedPayload {
   date: string;
 }
 
+/** Enqueued when a recitation is recorded (never for a correction). */
+export interface RecitationRecordedPayload {
+  recitationId: string;
+  studentId: string;
+  circleId: string;
+  from: { surah: number; ayah: number };
+  to: { surah: number; ayah: number };
+  grade: Grade;
+}
+
 export type OutboxEvent =
   | { type: 'ABSENCE_RECORDED'; payload: AbsenceRecordedPayload }
-  // Task 15 gives this payload its precise type.
-  | { type: 'RECITATION_RECORDED'; payload: Record<string, unknown> };
+  | { type: 'RECITATION_RECORDED'; payload: RecitationRecordedPayload };
 
 /**
  * Events for the guardians' notifications. Callers enqueue inside the transaction of the write
