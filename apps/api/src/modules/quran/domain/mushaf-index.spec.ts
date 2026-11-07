@@ -83,4 +83,36 @@ describe('MushafIndex', () => {
     expect(idx.wordsOfPage(1)[0]).toEqual({ surah: 1, ayah: 1, word: 1 });
     expect(() => idx.wordsOfPage(605)).toThrow(expect.objectContaining({ code: 'INVALID_RANGE' }));
   });
+
+  it('counts 6236 ayahs, 604 pages and 114 surahs', () => {
+    expect(idx.ayahCount).toBe(6236);
+    expect(idx.pageCount).toBe(604);
+    expect(idx.surahCount).toBe(114);
+  });
+
+  it('ayahSpansOfPage gives each ayah touched by the page with its word count there', () => {
+    expect(idx.ayahSpansOfPage(1)).toEqual(
+      [1, 2, 3, 4, 5, 6, 7].map((g) => ({ globalIndex: g, words: idx.wordCountOfAyah(g) })),
+    );
+    let sum = 0;
+    const perAyah = new Map<number, number>();
+    for (let p = 1; p <= idx.pageCount; p++) {
+      const spans = idx.ayahSpansOfPage(p);
+      expect(spans.reduce((n, s) => n + s.words, 0)).toBe(idx.wordsOfPage(p).length);
+      for (const s of spans)
+        perAyah.set(s.globalIndex, (perAyah.get(s.globalIndex) ?? 0) + s.words);
+      sum += spans.length;
+    }
+    expect(sum).toBeGreaterThanOrEqual(idx.ayahCount);
+    for (let g = 1; g <= idx.ayahCount; g++) expect(perAyah.get(g)).toBe(idx.wordCountOfAyah(g));
+    expect(() => idx.ayahSpansOfPage(0)).toThrow(
+      expect.objectContaining({ code: 'INVALID_RANGE' }),
+    );
+  });
+
+  it('surahSpan is the global index span of the surah', () => {
+    expect(idx.surahSpan(1)).toEqual({ first: 1, last: 7 });
+    expect(idx.surahSpan(114)).toEqual({ first: 6231, last: 6236 });
+    expect(() => idx.surahSpan(0)).toThrow(expect.objectContaining({ code: 'INVALID_SURAH' }));
+  });
 });

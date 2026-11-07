@@ -1,6 +1,7 @@
 import {
   IdempotencyKeyTakenError,
   type RecitationPosition,
+  type RecordMosqueFilter,
   type RecitationRepository,
 } from '../../src/modules/recitation/application/recitation.repository.port';
 import type { SessionCircleLookup } from '../../src/modules/recitation/application/session-circle-lookup.port';
@@ -68,9 +69,11 @@ export class InMemoryRecitations implements RecitationRepository {
       .slice(0, query.limit)
       .map((r) => Recitation.restore(r));
   }
-  async passingRanges(studentId: string): Promise<AyahRange[]> {
+  async passingRanges(studentId: string, filter: RecordMosqueFilter = {}): Promise<AyahRange[]> {
+    const { mosqueIds } = filter;
     return this.ofStudent(studentId)
       .filter((r) => r.grade !== 'REPEAT')
+      .filter((r) => mosqueIds === undefined || mosqueIds.includes(r.mosqueId))
       .sort((a, b) => a.fromGlobal - b.fromGlobal || a.toGlobal - b.toGlobal)
       .map((r) => r.range);
   }

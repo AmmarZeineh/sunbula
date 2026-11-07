@@ -12,6 +12,7 @@ import { StudentsModule } from './modules/students/students.module';
 import { PaperHistoryModule } from './modules/paper-history/paper-history.module';
 import { AttendanceModule } from './modules/attendance/attendance.module';
 import { RecitationModule } from './modules/recitation/recitation.module';
+import { ProgressModule } from './modules/progress/progress.module';
 import { AccessModule } from './shared/infrastructure/access.module';
 import { NotificationOutboxModule } from './shared/infrastructure/notification-outbox.module';
 import { PrismaModule } from './shared/infrastructure/prisma/prisma.module';
@@ -34,6 +35,7 @@ import { AuthGuard } from './shared/presentation/auth.guard';
     PaperHistoryModule,
     AttendanceModule,
     RecitationModule,
+    ProgressModule,
     QuranModule,
     ClsModule.forRoot({
       global: true,

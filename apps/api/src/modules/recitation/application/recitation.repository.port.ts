@@ -7,6 +7,11 @@ export interface RecitationPosition {
   id: string;
 }
 
+/** Narrows a read to the records made in one of `mosqueIds`; all records when absent. */
+export interface RecordMosqueFilter {
+  mosqueIds?: readonly string[];
+}
+
 /** Thrown by insert when another recitation already holds the idempotency key. */
 export class IdempotencyKeyTakenError extends Error {
   constructor(readonly idempotencyKey: string) {
@@ -42,8 +47,11 @@ export interface RecitationRepository {
     studentId: string,
     query: { mosqueIds: readonly string[]; after: RecitationPosition | null; limit: number },
   ): Promise<Recitation[]>;
-  /** The ranges of the student's recitations not graded REPEAT, in mushaf order (by start). */
-  passingRanges(studentId: string): Promise<AyahRange[]>;
+  /**
+   * The ranges of the student's recitations not graded REPEAT, in mushaf order (by start); only
+   * those made in one of `filter.mosqueIds` when given.
+   */
+  passingRanges(studentId: string, filter?: RecordMosqueFilter): Promise<AyahRange[]>;
   /** When the student's latest recitation was recorded; null when there is none. */
   lastRecordedAt(studentId: string): Promise<Date | null>;
 }
