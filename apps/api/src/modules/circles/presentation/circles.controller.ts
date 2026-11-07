@@ -10,8 +10,10 @@ import {
   Put,
   Query,
 } from '@nestjs/common';
+import { ApiBearerAuth, ApiCreatedResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import type { Actor } from '../../../shared/application/actor';
 import { CurrentActor } from '../../../shared/presentation/current-actor.decorator';
+import { ApiReissuedInviteResponse } from '../../../shared/presentation/invite.dto';
 import { AccountProfiles } from '../../identity';
 import { ArchiveCircleUseCase } from '../application/archive-circle.use-case';
 import { AssignTeacherUseCase } from '../application/assign-teacher.use-case';
@@ -23,9 +25,9 @@ import { UpdateCircleUseCase } from '../application/update-circle.use-case';
 import type { Circle } from '../domain/circle';
 import {
   AssignTeacherDto,
-  type CircleDto,
+  CircleDto,
   CircleIdParamsDto,
-  type CircleWithInviteDto,
+  CircleWithInviteDto,
   CreateCircleDto,
   ListCirclesQueryDto,
   MosqueCirclesParamsDto,
@@ -38,6 +40,8 @@ import { presentCircle, presentCircleWithInvite, presentReissuedInvite } from '.
  * Mosque manager: circles, their schedules and teachers. Every use case asserts the manager rule;
  * responses show each teacher's phone and name, looked up after the use case has committed.
  */
+@ApiTags('circles')
+@ApiBearerAuth('bearer')
 @Controller()
 export class CirclesController {
   constructor(
@@ -51,6 +55,7 @@ export class CirclesController {
   ) {}
 
   @Post('mosques/:mosqueId/circles')
+  @ApiCreatedResponse({ type: CircleWithInviteDto.Output })
   async create(
     @CurrentActor() actor: Actor,
     @Param() params: MosqueCirclesParamsDto,
@@ -60,6 +65,7 @@ export class CirclesController {
   }
 
   @Get('mosques/:mosqueId/circles')
+  @ApiOkResponse({ type: [CircleDto.Output] })
   async list(
     @CurrentActor() actor: Actor,
     @Param() params: MosqueCirclesParamsDto,
@@ -71,6 +77,7 @@ export class CirclesController {
   }
 
   @Patch('circles/:id')
+  @ApiOkResponse({ type: CircleDto.Output })
   async update(
     @CurrentActor() actor: Actor,
     @Param() params: CircleIdParamsDto,
@@ -80,6 +87,7 @@ export class CirclesController {
   }
 
   @Put('circles/:id/teacher')
+  @ApiOkResponse({ type: CircleWithInviteDto.Output })
   async replaceTeacher(
     @CurrentActor() actor: Actor,
     @Param() params: CircleIdParamsDto,
@@ -89,6 +97,7 @@ export class CirclesController {
   }
 
   @Post('circles/:id/archive')
+  @ApiOkResponse({ type: CircleDto.Output })
   @HttpCode(HttpStatus.OK)
   async archive(
     @CurrentActor() actor: Actor,
@@ -98,6 +107,7 @@ export class CirclesController {
   }
 
   @Post('circles/:id/teacher/invite')
+  @ApiReissuedInviteResponse()
   async inviteTeacher(
     @CurrentActor() actor: Actor,
     @Param() params: CircleIdParamsDto,

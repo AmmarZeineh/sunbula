@@ -1,4 +1,5 @@
 import { Body, Controller, Get, Param, Post, Put, Query } from '@nestjs/common';
+import { ApiBearerAuth, ApiCreatedResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import type { Actor } from '../../../shared/application/actor';
 import { CurrentActor } from '../../../shared/presentation/current-actor.decorator';
 import { GetTodaySessionUseCase } from '../application/get-today-session.use-case';
@@ -11,11 +12,11 @@ import {
   AttendanceStudentParamsDto,
   OpenSessionDto,
   SaveAttendanceDto,
-  type SaveAttendanceResponseDto,
-  type SessionDto,
-  type StudentAttendanceEntryDto,
+  SaveAttendanceResponseDto,
+  SessionDto,
+  StudentAttendanceEntryDto,
   StudentAttendanceQueryDto,
-  type TodaySessionResponseDto,
+  TodaySessionResponseDto,
 } from './attendance.dto';
 import {
   presentSavedAttendance,
@@ -25,6 +26,8 @@ import {
 } from './attendance.presenter';
 
 /** Sessions and attendance. Every use case asserts its own access rule. */
+@ApiTags('attendance')
+@ApiBearerAuth('bearer')
 @Controller()
 export class AttendanceController {
   constructor(
@@ -35,6 +38,7 @@ export class AttendanceController {
   ) {}
 
   @Get('circles/:id/sessions/today')
+  @ApiOkResponse({ type: TodaySessionResponseDto.Output })
   async today(
     @CurrentActor() actor: Actor,
     @Param() params: AttendanceCircleParamsDto,
@@ -43,6 +47,7 @@ export class AttendanceController {
   }
 
   @Post('circles/:id/sessions')
+  @ApiCreatedResponse({ type: SessionDto.Output })
   async open(
     @CurrentActor() actor: Actor,
     @Param() params: AttendanceCircleParamsDto,
@@ -52,6 +57,7 @@ export class AttendanceController {
   }
 
   @Put('sessions/:id/attendance')
+  @ApiOkResponse({ type: SaveAttendanceResponseDto.Output })
   async save(
     @CurrentActor() actor: Actor,
     @Param() params: AttendanceSessionParamsDto,
@@ -63,6 +69,7 @@ export class AttendanceController {
   }
 
   @Get('students/:id/attendance')
+  @ApiOkResponse({ type: [StudentAttendanceEntryDto.Output] })
   async listForStudent(
     @CurrentActor() actor: Actor,
     @Param() params: AttendanceStudentParamsDto,

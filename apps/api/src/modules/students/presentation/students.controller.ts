@@ -9,8 +9,17 @@ import {
   Patch,
   Post,
 } from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiCreatedResponse,
+  ApiNoContentResponse,
+  ApiOkResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import type { Actor } from '../../../shared/application/actor';
+import { ApiOneOfResponse } from '../../../shared/presentation/api-docs';
 import { CurrentActor } from '../../../shared/presentation/current-actor.decorator';
+import { ApiReissuedInviteResponse } from '../../../shared/presentation/invite.dto';
 import { AddGuardianUseCase } from '../application/add-guardian.use-case';
 import { CreateStudentUseCase } from '../application/create-student.use-case';
 import { DeactivateStudentUseCase } from '../application/deactivate-student.use-case';
@@ -23,18 +32,18 @@ import { RemoveGuardianUseCase } from '../application/remove-guardian.use-case';
 import { RenameStudentUseCase } from '../application/rename-student.use-case';
 import {
   AddGuardianDto,
-  type AddGuardianResponseDto,
+  AddGuardianResponseDto,
   CircleStudentsParamsDto,
   CreateStudentDto,
-  type CreateStudentResponseDto,
-  type ReissuedGuardianInviteDto,
+  CreateStudentResponseDto,
   MosqueStudentsParamsDto,
   MoveStudentDto,
+  type ReissuedGuardianInviteDto,
   RenameStudentDto,
-  type StudentDetailDto,
-  type StudentDto,
-  type StudentHistoryViewDto,
+  StudentDetailDto,
+  StudentDto,
   StudentGuardianParamsDto,
+  StudentHistoryViewDto,
   StudentIdParamsDto,
 } from './students.dto';
 import {
@@ -46,6 +55,8 @@ import {
 } from './student.presenter';
 
 /** Students and their guardians. Every use case asserts its own access rule. */
+@ApiTags('students')
+@ApiBearerAuth('bearer')
 @Controller()
 export class StudentsController {
   constructor(
@@ -62,6 +73,7 @@ export class StudentsController {
   ) {}
 
   @Post('circles/:circleId/students')
+  @ApiCreatedResponse({ type: CreateStudentResponseDto.Output })
   async create(
     @CurrentActor() actor: Actor,
     @Param() params: CircleStudentsParamsDto,
@@ -71,6 +83,7 @@ export class StudentsController {
   }
 
   @Get('circles/:circleId/students')
+  @ApiOkResponse({ type: [StudentDto.Output] })
   async listInCircle(
     @CurrentActor() actor: Actor,
     @Param() params: CircleStudentsParamsDto,
@@ -79,6 +92,7 @@ export class StudentsController {
   }
 
   @Get('mosques/:mosqueId/students')
+  @ApiOkResponse({ type: [StudentDto.Output] })
   async listInMosque(
     @CurrentActor() actor: Actor,
     @Param() params: MosqueStudentsParamsDto,
@@ -87,6 +101,7 @@ export class StudentsController {
   }
 
   @Get('students/:id')
+  @ApiOneOfResponse(HttpStatus.OK, StudentDetailDto.Output, StudentHistoryViewDto.Output)
   async get(
     @CurrentActor() actor: Actor,
     @Param() params: StudentIdParamsDto,
@@ -95,6 +110,7 @@ export class StudentsController {
   }
 
   @Patch('students/:id')
+  @ApiOkResponse({ type: StudentDto.Output })
   async rename(
     @CurrentActor() actor: Actor,
     @Param() params: StudentIdParamsDto,
@@ -104,6 +120,7 @@ export class StudentsController {
   }
 
   @Post('students/:id/move')
+  @ApiOkResponse({ type: StudentDto.Output })
   @HttpCode(HttpStatus.OK)
   async move(
     @CurrentActor() actor: Actor,
@@ -114,6 +131,7 @@ export class StudentsController {
   }
 
   @Post('students/:id/deactivate')
+  @ApiOkResponse({ type: StudentDto.Output })
   @HttpCode(HttpStatus.OK)
   async deactivate(
     @CurrentActor() actor: Actor,
@@ -123,6 +141,7 @@ export class StudentsController {
   }
 
   @Post('students/:id/guardians')
+  @ApiCreatedResponse({ type: AddGuardianResponseDto.Output })
   async addGuardianTo(
     @CurrentActor() actor: Actor,
     @Param() params: StudentIdParamsDto,
@@ -132,6 +151,7 @@ export class StudentsController {
   }
 
   @Delete('students/:id/guardians/:accountId')
+  @ApiNoContentResponse()
   @HttpCode(HttpStatus.NO_CONTENT)
   async removeGuardianFrom(
     @CurrentActor() actor: Actor,
@@ -141,6 +161,7 @@ export class StudentsController {
   }
 
   @Post('students/:id/guardians/:accountId/invite')
+  @ApiReissuedInviteResponse()
   async inviteGuardian(
     @CurrentActor() actor: Actor,
     @Param() params: StudentGuardianParamsDto,

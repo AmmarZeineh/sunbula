@@ -1,12 +1,8 @@
 import type { AccountProfile, IssuedInvite, WithheldInvite } from '../../identity';
 import type { CircleWithInvite } from '../application/circle-with-invite';
 import type { Circle } from '../domain/circle';
-import type {
-  CircleDto,
-  CircleWithInviteDto,
-  ReissuedTeacherInviteDto,
-  TeacherInviteDto,
-} from './circles.dto';
+import type { IssuedInviteDto } from '../../../shared/presentation/invite.dto';
+import type { CircleDto, CircleWithInviteDto, ReissuedTeacherInviteDto } from './circles.dto';
 
 export function presentCircle(circle: Circle, teacher: AccountProfile): CircleDto {
   return {
@@ -23,7 +19,7 @@ export function presentCircle(circle: Circle, teacher: AccountProfile): CircleDt
   };
 }
 
-export function presentInvite(invite: IssuedInvite): TeacherInviteDto {
+export function presentInvite(invite: IssuedInvite): IssuedInviteDto {
   return {
     code: invite.code,
     expiresAt: invite.expiresAt.toISOString(),

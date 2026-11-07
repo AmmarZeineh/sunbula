@@ -22,9 +22,22 @@ export type IssuedInviteResponse = z.infer<typeof issuedInviteSchema>;
  */
 export const inviteWithheldSchema = z.literal(true);
 
+/** A reissue endpoint's answer when the invite is withheld (see `inviteWithheldSchema`). */
+export const inviteWithheldResponseSchema = z.object({ inviteWithheld: inviteWithheldSchema });
+export type InviteWithheldResponse = z.infer<typeof inviteWithheldResponseSchema>;
+
 /** Explicit reissue endpoints: a fresh invite, or `{ inviteWithheld: true }`. */
 export const reissuedInviteResponseSchema = z.union([
   issuedInviteSchema,
-  z.object({ inviteWithheld: inviteWithheldSchema }),
+  inviteWithheldResponseSchema,
 ]);
 export type ReissuedInviteResponse = z.infer<typeof reissuedInviteResponseSchema>;
+
+/**
+ * The body of every error response. `code` is a stable SCREAMING_SNAKE identifier the apps map
+ * to Arabic (e.g. VALIDATION_FAILED, NOT_ALLOWED); `message` is English, for developers only.
+ */
+export const errorResponseSchema = z.object({
+  error: z.object({ code: z.string(), message: z.string() }),
+});
+export type ErrorResponse = z.infer<typeof errorResponseSchema>;

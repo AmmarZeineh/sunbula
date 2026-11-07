@@ -1,4 +1,5 @@
 import { Body, Controller, Param, Post, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiCreatedResponse, ApiTags } from '@nestjs/swagger';
 import type { Actor } from '../../../shared/application/actor';
 import { CurrentActor } from '../../../shared/presentation/current-actor.decorator';
 import { CreateTransferCodeUseCase } from '../application/create-transfer-code.use-case';
@@ -9,11 +10,13 @@ import { TransferThrottlerGuard } from './transfer-throttler.guard';
 import {
   MosqueTransfersParamsDto,
   RedeemTransferDto,
-  type RedeemTransferResponseDto,
-  type TransferCodeDto,
+  RedeemTransferResponseDto,
+  TransferCodeDto,
 } from './transfers.dto';
 
 /** Moving a student between mosques. Every use case asserts its own access rule. */
+@ApiTags('transfers')
+@ApiBearerAuth('bearer')
 @Controller()
 export class TransfersController {
   constructor(
@@ -22,6 +25,7 @@ export class TransfersController {
   ) {}
 
   @Post('students/:id/transfer-codes')
+  @ApiCreatedResponse({ type: TransferCodeDto.Output })
   async createCode(
     @CurrentActor() actor: Actor,
     @Param() params: StudentIdParamsDto,
@@ -31,6 +35,7 @@ export class TransfersController {
   }
 
   @Post('mosques/:mosqueId/transfers')
+  @ApiCreatedResponse({ type: RedeemTransferResponseDto.Output })
   @UseGuards(TransferThrottlerGuard)
   async redeem(
     @CurrentActor() actor: Actor,

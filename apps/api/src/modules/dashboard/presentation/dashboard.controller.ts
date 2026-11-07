@@ -1,16 +1,19 @@
 import { Controller, Get, Param, Query } from '@nestjs/common';
+import { ApiBearerAuth, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import type { Actor } from '../../../shared/application/actor';
 import { CurrentActor } from '../../../shared/presentation/current-actor.decorator';
 import { MosqueOverviewQuery } from '../application/mosque-overview.query';
 import { NeedsAttentionQuery } from '../application/needs-attention.query';
 import {
   DashboardMosqueParamsDto,
-  type MosqueOverviewDto,
+  MosqueOverviewDto,
   MosqueOverviewQueryDto,
-  type NeedsAttentionDto,
+  NeedsAttentionDto,
 } from './dashboard.dto';
 
 /** The mosque manager's dashboard. Each query asserts its own access rule. */
+@ApiTags('dashboard')
+@ApiBearerAuth('bearer')
 @Controller()
 export class DashboardController {
   constructor(
@@ -19,6 +22,7 @@ export class DashboardController {
   ) {}
 
   @Get('mosques/:id/overview')
+  @ApiOkResponse({ type: MosqueOverviewDto.Output })
   async overview(
     @CurrentActor() actor: Actor,
     @Param() params: DashboardMosqueParamsDto,
@@ -28,6 +32,7 @@ export class DashboardController {
   }
 
   @Get('mosques/:id/attention')
+  @ApiOkResponse({ type: NeedsAttentionDto.Output })
   async attention(
     @CurrentActor() actor: Actor,
     @Param() params: DashboardMosqueParamsDto,
