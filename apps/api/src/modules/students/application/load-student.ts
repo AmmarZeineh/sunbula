@@ -4,8 +4,14 @@ import { studentNotFound } from '../../../shared/domain/student-errors';
 import type { Student } from '../domain/student';
 import type { StudentRepository } from './student.repository.port';
 
-/** Locks the student row for the rest of the transaction (see findByIdForUpdate). */
-async function lockStudent(students: StudentRepository, studentId: string): Promise<Student> {
+/**
+ * Locks the student row for the rest of the transaction (see findByIdForUpdate); 404
+ * STUDENT_NOT_FOUND. Lock order: the student before its circles, never after an account.
+ */
+export async function lockStudent(
+  students: StudentRepository,
+  studentId: string,
+): Promise<Student> {
   const student = await students.findByIdForUpdate(studentId);
   if (!student) throw studentNotFound();
   return student;

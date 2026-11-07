@@ -342,6 +342,29 @@ describe('AccessPolicy', () => {
     });
   });
 
+  describe('transferReleaseRole', () => {
+    it('is guardian for an active guardian, manager for the current mosque manager', async () => {
+      await expect(policy.transferReleaseRole(guardian, 'student')).resolves.toBe('guardian');
+      await expect(policy.transferReleaseRole(manager, 'student')).resolves.toBe('manager');
+    });
+
+    it.each([
+      ['the teacher of the current circle', teacher],
+      ['the manager of a former mosque', oldManager],
+      ['the manager of another mosque', otherManager],
+      ['the guardian of another child', otherGuardian],
+      ['a platform admin', admin],
+    ])('rejects %s with NOT_ALLOWED', async (_who, actor) => {
+      await expectNotAllowed(policy.transferReleaseRole(actor, 'student'));
+    });
+
+    it('answers STUDENT_NOT_FOUND for an unknown student', async () => {
+      await expect(policy.transferReleaseRole(guardian, 'missing')).rejects.toMatchObject<
+        Partial<DomainError>
+      >({ code: 'STUDENT_NOT_FOUND', kind: 'not_found' });
+    });
+  });
+
   describe('canViewRecord', () => {
     const currentRecord = { studentId: 'student', mosqueId: 'active' };
     const oldRecord = { studentId: 'student', mosqueId: 'old' };

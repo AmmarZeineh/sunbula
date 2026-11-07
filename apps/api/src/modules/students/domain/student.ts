@@ -3,7 +3,7 @@ import type { Clock } from '../../../shared/domain/clock';
 import { DomainError } from '../../../shared/domain/domain-error';
 import { newId } from '../../../shared/domain/ids';
 import { Enrollment, type EnrollmentProps } from './enrollment';
-import { circleNotInMosque, studentInactive } from './errors';
+import { circleNotInMosque, sameMosque, studentInactive } from './errors';
 
 export const STUDENT_NAME_MAX_LENGTH = 120;
 
@@ -131,6 +131,22 @@ export class Student {
     if (!circle.isActive) throw circleArchived();
     if (circle.id === this.props.currentCircleId) return;
     this.endOpenEnrollment(clock);
+    this.props.currentCircleId = circle.id;
+    this.enroll(circle, clock);
+  }
+
+  /**
+   * Moves to an active circle of another mosque: ends the open enrollment and opens one in
+   * the target, which becomes the current mosque. 400 SAME_MOSQUE for the current mosque (use
+   * moveTo), 400 CIRCLE_NOT_IN_MOSQUE when the circle is not in `mosqueId`.
+   */
+  transferTo(mosqueId: string, circle: CirclePlacement, clock: Clock): void {
+    this.assertActive();
+    if (mosqueId === this.props.currentMosqueId) throw sameMosque();
+    if (circle.mosqueId !== mosqueId) throw circleNotInMosque();
+    if (!circle.isActive) throw circleArchived();
+    this.endOpenEnrollment(clock);
+    this.props.currentMosqueId = mosqueId;
     this.props.currentCircleId = circle.id;
     this.enroll(circle, clock);
   }

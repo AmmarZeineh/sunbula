@@ -98,6 +98,59 @@ describe('Student', () => {
     });
   });
 
+  describe('transferTo', () => {
+    const away: CirclePlacement = { id: 'circle-x', mosqueId: 'mosque-2', isActive: true };
+
+    it('ends the open enrollment and opens one in the other mosque, ended first', () => {
+      const student = newStudent();
+      const first = student.openEnrollment;
+      const later = new FixedClock(new Date('2026-11-20T08:00:00Z'));
+      student.transferTo('mosque-2', away, later);
+
+      expect(student.currentCircleId).toBe('circle-x');
+      expect(student.currentMosqueId).toBe('mosque-2');
+      const changes = student.enrollmentChanges().map((e) => e.toProps());
+      expect(changes).toHaveLength(3);
+      expect(changes[1]).toMatchObject({
+        id: first?.id,
+        mosqueId: 'mosque-1',
+        endedAt: later.now(),
+      });
+      expect(changes[2]).toMatchObject({
+        circleId: 'circle-x',
+        mosqueId: 'mosque-2',
+        startedAt: later.now(),
+        endedAt: null,
+      });
+    });
+
+    it("refuses the student's current mosque with 400 SAME_MOSQUE (that is a move)", () => {
+      expect(() => newStudent().transferTo('mosque-1', sibling, clock)).toThrow(
+        expect.objectContaining({ code: 'SAME_MOSQUE', kind: 'validation' }),
+      );
+    });
+
+    it('refuses a circle outside the target mosque with 400 CIRCLE_NOT_IN_MOSQUE', () => {
+      expect(() => newStudent().transferTo('mosque-3', away, clock)).toThrow(
+        expect.objectContaining({ code: 'CIRCLE_NOT_IN_MOSQUE', kind: 'validation' }),
+      );
+    });
+
+    it('refuses an archived target circle with 409 CIRCLE_ARCHIVED', () => {
+      expect(() =>
+        newStudent().transferTo('mosque-2', { ...away, isActive: false }, clock),
+      ).toThrow(expect.objectContaining({ code: 'CIRCLE_ARCHIVED', kind: 'conflict' }));
+    });
+
+    it('refuses a deactivated student with 409 STUDENT_INACTIVE', () => {
+      const student = newStudent();
+      student.deactivate(clock);
+      expect(() => student.transferTo('mosque-2', away, clock)).toThrow(
+        expect.objectContaining({ code: 'STUDENT_INACTIVE', kind: 'conflict' }),
+      );
+    });
+  });
+
   describe('deactivate', () => {
     it('ends the enrollment, leaves the circle and keeps the last mosque', () => {
       const student = newStudent();

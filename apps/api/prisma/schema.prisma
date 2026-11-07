@@ -111,6 +111,7 @@ model Student {
   createdAt       DateTime          @db.Timestamptz(3)
   guardians       StudentGuardian[]
   enrollments     Enrollment[]
+  transferCodes   TransferCode[]
 
   @@index([currentCircleId])
   @@index([currentMosqueId])
@@ -150,4 +151,21 @@ model Enrollment {
   @@index([studentId])
   @@index([circleId])
   @@index([mosqueId])
+}
+
+/// A family's consent to move a student to another mosque. Only the hash of the code is stored
+/// (InviteCode format); single use, 7 days. A newer code sets revokedAt on the open older ones.
+model TransferCode {
+  id        String    @id @db.Uuid
+  studentId String    @db.Uuid
+  student   Student   @relation(fields: [studentId], references: [id])
+  codeHash  String    @unique
+  expiresAt DateTime  @db.Timestamptz(3)
+  usedAt    DateTime? @db.Timestamptz(3)
+  revokedAt DateTime? @db.Timestamptz(3)
+  /// The guardian or manager who created the code (like Invite.issuedBy, no FK).
+  createdBy String    @db.Uuid
+  createdAt DateTime  @db.Timestamptz(3)
+
+  @@index([studentId])
 }
