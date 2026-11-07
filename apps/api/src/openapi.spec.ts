@@ -244,6 +244,83 @@ describe('buildOpenApiDocument', () => {
     }
   });
 
+  it('makes the branches of every oneOf mutually exclusive', () => {
+    const schemas = (doc.components?.schemas ?? {}) as Record<string, Json>;
+    const resolve = (node: Json): Json => {
+      const ref = node['$ref'];
+      return typeof ref === 'string' ? resolve(schemas[ref.slice(REF_PREFIX.length)] ?? {}) : node;
+    };
+    const requiredOf = (node: Json) => new Set((node['required'] ?? []) as string[]);
+    const constOf = (node: Json, key: string) => {
+      const values = ((node['properties'] as Record<string, Json> | undefined)?.[key]?.['enum'] ??
+        []) as unknown[];
+      return values.length === 1 ? values[0] : undefined;
+    };
+    /** Both require a property that each fixes to a different single value. */
+    const differInAConstant = (a: Json, b: Json) =>
+      [...requiredOf(a)].some((key) => {
+        const [x, y] = [constOf(a, key), constOf(b, key)];
+        return requiredOf(b).has(key) && x !== undefined && y !== undefined && x !== y;
+      });
+    /** An open schema whose required keys all appear among the other's matches the other too. */
+    const contains = (open: Json, other: Json) =>
+      open['additionalProperties'] !== false &&
+      [...requiredOf(open)].every((key) => requiredOf(other).has(key));
+
+    let unions = 0;
+    for (const [pointer, node] of nodes(doc)) {
+      const oneOf = node['oneOf'] as Json[] | undefined;
+      if (!oneOf) continue;
+      unions++;
+      const branches = oneOf.map(resolve);
+      const discriminator = node['discriminator'] as
+        { propertyName: string; mapping?: Record<string, string> } | undefined;
+      if (discriminator) {
+        // Every branch fixes the discriminator to its own value, and the mapping says so.
+        const values = branches.map((b) => constOf(b, discriminator.propertyName));
+        expect({ pointer, values: new Set(values).size }).toEqual({
+          pointer,
+          values: oneOf.length,
+        });
+        for (const [value, ref] of Object.entries(discriminator.mapping ?? {})) {
+          expect({
+            pointer,
+            value,
+            fixed: constOf(resolve({ $ref: ref }), discriminator.propertyName),
+          }).toEqual({ pointer, value, fixed: value });
+        }
+        continue;
+      }
+      branches.forEach((a, i) =>
+        branches.forEach((b, j) => {
+          if (i === j) return;
+          const exclusive = differInAConstant(a, b) || !contains(a, b);
+          expect({ pointer, branches: [i, j], exclusive }).toEqual({
+            pointer,
+            branches: [i, j],
+            exclusive: true,
+          });
+        }),
+      );
+    }
+    expect(unions).toBeGreaterThanOrEqual(3);
+    expect(doc.paths['/api/v1/students/{id}']?.get?.responses['200']).toMatchObject({
+      content: {
+        'application/json': {
+          schema: {
+            discriminator: {
+              propertyName: 'view',
+              mapping: {
+                current: `${REF_PREFIX}StudentDetailDto`,
+                history: `${REF_PREFIX}StudentHistoryViewDto`,
+              },
+            },
+          },
+        },
+      },
+    });
+  });
+
   it('gives every success response with a body a schema', () => {
     for (const { route, op } of operations(doc)) {
       const success = Object.entries(op.responses).filter(([status]) => /^2\d\d$/.test(status));

@@ -1452,6 +1452,12 @@
           "createdAt": {
             "type": "string"
           },
+          "view": {
+            "enum": [
+              "current"
+            ],
+            "type": "string"
+          },
           "guardians": {
             "items": {
               "properties": {
@@ -1487,6 +1493,7 @@
           "currentCircleId",
           "currentMosqueId",
           "createdAt",
+          "view",
           "guardians"
         ],
         "type": "object"
@@ -1541,12 +1548,19 @@
               "INACTIVE"
             ],
             "type": "string"
+          },
+          "view": {
+            "enum": [
+              "history"
+            ],
+            "type": "string"
           }
         },
         "required": [
           "id",
           "fullName",
-          "status"
+          "status",
+          "view"
         ],
         "type": "object"
       },
@@ -2865,6 +2879,13 @@
             "content": {
               "application/json": {
                 "schema": {
+                  "discriminator": {
+                    "mapping": {
+                      "current": "#/components/schemas/StudentDetailDto",
+                      "history": "#/components/schemas/StudentHistoryViewDto"
+                    },
+                    "propertyName": "view"
+                  },
                   "oneOf": [
                     {
                       "$ref": "#/components/schemas/StudentDetailDto"

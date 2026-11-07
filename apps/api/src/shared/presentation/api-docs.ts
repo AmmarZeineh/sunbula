@@ -54,3 +54,31 @@ export function ApiOneOfResponse(status: number, ...dtos: ZodDto[]): MethodDecor
     recordResponseDtos(outputs),
   );
 }
+
+/**
+ * Documents a response that is one of several DTOs told apart by `propertyName`, whose value in
+ * each DTO is its key in `mapping` (a zod literal), as an OpenAPI `discriminator`.
+ */
+export function ApiDiscriminatedResponse(
+  status: number,
+  propertyName: string,
+  mapping: Record<string, ZodDto>,
+): MethodDecorator {
+  const outputs = Object.entries(mapping).map(([value, dto]) => [value, dto.Output] as const);
+  return applyDecorators(
+    ApiExtraModels(...outputs.map(([, output]) => output)),
+    ApiResponse({
+      status,
+      schema: {
+        oneOf: outputs.map(([, output]) => ({ $ref: getSchemaPath(output) })),
+        discriminator: {
+          propertyName,
+          mapping: Object.fromEntries(
+            outputs.map(([value, output]) => [value, getSchemaPath(output)]),
+          ),
+        },
+      },
+    }),
+    recordResponseDtos(outputs.map(([, output]) => output)),
+  );
+}

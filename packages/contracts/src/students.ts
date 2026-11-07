@@ -67,23 +67,30 @@ export const guardianSchema = z.object({
 });
 export type GuardianResponse = z.infer<typeof guardianSchema>;
 
-/** GET /students/:id for guardians and the student's current manager or teacher. */
-export const studentDetailSchema = studentSchema.extend({ guardians: z.array(guardianSchema) });
+/**
+ * GET /students/:id for guardians and the student's current manager or teacher. `view` tells it
+ * apart from the history view (the OpenAPI discriminator of the response).
+ */
+export const studentDetailSchema = studentSchema.extend({
+  view: z.literal('current'),
+  guardians: z.array(guardianSchema),
+});
 export type StudentDetailResponse = z.infer<typeof studentDetailSchema>;
 
 /**
  * GET /students/:id for the manager of a mosque the student only used to attend: who the
  * student is, but not where they are now nor their guardians.
  */
-export const studentHistoryViewSchema = studentSchema.pick({
-  id: true,
-  fullName: true,
-  status: true,
-});
+export const studentHistoryViewSchema = studentSchema
+  .pick({ id: true, fullName: true, status: true })
+  .extend({ view: z.literal('history') });
 export type StudentHistoryViewResponse = z.infer<typeof studentHistoryViewSchema>;
 
-/** The full detail, or the history view (no `guardians`, no current placement). */
-export const getStudentResponseSchema = z.union([studentDetailSchema, studentHistoryViewSchema]);
+/** The full detail, or the history view (no `guardians`, no current placement), by `view`. */
+export const getStudentResponseSchema = z.discriminatedUnion('view', [
+  studentDetailSchema,
+  studentHistoryViewSchema,
+]);
 export type GetStudentResponse = z.infer<typeof getStudentResponseSchema>;
 
 /**

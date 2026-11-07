@@ -11,7 +11,7 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiNoContentResponse, ApiTags } from '@nestjs/swagger';
 import type { Actor } from '../../../shared/application/actor';
-import { ApiOneOfResponse, ApiResponseBody } from '../../../shared/presentation/api-docs';
+import { ApiDiscriminatedResponse, ApiResponseBody } from '../../../shared/presentation/api-docs';
 import { CurrentActor } from '../../../shared/presentation/current-actor.decorator';
 import { ApiReissuedInviteResponse } from '../../../shared/presentation/invite.dto';
 import { AddGuardianUseCase } from '../application/add-guardian.use-case';
@@ -95,7 +95,10 @@ export class StudentsController {
   }
 
   @Get('students/:id')
-  @ApiOneOfResponse(HttpStatus.OK, StudentDetailDto, StudentHistoryViewDto)
+  @ApiDiscriminatedResponse(HttpStatus.OK, 'view', {
+    current: StudentDetailDto,
+    history: StudentHistoryViewDto,
+  })
   async get(
     @CurrentActor() actor: Actor,
     @Param() params: StudentIdParamsDto,
