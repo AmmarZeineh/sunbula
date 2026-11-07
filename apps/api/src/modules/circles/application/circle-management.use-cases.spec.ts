@@ -1,0 +1,123 @@
+jest.mock('@nestjs-cls/transactional', () => ({ Transactional: () => () => undefined }));
+
+import { UNKNOWN_ID, circlesTestBed } from '../../../../test/support/circles-test-bed';
+import { FixedClock } from '../../../../test/support/fixed-clock';
+import { PhoneNumber } from '../../../shared/domain/phone-number';
+import { ArchiveCircleUseCase } from './archive-circle.use-case';
+import { AssignTeacherUseCase } from './assign-teacher.use-case';
+import { IssueTeacherInviteUseCase } from './issue-teacher-invite.use-case';
+import { ListCirclesUseCase } from './list-circles.use-case';
+import { UpdateCircleUseCase } from './update-circle.use-case';
+
+function setup() {
+  const bed = circlesTestBed();
+  return {
+    ...bed,
+    update: new UpdateCircleUseCase(bed.access, bed.circles),
+    assign: new AssignTeacherUseCase(bed.access, bed.circles, bed.resolver),
+    archive: new ArchiveCircleUseCase(bed.access, bed.circles, bed.clock),
+    invite: new IssueTeacherInviteUseCase(bed.access, bed.circles, bed.issueInvite),
+    list: new ListCirclesUseCase(bed.access, bed.circles),
+  };
+}
+
+describe('circle management use cases', () => {
+  it('updates name and schedule, leaving omitted fields as they were', async () => {
+    const { update, circles, manager, seedCircle } = setup();
+    const circle = await seedCircle();
+    await update.execute(manager, circle.id, { scheduleDays: [6, 3] });
+    const updated = await update.execute(manager, circle.id, { name: ' Renamed ' });
+    expect(updated.toProps()).toMatchObject({ name: 'Renamed', scheduleDays: [3, 6] });
+    expect((await circles.findById(circle.id))?.toProps()).toMatchObject({
+      name: 'Renamed',
+      scheduleDays: [3, 6],
+    });
+  });
+
+  it('moves the circle to another teacher, returning an invite only for a new account', async () => {
+    const { assign, accounts, manager, seedCircle } = setup();
+    const circle = await seedCircle();
+    const toManager = await assign.execute(manager, circle.id, '0944 000 001');
+    expect(toManager).toEqual({
+      circle: expect.objectContaining({ teacherAccountId: manager.accountId }),
+    });
+    const toNew = await assign.execute(manager, circle.id, '+963944000099');
+    const created = await accounts.findByPhone(PhoneNumber.parse('+963944000099'));
+    expect(toNew.circle.teacherAccountId).toBe(created?.id);
+    expect(toNew.invite?.whatsappUrl).toMatch(/^https:\/\/wa\.me\/963944000099\?/);
+    expect(await accounts.findById(circle.teacherAccountId)).not.toBeNull();
+  });
+
+  it('archives idempotently and then refuses changes with CIRCLE_ARCHIVED', async () => {
+    const { archive, update, assign, invite, access, circles, clock, manager, seedCircle } =
+      setup();
+    const circle = await seedCircle();
+    const first = await archive.execute(manager, circle.id);
+    const later = new FixedClock(new Date('2026-12-01T00:00:00Z'));
+    const again = await new ArchiveCircleUseCase(access, circles, later).execute(
+      manager,
+      circle.id,
+    );
+    expect(first.archivedAt).toEqual(clock.now());
+    expect(again.archivedAt).toEqual(clock.now());
+    for (const attempt of [
+      update.execute(manager, circle.id, {}),
+      update.execute(manager, circle.id, { name: 'X' }),
+      assign.execute(manager, circle.id, '+963944000001'),
+      invite.execute(manager, circle.id),
+    ]) {
+      await expect(attempt).rejects.toMatchObject({ code: 'CIRCLE_ARCHIVED', kind: 'conflict' });
+    }
+  });
+
+  it('reissues the teacher invite, revoking the previous one', async () => {
+    const { invite, invites, manager, seedCircle } = setup();
+    const circle = await seedCircle();
+    const first = await invite.execute(manager, circle.id);
+    const second = await invite.execute(manager, circle.id);
+    expect(second.code).not.toBe(first.code);
+    expect([...invites.byId.values()].filter((i) => !i.revokedAt)).toHaveLength(1);
+  });
+
+  it('lists active circles, and archived ones on request; reads pass on a deactivated mosque', async () => {
+    const { list, archive, manager, mosque, seedCircle, deactivateMosque } = setup();
+    const a = await seedCircle('A');
+    const b = await seedCircle('B');
+    await archive.execute(manager, b.id);
+    await deactivateMosque();
+    expect((await list.execute(manager, mosque.id, false)).map((c) => c.id)).toEqual([a.id]);
+    expect((await list.execute(manager, mosque.id, true)).map((c) => c.id)).toEqual([a.id, b.id]);
+  });
+
+  it.each(['update', 'assign', 'archive', 'invite'] as const)(
+    '%s: CIRCLE_NOT_FOUND, NOT_ALLOWED for other managers, MOSQUE_DEACTIVATED',
+    async (name) => {
+      const bed = setup();
+      const circle = await bed.seedCircle();
+      const run = (actor: { accountId: string }, id: string): Promise<unknown> => {
+        switch (name) {
+          case 'update':
+            return bed.update.execute(actor, id, { name: 'X' });
+          case 'assign':
+            return bed.assign.execute(actor, id, '+963944000001');
+          case 'archive':
+            return bed.archive.execute(actor, id);
+          case 'invite':
+            return bed.invite.execute(actor, id);
+        }
+      };
+      await expect(run(bed.manager, UNKNOWN_ID)).rejects.toMatchObject({
+        code: 'CIRCLE_NOT_FOUND',
+        kind: 'not_found',
+      });
+      await expect(run(bed.otherManager, circle.id)).rejects.toMatchObject({
+        code: 'NOT_ALLOWED',
+      });
+      await bed.deactivateMosque();
+      await expect(run(bed.manager, circle.id)).rejects.toMatchObject({
+        code: 'MOSQUE_DEACTIVATED',
+      });
+      expect((await bed.circles.findById(circle.id))?.toProps()).toEqual(circle.toProps());
+    },
+  );
+});

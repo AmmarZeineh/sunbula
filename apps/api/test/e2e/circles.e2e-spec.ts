@@ -1,0 +1,317 @@
+import { Controller, Get, Param } from '@nestjs/common';
+import request from 'supertest';
+import { AccessPolicy } from '../../src/shared/application/access-policy';
+import type { Actor } from '../../src/shared/application/actor';
+import { CurrentActor } from '../../src/shared/presentation/current-actor.decorator';
+import { bearer, seedLoggedIn, type LoggedIn } from '../support/auth-helpers';
+import { createTestApp, type TestApp } from '../support/test-app';
+
+/** Test-only route exercising AccessPolicy.assertCanTeach against the real database. */
+@Controller('test/circles/:circleId/teach')
+class CanTeachController {
+  constructor(private readonly access: AccessPolicy) {}
+
+  @Get()
+  async check(
+    @CurrentActor() actor: Actor,
+    @Param('circleId') circleId: string,
+  ): Promise<{ ok: true }> {
+    await this.access.assertCanTeach(actor, circleId);
+    return { ok: true };
+  }
+}
+
+interface CircleBody {
+  id: string;
+  mosqueId: string;
+  name: string;
+  teacherAccountId: string;
+  scheduleDays: number[];
+  status: string;
+  createdAt: string;
+  archivedAt: string | null;
+}
+
+interface CircleWithInviteBody {
+  circle: CircleBody;
+  invite?: { code: string; expiresAt: string; whatsappUrl: string; message: string };
+}
+
+const UNKNOWN_ID = '019a4f00-0000-7000-8000-000000000000';
+
+describe('circles (manager)', () => {
+  let t: TestApp;
+  let admin: LoggedIn;
+  let managerA: LoggedIn;
+  let managerB: LoggedIn;
+  let teacher: LoggedIn;
+  let mosqueA: { id: string; name: string };
+  let mosqueB: { id: string; name: string };
+
+  const http = () => request(t.app.getHttpServer());
+  const as = (who: LoggedIn) => ({
+    post: (path: string, body: object = {}) =>
+      http().post(`/api/v1${path}`).set(bearer(who.accessToken)).send(body),
+    put: (path: string, body: object) =>
+      http().put(`/api/v1${path}`).set(bearer(who.accessToken)).send(body),
+    patch: (path: string, body: object) =>
+      http().patch(`/api/v1${path}`).set(bearer(who.accessToken)).send(body),
+    get: (path: string) => http().get(`/api/v1${path}`).set(bearer(who.accessToken)),
+  });
+
+  async function createMosque(name: string, managerPhone: string) {
+    const r = await as(admin).post('/admin/mosques', { name, managerPhone }).expect(201);
+    return (r.body as { mosque: { id: string; name: string } }).mosque;
+  }
+
+  async function createCircle(
+    by: LoggedIn,
+    mosqueId: string,
+    body: { name: string; teacherPhone: string; scheduleDays: number[] },
+  ): Promise<CircleWithInviteBody> {
+    const r = await as(by).post(`/mosques/${mosqueId}/circles`, body).expect(201);
+    return r.body as CircleWithInviteBody;
+  }
+
+  async function rolesOf(who: LoggedIn): Promise<unknown[]> {
+    const r = await as(who).get('/me').expect(200);
+    return r.body.roles as unknown[];
+  }
+
+  beforeAll(async () => {
+    t = await createTestApp({ controllers: [CanTeachController] });
+    admin = await seedLoggedIn(t, '+963944400000', { isPlatformAdmin: true });
+    managerA = await seedLoggedIn(t, '+963944400001');
+    managerB = await seedLoggedIn(t, '+963944400002');
+    teacher = await seedLoggedIn(t, '+963944400003');
+    mosqueA = await createMosque('Mosque A', managerA.phone);
+    mosqueB = await createMosque('Mosque B', managerB.phone);
+  });
+  afterAll(async () => {
+    await t.close();
+  });
+
+  it('creates a circle with a new teacher number and returns their invite', async () => {
+    const body = await createCircle(managerA, mosqueA.id, {
+      name: ' Juz Amma ',
+      teacherPhone: '0944 400 010',
+      scheduleDays: [4, 0, 2],
+    });
+    expect(body.circle).toMatchObject({
+      mosqueId: mosqueA.id,
+      name: 'Juz Amma',
+      scheduleDays: [0, 2, 4],
+      status: 'ACTIVE',
+      archivedAt: null,
+    });
+    expect(body.invite?.whatsappUrl).toMatch(/^https:\/\/wa\.me\/963944400010\?/);
+    const account = await t.prisma.account.findUnique({ where: { phone: '+963944400010' } });
+    expect(body.circle.teacherAccountId).toBe(account?.id);
+  });
+
+  it('forbids the manager of mosque A from creating a circle in mosque B (403)', async () => {
+    const r = await as(managerA)
+      .post(`/mosques/${mosqueB.id}/circles`, {
+        name: 'Intruder',
+        teacherPhone: teacher.phone,
+        scheduleDays: [1],
+      })
+      .expect(403);
+    expect(r.body.error.code).toBe('NOT_ALLOWED');
+    expect(await t.prisma.circle.count({ where: { mosqueId: mosqueB.id } })).toBe(0);
+  });
+
+  it('does not let a platform admin bypass the manager rule', async () => {
+    await as(admin).get(`/mosques/${mosqueA.id}/circles`).expect(403);
+  });
+
+  it('answers 404 MOSQUE_NOT_FOUND and CIRCLE_NOT_FOUND for unknown ids', async () => {
+    const m = await as(managerA).get(`/mosques/${UNKNOWN_ID}/circles`).expect(404);
+    expect(m.body.error.code).toBe('MOSQUE_NOT_FOUND');
+    const c = await as(managerA).patch(`/circles/${UNKNOWN_ID}`, { name: 'X' }).expect(404);
+    expect(c.body.error.code).toBe('CIRCLE_NOT_FOUND');
+  });
+
+  it.each([[[7]], [[]], [[1, 1]], [[-1]], [[2.5]]])(
+    'rejects scheduleDays %j with 400',
+    async (scheduleDays) => {
+      const r = await as(managerA)
+        .post(`/mosques/${mosqueA.id}/circles`, {
+          name: 'Bad schedule',
+          teacherPhone: teacher.phone,
+          scheduleDays,
+        })
+        .expect(400);
+      expect(r.body.error.code).toBe('VALIDATION_FAILED');
+    },
+  );
+
+  it('rejects an empty name and an invalid phone', async () => {
+    await as(managerA)
+      .post(`/mosques/${mosqueA.id}/circles`, {
+        name: '   ',
+        teacherPhone: teacher.phone,
+        scheduleDays: [1],
+      })
+      .expect(400);
+    const r = await as(managerA)
+      .post(`/mosques/${mosqueA.id}/circles`, {
+        name: 'Bad phone',
+        teacherPhone: '12345',
+        scheduleDays: [1],
+      })
+      .expect(400);
+    expect(r.body.error.code).toBe('INVALID_PHONE');
+  });
+
+  it('lets a manager teach their own circle: /me shows MANAGER and TEACHER', async () => {
+    const body = await createCircle(managerB, mosqueB.id, {
+      name: 'Manager circle',
+      teacherPhone: managerB.phone,
+      scheduleDays: [6],
+    });
+    expect(body).not.toHaveProperty('invite');
+    expect(body.circle.teacherAccountId).toBe(managerB.accountId);
+    const roles = await rolesOf(managerB);
+    expect(roles).toEqual(
+      expect.arrayContaining([
+        { role: 'MANAGER', mosqueId: mosqueB.id, mosqueName: 'Mosque B' },
+        {
+          role: 'TEACHER',
+          circleId: body.circle.id,
+          circleName: 'Manager circle',
+          mosqueId: mosqueB.id,
+          mosqueName: 'Mosque B',
+        },
+      ]),
+    );
+    expect(roles).toHaveLength(2);
+  });
+
+  it('moves the TEACHER role when the circle teacher changes', async () => {
+    const { circle } = await createCircle(managerA, mosqueA.id, {
+      name: 'Moving',
+      teacherPhone: managerA.phone,
+      scheduleDays: [1, 3],
+    });
+    const teacherRole = {
+      role: 'TEACHER',
+      circleId: circle.id,
+      circleName: 'Moving',
+      mosqueId: mosqueA.id,
+      mosqueName: 'Mosque A',
+    };
+    expect(await rolesOf(managerA)).toContainEqual(teacherRole);
+
+    const r = await as(managerA)
+      .put(`/circles/${circle.id}/teacher`, { teacherPhone: '0944 400 003' })
+      .expect(200);
+    expect(r.body).toEqual({
+      circle: expect.objectContaining({ teacherAccountId: teacher.accountId }),
+    });
+    expect(await rolesOf(managerA)).not.toContainEqual(teacherRole);
+    expect(await rolesOf(teacher)).toContainEqual(teacherRole);
+  });
+
+  it('assertCanTeach admits the teacher and the manager, but not other managers', async () => {
+    const { circle } = await createCircle(managerA, mosqueA.id, {
+      name: 'Teach check',
+      teacherPhone: teacher.phone,
+      scheduleDays: [2],
+    });
+    await as(teacher).get(`/test/circles/${circle.id}/teach`).expect(200);
+    await as(managerA).get(`/test/circles/${circle.id}/teach`).expect(200);
+    await as(managerB).get(`/test/circles/${circle.id}/teach`).expect(403);
+    await as(admin).get(`/test/circles/${circle.id}/teach`).expect(403);
+    const missing = await as(teacher).get(`/test/circles/not-a-uuid/teach`).expect(404);
+    expect(missing.body.error.code).toBe('CIRCLE_NOT_FOUND');
+  });
+
+  it('renames and reschedules; validates scheduleDays on PATCH', async () => {
+    const { circle } = await createCircle(managerA, mosqueA.id, {
+      name: 'Patch me',
+      teacherPhone: teacher.phone,
+      scheduleDays: [2],
+    });
+    const r = await as(managerA)
+      .patch(`/circles/${circle.id}`, { name: 'Patched', scheduleDays: [5, 1] })
+      .expect(200);
+    expect(r.body).toMatchObject({ name: 'Patched', scheduleDays: [1, 5] });
+    await as(managerA)
+      .patch(`/circles/${circle.id}`, { scheduleDays: [7] })
+      .expect(400);
+    await as(managerB).patch(`/circles/${circle.id}`, { name: 'Nope' }).expect(403);
+  });
+
+  it('reissues the teacher invite', async () => {
+    const { circle, invite } = await createCircle(managerA, mosqueA.id, {
+      name: 'Invite again',
+      teacherPhone: '+963944400020',
+      scheduleDays: [0],
+    });
+    const r = await as(managerA).post(`/circles/${circle.id}/teacher/invite`).expect(201);
+    expect(r.body.whatsappUrl).toMatch(/^https:\/\/wa\.me\/963944400020\?/);
+    expect(r.body.code).not.toBe(invite?.code);
+    await as(managerB).post(`/circles/${circle.id}/teacher/invite`).expect(403);
+  });
+
+  it('archives idempotently; archived circles leave the list and lose the TEACHER role', async () => {
+    const { circle } = await createCircle(managerA, mosqueA.id, {
+      name: 'To archive',
+      teacherPhone: teacher.phone,
+      scheduleDays: [3],
+    });
+    const first = await as(managerA).post(`/circles/${circle.id}/archive`).expect(200);
+    expect(first.body).toMatchObject({ status: 'ARCHIVED', archivedAt: expect.any(String) });
+    const second = await as(managerA).post(`/circles/${circle.id}/archive`).expect(200);
+    expect(second.body.archivedAt).toBe(first.body.archivedAt);
+
+    const active = await as(managerA).get(`/mosques/${mosqueA.id}/circles`).expect(200);
+    expect((active.body as CircleBody[]).map((c) => c.id)).not.toContain(circle.id);
+    const all = await as(managerA)
+      .get(`/mosques/${mosqueA.id}/circles?includeArchived=true`)
+      .expect(200);
+    expect((all.body as CircleBody[]).map((c) => c.id)).toContain(circle.id);
+
+    expect(await rolesOf(teacher)).not.toContainEqual(
+      expect.objectContaining({ circleId: circle.id }),
+    );
+    const blocked = await as(managerA).patch(`/circles/${circle.id}`, { name: 'X' }).expect(409);
+    expect(blocked.body.error.code).toBe('CIRCLE_ARCHIVED');
+    const teach = await as(teacher).get(`/test/circles/${circle.id}/teach`).expect(409);
+    expect(teach.body.error.code).toBe('CIRCLE_ARCHIVED');
+  });
+
+  it('refuses writes on circles of a deactivated mosque with 409, but still lists them', async () => {
+    const manager = await seedLoggedIn(t, '+963944400030');
+    const mosque = await createMosque('Closing', manager.phone);
+    const { circle } = await createCircle(manager, mosque.id, {
+      name: 'Closing circle',
+      teacherPhone: teacher.phone,
+      scheduleDays: [1],
+    });
+    await as(admin).post(`/admin/mosques/${mosque.id}/deactivate`).expect(200);
+
+    const writes = [
+      () =>
+        as(manager).post(`/mosques/${mosque.id}/circles`, {
+          name: 'New',
+          teacherPhone: teacher.phone,
+          scheduleDays: [1],
+        }),
+      () => as(manager).patch(`/circles/${circle.id}`, { name: 'Renamed' }),
+      () => as(manager).put(`/circles/${circle.id}/teacher`, { teacherPhone: manager.phone }),
+      () => as(manager).post(`/circles/${circle.id}/archive`),
+      () => as(manager).post(`/circles/${circle.id}/teacher/invite`),
+    ];
+    for (const write of writes) {
+      const r = await write().expect(409);
+      expect(r.body.error.code).toBe('MOSQUE_DEACTIVATED');
+    }
+    const list = await as(manager).get(`/mosques/${mosque.id}/circles`).expect(200);
+    expect(list.body).toEqual([expect.objectContaining({ id: circle.id, name: 'Closing circle' })]);
+    expect(await rolesOf(teacher)).not.toContainEqual(
+      expect.objectContaining({ circleId: circle.id }),
+    );
+  });
+});

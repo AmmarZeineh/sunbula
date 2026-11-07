@@ -4,6 +4,7 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import { ACCESS_TOKEN_VERIFIER } from '../../shared/application/access-token-verifier.port';
 import { RoleSourceRegistry } from '../../shared/application/role-source.registry';
 import { APP_CONFIG, type AppConfig } from '../../shared/infrastructure/config';
+import { AccountByPhoneResolver } from './application/account-by-phone.resolver';
 import { ACCOUNT_REPOSITORY } from './application/account.repository.port';
 import { AdminRoleSource } from './application/admin-role.source';
 import { ChangePasswordUseCase } from './application/change-password.use-case';
@@ -61,6 +62,7 @@ import { MeController } from './presentation/me.controller';
     },
     TokenIssuer,
     IssueInviteService,
+    AccountByPhoneResolver,
     RedeemInviteUseCase,
     LoginUseCase,
     RefreshUseCase,
@@ -76,6 +78,7 @@ import { MeController } from './presentation/me.controller';
     PASSWORD_HASHER,
     ACCESS_TOKEN_VERIFIER,
     IssueInviteService,
+    AccountByPhoneResolver,
   ],
 })
 export class IdentityModule implements OnModuleInit {

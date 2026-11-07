@@ -5,7 +5,7 @@ import type { Actor } from '../../../shared/application/actor';
 import { CLOCK, type Clock } from '../../../shared/domain/clock';
 import { PhoneNumber } from '../../../shared/domain/phone-number';
 import { Mosque } from '../domain/mosque';
-import { ManagerAccountResolver } from './manager-account.resolver';
+import { AccountByPhoneResolver } from '../../identity';
 import { MOSQUE_REPOSITORY, type MosqueRepository } from './mosque.repository.port';
 import type { MosqueWithInvite } from './mosque-with-invite';
 
@@ -20,7 +20,7 @@ export class CreateMosqueUseCase {
   constructor(
     private readonly access: AccessPolicy,
     @Inject(MOSQUE_REPOSITORY) private readonly mosques: MosqueRepository,
-    private readonly managers: ManagerAccountResolver,
+    private readonly managers: AccountByPhoneResolver,
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 

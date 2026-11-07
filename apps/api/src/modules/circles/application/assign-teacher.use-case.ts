@@ -1,0 +1,30 @@
+import { Inject, Injectable } from '@nestjs/common';
+import { Transactional } from '@nestjs-cls/transactional';
+import { AccessPolicy } from '../../../shared/application/access-policy';
+import type { Actor } from '../../../shared/application/actor';
+import { PhoneNumber } from '../../../shared/domain/phone-number';
+import { AccountByPhoneResolver } from '../../identity';
+import { CIRCLE_REPOSITORY, type CircleRepository } from './circle.repository.port';
+import type { CircleWithInvite } from './circle-with-invite';
+import { loadCircleForManagerWrite } from './load-managed-circle';
+
+/** Moves the TEACHER role to another phone number; the old teacher's account stays. */
+@Injectable()
+export class AssignTeacherUseCase {
+  constructor(
+    private readonly access: AccessPolicy,
+    @Inject(CIRCLE_REPOSITORY) private readonly circles: CircleRepository,
+    private readonly accounts: AccountByPhoneResolver,
+  ) {}
+
+  @Transactional()
+  async execute(actor: Actor, circleId: string, teacherPhone: string): Promise<CircleWithInvite> {
+    const phone = PhoneNumber.parse(teacherPhone);
+    const circle = await loadCircleForManagerWrite(this.access, this.circles, actor, circleId);
+    circle.assertActive();
+    const teacher = await this.accounts.resolve(phone, actor.accountId);
+    circle.assignTeacher(teacher.accountId);
+    await this.circles.save(circle);
+    return teacher.invite ? { circle, invite: teacher.invite } : { circle };
+  }
+}

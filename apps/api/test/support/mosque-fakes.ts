@@ -1,5 +1,6 @@
 import type {
   AccessReadPort,
+  CircleAccess,
   MosqueAccessStatus,
 } from '../../src/shared/application/access-read.port';
 import type { MosqueRepository } from '../../src/modules/mosques/application/mosque.repository.port';
@@ -24,11 +25,12 @@ export class InMemoryMosques implements MosqueRepository {
   }
 }
 
-/** AccessReadPort over a fixed admin list and an InMemoryMosques store. */
+/** AccessReadPort over a fixed admin list, an InMemoryMosques store and an optional circle lookup. */
 export class FakeAccessRead implements AccessReadPort {
   constructor(
     private readonly admins: string[],
     private readonly mosques: InMemoryMosques = new InMemoryMosques(),
+    private readonly circles: (circleId: string) => Promise<CircleAccess | null> = async () => null,
   ) {}
   async isPlatformAdmin(accountId: string): Promise<boolean> {
     return this.admins.includes(accountId);
@@ -38,5 +40,8 @@ export class FakeAccessRead implements AccessReadPort {
   }
   async mosqueStatus(mosqueId: string): Promise<MosqueAccessStatus | null> {
     return (await this.mosques.findById(mosqueId))?.status ?? null;
+  }
+  circle(circleId: string): Promise<CircleAccess | null> {
+    return this.circles(circleId);
   }
 }

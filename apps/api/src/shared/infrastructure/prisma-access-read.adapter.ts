@@ -2,7 +2,11 @@ import { Injectable } from '@nestjs/common';
 import { TransactionHost } from '@nestjs-cls/transactional';
 import type { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
 import { validate as isUuid } from 'uuid';
-import type { AccessReadPort, MosqueAccessStatus } from '../application/access-read.port';
+import type {
+  AccessReadPort,
+  CircleAccess,
+  MosqueAccessStatus,
+} from '../application/access-read.port';
 
 @Injectable()
 export class PrismaAccessReadAdapter implements AccessReadPort {
@@ -22,6 +26,14 @@ export class PrismaAccessReadAdapter implements AccessReadPort {
 
   async mosqueStatus(mosqueId: string): Promise<MosqueAccessStatus | null> {
     return (await this.findMosque(mosqueId))?.status ?? null;
+  }
+
+  async circle(circleId: string): Promise<CircleAccess | null> {
+    if (!isUuid(circleId)) return null;
+    return this.txHost.tx.circle.findUnique({
+      where: { id: circleId },
+      select: { mosqueId: true, teacherAccountId: true, status: true },
+    });
   }
 
   // A malformed id cannot name a mosque; checking it here keeps Postgres from
