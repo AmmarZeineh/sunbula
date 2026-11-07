@@ -2,6 +2,7 @@ export * from './attendance';
 export * from './auth';
 export * from './circles';
 export * from './common';
+export * from './dashboard';
 export * from './devices';
 export * from './me';
 export * from './mosques';

@@ -12,6 +12,34 @@ const formatter = new Intl.DateTimeFormat('en-CA', {
   day: '2-digit',
 });
 
+const wallClock = new Intl.DateTimeFormat('en-CA', {
+  timeZone: TIME_ZONE,
+  hourCycle: 'h23',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+});
+
+/** How far Damascus wall-clock time is ahead of UTC at the instant, in milliseconds. */
+function offsetAt(epochMs: number): number {
+  const parts: Record<string, number> = {};
+  for (const part of wallClock.formatToParts(new Date(epochMs))) {
+    if (part.type !== 'literal') parts[part.type] = Number(part.value);
+  }
+  const wall = Date.UTC(
+    parts['year'] ?? 0,
+    (parts['month'] ?? 1) - 1,
+    parts['day'] ?? 1,
+    parts['hour'] ?? 0,
+    parts['minute'] ?? 0,
+    parts['second'] ?? 0,
+  );
+  return wall - Math.floor(epochMs / 1000) * 1000;
+}
+
 /** A calendar date in the Asia/Damascus time zone. */
 export class LocalDate {
   private constructor(readonly iso: string) {}
@@ -54,6 +82,14 @@ export class LocalDate {
 
   isBefore(other: LocalDate): boolean {
     return this.iso < other.iso;
+  }
+
+  /** The instant this date begins in Damascus (local 00:00). */
+  startInstant(): Date {
+    const midnightAsUtc = this.utc().getTime();
+    // Two passes settle the offset when it differs on either side of a DST change.
+    const guess = midnightAsUtc - offsetAt(midnightAsUtc);
+    return new Date(midnightAsUtc - offsetAt(guess));
   }
 
   private utc(): Date {
