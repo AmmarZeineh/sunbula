@@ -31,7 +31,7 @@ export class IssueTeacherInviteUseCase {
     const circle = await loadCircleForManagerWrite(this.access, this.circles, actor, circleId);
     circle.assertActive();
     const accountId = circle.teacherAccountId;
-    const hasPassword = await this.accounts.hasPassword(accountId);
+    const hasPassword = await this.accounts.hasPasswordForUpdate(accountId);
     const decision = await this.access.reissueInviteDecision(
       actor,
       { accountId, hasPassword },

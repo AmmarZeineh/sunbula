@@ -38,6 +38,8 @@ export interface AccessReadPort {
    * is an active guardian only of students whose currentMosqueId is this mosque.
    */
   accountRolesConfinedToMosque(accountId: string, mosqueId: string): Promise<boolean>;
+  /** The account manages a mosque or teaches a circle (deactivated/archived ones included). */
+  accountIsStaff(accountId: string): Promise<boolean>;
 }
 
 export const ACCESS_READ_PORT = Symbol('ACCESS_READ_PORT');

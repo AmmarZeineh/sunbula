@@ -39,7 +39,11 @@ export class AccountByPhoneResolver {
     issuedBy: string,
     options: ResolveOptions = {},
   ): Promise<ResolvedAccount> {
-    const account = await this.accounts.upsertByPhone(phone);
+    await this.accounts.upsertByPhone(phone);
+    // Locked before deciding, so the password state and the invite decision cannot go stale
+    // (a concurrent redeem, or another request giving this account a role, waits for us).
+    const account = await this.accounts.findByPhoneForUpdate(phone);
+    if (!account) throw new Error(`Account for ${phone.e164} vanished after upsert`);
     if (account.passwordHash !== null) return { accountId: account.id };
     if (options.mayIssueInvite && !(await options.mayIssueInvite(account.id))) {
       return { accountId: account.id, inviteWithheld: true };

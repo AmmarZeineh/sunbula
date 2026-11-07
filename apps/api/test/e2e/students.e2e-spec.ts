@@ -426,6 +426,66 @@ describe('students and guardians', () => {
     );
   });
 
+  it("withholds from a teacher the code of their own mosque's unredeemed manager", async () => {
+    const managerPhone = newPhone();
+    const created = await as(admin.accessToken)
+      .post('/admin/mosques', { name: 'Mosque M', managerPhone })
+      .expect(201);
+    const mosqueM = created.body.mosque.id as string;
+    const originalCode = created.body.invite.code as string;
+    // The manager has not logged in yet, so the circle is seeded directly.
+    const teacherM = await seedLoggedIn(t, '+963944500008');
+    const circleM = newId();
+    await t.prisma.circle.create({
+      data: {
+        id: circleM,
+        mosqueId: mosqueM,
+        name: 'M circle',
+        teacherAccountId: teacherM.accountId,
+        scheduleDays: [0],
+        createdAt: new Date(),
+      },
+    });
+
+    const r = await addStudent(teacherM, circleM, [managerPhone]);
+    expect(r.invites).toEqual([{ phone: managerPhone, inviteWithheld: true }]);
+    await http()
+      .post('/api/v1/auth/redeem')
+      .send({ phone: managerPhone, code: originalCode, password: 'manager-pass' })
+      .expect(200);
+  });
+
+  it('withholds a teacher reissue for an unredeemed co-teacher; the manager reissue issues', async () => {
+    const coTeacherPhone = newPhone();
+    const circle = await as(managerA.accessToken)
+      .post(`/mosques/${mosqueA}/circles`, {
+        name: 'Co-teacher circle',
+        teacherPhone: coTeacherPhone,
+        scheduleDays: [1],
+      })
+      .expect(201);
+    const originalCode = circle.body.invite.code as string;
+
+    const { student, invites } = await addStudent(teacherA1, circleA1, [
+      newPhone(),
+      coTeacherPhone,
+    ]);
+    expect(invites[1]).toEqual({ phone: coTeacherPhone, inviteWithheld: true });
+    const accountId = await accountIdOf(coTeacherPhone);
+    const path = `/students/${student.id}/guardians/${accountId}/invite`;
+
+    const byTeacher = await as(teacherA1.accessToken).post(path).expect(201);
+    expect(byTeacher.body).toEqual({ inviteWithheld: true });
+    const open = await t.prisma.invite.findMany({
+      where: { accountId, usedAt: null, revokedAt: null },
+    });
+    expect(open).toHaveLength(1);
+
+    const byManager = await as(managerA.accessToken).post(path).expect(201);
+    expect(byManager.body.code).toEqual(expect.any(String));
+    expect(byManager.body.code).not.toBe(originalCode);
+  });
+
   it('never leaves an active student in an archived circle (archive vs. add/move race)', async () => {
     for (let round = 0; round < 3; round++) {
       const target = await createCircle(managerA, mosqueA, teacherA2.phone);

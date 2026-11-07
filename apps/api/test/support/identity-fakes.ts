@@ -13,6 +13,8 @@ import type { Invite } from '../../src/modules/identity/domain/invite';
 /** In-memory test doubles for identity unit tests. */
 export class InMemoryAccounts implements AccountRepository {
   readonly byId = new Map<string, Account>();
+  /** Account ids locked through the ForUpdate finders, so tests can check invite paths lock. */
+  readonly lockedIds: string[] = [];
 
   add(phone: PhoneNumber, passwordHash: string | null = null): Account {
     const account = Account.create(phone);
@@ -23,11 +25,17 @@ export class InMemoryAccounts implements AccountRepository {
   async findByPhone(phone: PhoneNumber): Promise<Account | null> {
     return [...this.byId.values()].find((a) => a.phone === phone.e164) ?? null;
   }
-  findByPhoneForUpdate(phone: PhoneNumber): Promise<Account | null> {
-    return this.findByPhone(phone);
+  async findByPhoneForUpdate(phone: PhoneNumber): Promise<Account | null> {
+    const account = await this.findByPhone(phone);
+    if (account) this.lockedIds.push(account.id);
+    return account;
   }
   async findById(id: string): Promise<Account | null> {
     return this.byId.get(id) ?? null;
+  }
+  findByIdForUpdate(id: string): Promise<Account | null> {
+    this.lockedIds.push(id);
+    return this.findById(id);
   }
   async upsertByPhone(phone: PhoneNumber): Promise<Account> {
     return (await this.findByPhone(phone)) ?? this.add(phone);

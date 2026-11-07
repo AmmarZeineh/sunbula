@@ -44,7 +44,8 @@ export class IssueInviteService {
 
   @Transactional()
   async issue(targetAccountId: string, issuedBy: string): Promise<IssuedInvite> {
-    const account = await this.accounts.findById(targetAccountId);
+    // Locked: a concurrent redeem or issue for this account waits for this one.
+    const account = await this.accounts.findByIdForUpdate(targetAccountId);
     if (!account) throw new DomainError('ACCOUNT_NOT_FOUND', 'Account not found', 'not_found');
 
     await this.invites.revokeAllForAccount(account.id, this.clock.now());

@@ -35,7 +35,7 @@ export class CreateCircleUseCase {
     await this.access.assertMosqueWritable(mosqueId);
     const phone = PhoneNumber.parse(command.teacherPhone);
     const teacher = await this.accounts.resolve(phone, actor.accountId, {
-      mayIssueInvite: (accountId) => this.access.mayInviteNewRoleHolder(accountId, mosqueId),
+      mayIssueInvite: (accountId) => this.access.mayInviteNewRoleHolder(actor, accountId, mosqueId),
     });
     const circle = Circle.create(
       {

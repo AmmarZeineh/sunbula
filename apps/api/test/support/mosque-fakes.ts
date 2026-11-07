@@ -53,6 +53,7 @@ export class FakeAccessRead implements AccessReadPort {
       accountId: string,
       mosqueId: string,
     ) => Promise<boolean> = async () => false,
+    private readonly staff: (accountId: string) => Promise<boolean> = async () => false,
   ) {}
   async isPlatformAdmin(accountId: string): Promise<boolean> {
     return this.admins.includes(accountId);
@@ -77,5 +78,8 @@ export class FakeAccessRead implements AccessReadPort {
   }
   accountRolesConfinedToMosque(accountId: string, mosqueId: string): Promise<boolean> {
     return this.confined(accountId, mosqueId);
+  }
+  accountIsStaff(accountId: string): Promise<boolean> {
+    return this.staff(accountId);
   }
 }

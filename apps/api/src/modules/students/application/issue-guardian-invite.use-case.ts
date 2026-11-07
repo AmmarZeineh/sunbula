@@ -41,7 +41,7 @@ export class IssueGuardianInviteUseCase {
     const student = await loadStudentForTeachingWrite(this.access, this.students, actor, studentId);
     student.assertActive();
     if (!(await this.guardianships.findActive(student.id, accountId))) throw guardianNotFound();
-    const hasPassword = await this.accounts.hasPassword(accountId);
+    const hasPassword = await this.accounts.hasPasswordForUpdate(accountId);
     const decision = await this.access.reissueInviteDecision(
       actor,
       { accountId, hasPassword },

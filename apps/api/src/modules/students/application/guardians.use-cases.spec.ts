@@ -134,6 +134,48 @@ describe('guardian use cases', () => {
     });
   });
 
+  describe('a passwordless co-teacher of the same mosque (unredeemed)', () => {
+    const CO_TEACHER = '+963944000078';
+
+    async function coTeacher(bed: Awaited<ReturnType<typeof setup>>) {
+      const { teacher } = await bed.addCircle(bed.mosque.id, 'C', CO_TEACHER, false);
+      await bed.issueInvite.issue(teacher.accountId, bed.manager.accountId);
+      const account = await bed.accounts.findById(teacher.accountId);
+      if (!account) throw new Error('co-teacher missing');
+      return account;
+    }
+
+    it('is withheld from a teacher adding them as guardian, issued to the manager', async () => {
+      const bed = await setup();
+      const account = await coTeacher(bed);
+      const before = await bed.invites.findActiveByAccount(account.id);
+      const student = await bed.seedStudent();
+      await expect(bed.add.execute(bed.teacherA, student.id, CO_TEACHER)).resolves.toEqual({
+        inviteWithheld: true,
+      });
+      expect((await bed.invites.findActiveByAccount(account.id))?.id).toBe(before?.id);
+
+      const other = await bed.seedStudent();
+      const byManager = await bed.add.execute(bed.manager, other.id, CO_TEACHER);
+      expect(byManager.invite?.code).toEqual(expect.any(String));
+    });
+
+    it('withholds a teacher reissue, issues a manager reissue (locking the account)', async () => {
+      const bed = await setup();
+      const account = await coTeacher(bed);
+      const student = await bed.seedStudent();
+      await bed.add.execute(bed.manager, student.id, CO_TEACHER);
+      bed.accounts.lockedIds.length = 0;
+      await expect(bed.invite.execute(bed.teacherA, student.id, account.id)).resolves.toEqual({
+        inviteWithheld: true,
+      });
+      await expect(bed.invite.execute(bed.manager, student.id, account.id)).resolves.toMatchObject({
+        code: expect.any(String),
+      });
+      expect(bed.accounts.lockedIds).toEqual([account.id, account.id, account.id]);
+    });
+  });
+
   it('locks the student row on every guardian write', async () => {
     const { add, remove, invite, students, seedStudent, accountIdOf, teacherA } = await setup();
     const student = await seedStudent(['+963944000100']);

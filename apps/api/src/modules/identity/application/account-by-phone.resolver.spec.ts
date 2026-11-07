@@ -48,6 +48,14 @@ describe('AccountByPhoneResolver', () => {
     expect((await invites.findActiveByAccount(account.id))?.id).toBe(before?.id);
   });
 
+  it('locks the account row before deciding', async () => {
+    const { resolver, accounts } = setup();
+    const resolved = await resolver.resolve(phone, 'teacher', {
+      mayIssueInvite: async () => false,
+    });
+    expect(accounts.lockedIds).toEqual([resolved.accountId]);
+  });
+
   it('never asks for an account with a password', async () => {
     const { resolver, accounts } = setup();
     accounts.add(phone, 'hashed:pw');

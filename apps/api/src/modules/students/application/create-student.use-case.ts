@@ -58,7 +58,7 @@ export class CreateStudentUseCase {
 
     const invites: GuardianInvite[] = [];
     const mayIssueInvite = (accountId: string) =>
-      this.access.mayInviteNewRoleHolder(accountId, circle.mosqueId);
+      this.access.mayInviteNewRoleHolder(actor, accountId, circle.mosqueId);
     for (const phone of phones) {
       const guardian = await this.accounts.resolve(phone, actor.accountId, { mayIssueInvite });
       await this.guardianships.save(
