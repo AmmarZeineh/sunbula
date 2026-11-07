@@ -119,6 +119,7 @@ export class InMemoryRoster implements AttendanceRoster {
       .map((e) => ({
         studentId: e.studentId,
         studentStatus: this.students.rows.get(e.studentId)?.status ?? 'INACTIVE',
+        studentCurrentMosqueId: this.students.rows.get(e.studentId)?.currentMosqueId ?? null,
         startedAt: e.startedAt,
         endedAt: e.endedAt,
       }));

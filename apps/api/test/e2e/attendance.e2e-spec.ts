@@ -424,6 +424,55 @@ describe('sessions and attendance', () => {
     );
   });
 
+  it('after a transfer A→B the old mosque cannot create backdated records; it can still correct its own', async () => {
+    const { circleId, students } = await freshCircle(1);
+    const student = students[0];
+    const studentId = student?.id ?? '';
+    const today = await openSession(circleId);
+    const saved = expectStatus(
+      await saveAttendance(today.id, [{ studentId, status: 'PRESENT' }]),
+      200,
+    );
+    const record = (saved.body as { records: RecordBody[] }).records[0];
+
+    // Thursday 12:00 Damascus, 15.5h after the record: transferred to mosque B.
+    clock.set(new Date('2026-11-05T09:00:00Z'));
+    const code = expectStatus(
+      await as(student?.guardian ?? '').post(`/students/${studentId}/transfer-codes`),
+      201,
+    );
+    expectStatus(
+      await as(managerB).post(`/mosques/${mosqueB}/transfers`, {
+        code: code.body.code,
+        circleId: circleB,
+      }),
+      201,
+    );
+    outbox.events.length = 0;
+
+    // The old enrollment covers Monday 2026-11-02, but the student left the mosque.
+    const backdated = await openSession(circleId, { date: '2026-11-02' });
+    await expectError(
+      saveAttendance(backdated.id, [{ studentId, status: 'ABSENT' }]),
+      400,
+      'STUDENT_NOT_IN_CIRCLE',
+    );
+    expect(outbox.events).toEqual([]);
+    expect(await t.prisma.attendanceRecord.count({ where: { sessionId: backdated.id } })).toBe(0);
+
+    // Correcting the pre-transfer record within 24h is the mosque's own record: allowed.
+    const corrected = expectStatus(
+      await saveAttendance(today.id, [{ studentId, status: 'LATE' }]),
+      200,
+    );
+    expect(corrected.body.records[0]).toMatchObject({
+      id: record?.id,
+      mosqueId: mosqueA,
+      status: 'LATE',
+    });
+    expect(await t.prisma.revision.count({ where: { entityId: record?.id } })).toBe(1);
+  });
+
   it("lists a student's month by date; after a transfer the old mosque sees only its records", async () => {
     const { circleId, students } = await freshCircle(1);
     const student = students[0];

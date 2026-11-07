@@ -1,7 +1,7 @@
 import { LocalDate } from '../../../shared/domain/local-date';
 import { enrollmentCovers } from './circle-enrollment';
 
-const base = { studentId: 's', studentStatus: 'ACTIVE' as const };
+const base = { studentId: 's', studentStatus: 'ACTIVE' as const, studentCurrentMosqueId: 'm' };
 
 describe('enrollmentCovers', () => {
   // 2026-11-03T21:30Z is 00:30 on 2026-11-04 in Damascus.

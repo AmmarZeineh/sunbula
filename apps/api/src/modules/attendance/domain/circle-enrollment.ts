@@ -1,9 +1,11 @@
 import { LocalDate } from '../../../shared/domain/local-date';
 
-/** One stay of a student in a circle, with the student's current status. */
+/** One stay of a student in a circle, with the student's current status and mosque. */
 export interface CircleEnrollment {
   studentId: string;
   studentStatus: 'ACTIVE' | 'INACTIVE';
+  /** The student's mosque now (the last one when INACTIVE); null only for hand-edited rows. */
+  studentCurrentMosqueId: string | null;
   startedAt: Date;
   endedAt: Date | null;
 }

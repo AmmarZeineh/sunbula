@@ -368,6 +368,63 @@ describe('attendance use cases', () => {
       ).resolves.toHaveLength(1);
     });
 
+    it('a correction into ABSENT for a since-deactivated student still enqueues ABSENCE_RECORDED', async () => {
+      // Current behavior: corrections are governed by EditWindow alone, not by student status.
+      const { open, save, manager, circleA, student, students, clock, outbox, revisions } =
+        await setup();
+      const session = await open.execute(manager, circleA.id);
+      await save.execute(manager, session.id, [{ studentId: student.id, status: 'PRESENT' }]);
+      const loaded = await students.findById(student.id);
+      loaded?.deactivate(clock);
+      if (loaded) await students.save(loaded);
+      await save.execute(manager, session.id, [{ studentId: student.id, status: 'ABSENT' }]);
+      expect(outbox.events).toEqual([
+        expect.objectContaining({
+          type: 'ABSENCE_RECORDED',
+          payload: expect.objectContaining({ studentId: student.id }),
+        }),
+      ]);
+      expect(revisions.rows).toHaveLength(1);
+    });
+
+    it('a student who transferred away gets no new record from the old mosque → 400 STUDENT_NOT_IN_CIRCLE; corrections stay allowed', async () => {
+      const {
+        open,
+        save,
+        teacherA,
+        circleA,
+        student,
+        students,
+        otherMosque,
+        otherCircle,
+        clock,
+        outbox,
+        records,
+      } = await setup();
+      const today = await open.execute(teacherA, circleA.id);
+      const [record] = await save.execute(teacherA, today.id, [
+        { studentId: student.id, status: 'PRESENT' },
+      ]);
+      const moved = await students.findById(student.id);
+      moved?.transferTo(
+        otherMosque.id,
+        { id: otherCircle.id, mosqueId: otherMosque.id, isActive: true },
+        clock,
+      );
+      if (moved) await students.save(moved);
+      // The old enrollment covers last Monday, but the student now belongs to another mosque.
+      const backdated = await open.execute(teacherA, circleA.id, '2026-11-02');
+      await expect(
+        save.execute(teacherA, backdated.id, [{ studentId: student.id, status: 'ABSENT' }]),
+      ).rejects.toMatchObject({ code: 'STUDENT_NOT_IN_CIRCLE', kind: 'validation' });
+      expect(outbox.events).toEqual([]);
+      expect(records.rows.size).toBe(1);
+      const [corrected] = await save.execute(teacherA, today.id, [
+        { studentId: student.id, status: 'LATE' },
+      ]);
+      expect(corrected?.toProps()).toMatchObject({ id: record?.id, status: 'LATE' });
+    });
+
     it('refuses a repeated student within one request and stores nothing', async () => {
       const { open, save, teacherA, circleA, student, records } = await setup();
       const session = await open.execute(teacherA, circleA.id);
