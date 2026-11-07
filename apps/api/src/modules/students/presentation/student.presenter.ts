@@ -1,6 +1,6 @@
 import type { IssuedInvite } from '../../identity';
 import type { CreatedStudent } from '../application/create-student.use-case';
-import type { StudentDetail } from '../application/get-student.use-case';
+import type { StudentView } from '../application/get-student.use-case';
 import type { Student } from '../domain/student';
 import type {
   AddGuardianResponseDto,
@@ -8,6 +8,7 @@ import type {
   GuardianInviteDto,
   StudentDetailDto,
   StudentDto,
+  StudentHistoryViewDto,
 } from './students.dto';
 
 export function presentStudent(student: Student): StudentDto {
@@ -21,10 +22,14 @@ export function presentStudent(student: Student): StudentDto {
   };
 }
 
-export function presentStudentDetail(detail: StudentDetail): StudentDetailDto {
+/** The history view carries no placement and no guardians (see studentHistoryViewSchema). */
+export function presentStudentView(view: StudentView): StudentDetailDto | StudentHistoryViewDto {
+  if (view.scope === 'history') {
+    return { id: view.student.id, fullName: view.student.fullName, status: view.student.status };
+  }
   return {
-    ...presentStudent(detail.student),
-    guardians: detail.guardians.map((g) => ({
+    ...presentStudent(view.student),
+    guardians: view.guardians.map((g) => ({
       accountId: g.accountId,
       phone: g.phone,
       addedAt: g.addedAt.toISOString(),

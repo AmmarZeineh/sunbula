@@ -351,6 +351,70 @@ describe('students and guardians', () => {
     expect(missing.body.error.code).toBe('GUARDIAN_NOT_FOUND');
   });
 
+  describe('invite reissue for a guardian who already has a password (an account reset)', () => {
+    it("refuses the teacher for the platform admin's number; the admin's password still works", async () => {
+      const { student } = await addStudent(teacherA1, circleA1, [newPhone(), admin.phone]);
+      for (const by of [teacherA1, managerA]) {
+        const r = await as(by.accessToken)
+          .post(`/students/${student.id}/guardians/${admin.accountId}/invite`)
+          .expect(409);
+        expect(r.body.error.code).toBe('ACCOUNT_ALREADY_ACTIVE');
+      }
+      expect(await t.prisma.invite.count({ where: { accountId: admin.accountId } })).toBe(0);
+      await http()
+        .post('/api/v1/auth/login')
+        .send({ phone: admin.phone, password: admin.password })
+        .expect(200);
+    });
+
+    it('lets the manager reset a guardian confined to the mosque, never the teacher', async () => {
+      const { student, guardianPhone } = await studentWithGuardian();
+      const guardianId = await accountIdOf(guardianPhone);
+      const path = `/students/${student.id}/guardians/${guardianId}/invite`;
+      const byTeacher = await as(teacherA1.accessToken).post(path).expect(409);
+      expect(byTeacher.body.error.code).toBe('ACCOUNT_ALREADY_ACTIVE');
+      const byManager = await as(managerA.accessToken).post(path).expect(201);
+      expect(byManager.body.code).toEqual(expect.any(String));
+    });
+
+    it('refuses the manager for a guardian who also teaches in another mosque', async () => {
+      const { student } = await addStudent(teacherA1, circleA1, [newPhone(), teacherB1.phone]);
+      const r = await as(managerA.accessToken)
+        .post(`/students/${student.id}/guardians/${teacherB1.accountId}/invite`)
+        .expect(409);
+      expect(r.body.error.code).toBe('ACCOUNT_ALREADY_ACTIVE');
+    });
+  });
+
+  it('serializes concurrent writes to one student', async () => {
+    const phone = newPhone();
+    const { student } = await addStudent(teacherA1, circleA1);
+    const adds = await Promise.all([
+      as(teacherA1.accessToken).post(`/students/${student.id}/guardians`, { phone }),
+      as(managerA.accessToken).post(`/students/${student.id}/guardians`, { phone }),
+    ]);
+    expect(adds.map((r) => r.status)).toEqual([201, 201]);
+    const accountId = await accountIdOf(phone);
+    expect(
+      await t.prisma.studentGuardian.count({
+        where: { studentId: student.id, accountId, removedAt: null },
+      }),
+    ).toBe(1);
+
+    const moves = await Promise.all([
+      as(managerA.accessToken).post(`/students/${student.id}/move`, { circleId: circleA2 }),
+      as(managerA.accessToken).post(`/students/${student.id}/move`, { circleId: circleA2 }),
+      as(managerA.accessToken).patch(`/students/${student.id}`, { fullName: 'Renamed' }),
+    ]);
+    expect(moves.map((r) => r.status)).toEqual([200, 200, 200]);
+    const row = await t.prisma.student.findUniqueOrThrow({ where: { id: student.id } });
+    const open = await t.prisma.enrollment.findMany({
+      where: { studentId: student.id, endedAt: null },
+    });
+    expect(row).toMatchObject({ currentCircleId: circleA2, fullName: 'Renamed' });
+    expect(open).toEqual([expect.objectContaining({ circleId: circleA2 })]);
+  });
+
   it('renames: circle teacher and manager yes, another teacher no', async () => {
     const { student } = await addStudent(teacherA1, circleA1);
     const r = await as(teacherA1.accessToken)
@@ -412,7 +476,10 @@ describe('students and guardians', () => {
         endedAt: new Date('2026-06-01T00:00:00Z'),
       },
     });
-    await as(managerB.accessToken).get(`/students/${student.id}`).expect(200);
+    const history = await as(managerB.accessToken).get(`/students/${student.id}`).expect(200);
+    expect(history.body).toEqual({ id: student.id, fullName: 'Omar', status: 'ACTIVE' });
+    const current = await as(managerA.accessToken).get(`/students/${student.id}`).expect(200);
+    expect(current.body).toMatchObject({ currentMosqueId: mosqueA, guardians: expect.any(Array) });
     await as(teacherB1.accessToken).get(`/students/${student.id}`).expect(403);
 
     const canView = async (who: string, mosqueId: string) =>

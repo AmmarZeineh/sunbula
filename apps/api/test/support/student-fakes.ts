@@ -29,6 +29,12 @@ export class InMemoryStudents implements StudentRepository {
     const row = this.rows.get(id);
     return row ? Student.restore(row, this.openEnrollmentOf(id)) : null;
   }
+  /** Records the lock request so tests can check that writes lock the student. */
+  readonly lockedIds: string[] = [];
+  async findByIdForUpdate(id: string): Promise<Student | null> {
+    this.lockedIds.push(id);
+    return this.findById(id);
+  }
   async listByCircle(circleId: string): Promise<Student[]> {
     return this.list((s) => s.currentCircleId === circleId);
   }

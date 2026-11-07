@@ -9,6 +9,8 @@ import type { InMemoryMosques } from './mosque-fakes';
 /** In-memory CircleRepository; joins mosque names from an InMemoryMosques store. */
 export class InMemoryCircles implements CircleRepository {
   readonly byId = new Map<string, Circle>();
+  /** Backs hasActiveStudents; the students test bed points it at its student store. */
+  activeStudentsIn: (circleId: string) => Promise<boolean> = async () => false;
 
   constructor(private readonly mosques: InMemoryMosques) {}
 
@@ -35,6 +37,9 @@ export class InMemoryCircles implements CircleRepository {
       });
     }
     return taught;
+  }
+  hasActiveStudents(circleId: string): Promise<boolean> {
+    return this.activeStudentsIn(circleId);
   }
   async save(circle: Circle): Promise<void> {
     this.byId.set(circle.id, Circle.restore(circle.toProps()));

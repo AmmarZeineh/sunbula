@@ -7,6 +7,10 @@ import { DeactivateStudentUseCase } from './deactivate-student.use-case';
 import { IssueGuardianInviteUseCase } from './issue-guardian-invite.use-case';
 import { RemoveGuardianUseCase } from './remove-guardian.use-case';
 
+// Teachers in the test bed have passwords.
+const PHONE_OF_TEACHER_B = '+963944000011';
+const PHONE_OF_OTHER_TEACHER = '+963944000012';
+
 async function setup() {
   const bed = await studentsTestBed();
   return {
@@ -25,6 +29,7 @@ async function setup() {
       bed.students,
       bed.guardianships,
       bed.issueInvite,
+      bed.accountStatus,
     ),
     deactivate: new DeactivateStudentUseCase(bed.access, bed.students, bed.clock),
   };
@@ -84,6 +89,15 @@ describe('guardian use cases', () => {
         code: 'MOSQUE_DEACTIVATED',
       });
     });
+  });
+
+  it('locks the student row on every guardian write', async () => {
+    const { add, remove, invite, students, seedStudent, accountIdOf, teacherA } = await setup();
+    const student = await seedStudent(['+963944000100']);
+    await add.execute(teacherA, student.id, '+963944000300');
+    await remove.execute(teacherA, student.id, await accountIdOf('+963944000300'));
+    await invite.execute(teacherA, student.id, await accountIdOf('+963944000100'));
+    expect(students.lockedIds).toEqual([student.id, student.id, student.id]);
   });
 
   describe('RemoveGuardianUseCase', () => {
@@ -151,6 +165,48 @@ describe('guardian use cases', () => {
         (i) => i.accountId === guardianId && !i.revokedAt,
       );
       expect(open).toHaveLength(1);
+    });
+
+    describe('for a guardian who already has a password (an account reset)', () => {
+      const alreadyActive = { code: 'ACCOUNT_ALREADY_ACTIVE', kind: 'conflict' };
+
+      it('refuses the teacher, even for a guardian confined to the mosque', async () => {
+        const { invite, seedStudent, teacherA, teacherB } = await setup();
+        const student = await seedStudent([PHONE_OF_TEACHER_B]);
+        await expect(
+          invite.execute(teacherA, student.id, teacherB.accountId),
+        ).rejects.toMatchObject(alreadyActive);
+      });
+
+      it('lets the manager reset a guardian whose roles all lie in the mosque', async () => {
+        const { invite, seedStudent, manager, teacherB } = await setup();
+        const student = await seedStudent([PHONE_OF_TEACHER_B]);
+        const issued = await invite.execute(manager, student.id, teacherB.accountId);
+        expect(issued.code).toEqual(expect.any(String));
+      });
+
+      it('refuses the manager for a teacher of another mosque or a platform admin', async () => {
+        const { invite, accounts, seedStudent, manager, otherTeacher } = await setup();
+        const admin = accounts.add(PhoneNumber.parse('+963944000999'), 'hashed:pw');
+        admin.promoteToPlatformAdmin();
+        const student = await seedStudent([PHONE_OF_OTHER_TEACHER, '+963944000999']);
+        for (const accountId of [otherTeacher.accountId, admin.id]) {
+          await expect(invite.execute(manager, student.id, accountId)).rejects.toMatchObject(
+            alreadyActive,
+          );
+        }
+      });
+
+      it('refuses the manager for a guardian of a child in another mosque', async () => {
+        const { invite, accounts, seedStudent, manager, otherTeacher, otherCircle } = await setup();
+        accounts.add(PhoneNumber.parse('+963944000500'), 'hashed:pw');
+        const here = await seedStudent(['+963944000500']);
+        await seedStudent(['+963944000500'], otherTeacher, otherCircle.id);
+        const parent = await accounts.findByPhone(PhoneNumber.parse('+963944000500'));
+        await expect(invite.execute(manager, here.id, parent?.id ?? '')).rejects.toMatchObject(
+          alreadyActive,
+        );
+      });
     });
 
     it('answers GUARDIAN_NOT_FOUND for a non-guardian and 403 for another teacher', async () => {

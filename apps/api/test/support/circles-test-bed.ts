@@ -1,9 +1,14 @@
-import { AccountByPhoneResolver, IssueInviteService } from '../../src/modules/identity';
+import {
+  AccountByPhoneResolver,
+  AccountStatusService,
+  IssueInviteService,
+} from '../../src/modules/identity';
 import { Circle } from '../../src/modules/circles/domain/circle';
 import { Mosque } from '../../src/modules/mosques/domain/mosque';
 import { AccessPolicy } from '../../src/shared/application/access-policy';
 import { PhoneNumber } from '../../src/shared/domain/phone-number';
 import { InMemoryCircles } from './circle-fakes';
+import { rolesConfinedToMosque } from './confinement';
 import { FixedClock } from './fixed-clock';
 import { InMemoryAccounts, InMemoryInvites } from './identity-fakes';
 import { FakeAccessRead, InMemoryMosques } from './mosque-fakes';
@@ -17,7 +22,15 @@ export function circlesTestBed() {
   const invites = new InMemoryInvites();
   const mosques = new InMemoryMosques();
   const circles = new InMemoryCircles(mosques);
-  const access = new AccessPolicy(new FakeAccessRead([], mosques, (id) => circles.access(id)));
+  const access = new AccessPolicy(
+    new FakeAccessRead(
+      [],
+      mosques,
+      (id) => circles.access(id),
+      undefined,
+      rolesConfinedToMosque({ accounts, mosques, circles }),
+    ),
+  );
   const issueInvite = new IssueInviteService(
     accounts,
     invites,
@@ -25,6 +38,7 @@ export function circlesTestBed() {
     clock,
   );
   const resolver = new AccountByPhoneResolver(accounts, issueInvite);
+  const accountStatus = new AccountStatusService(accounts);
 
   // The manager has a password, so placing them as a teacher issues no invite.
   const managerAccount = accounts.add(PhoneNumber.parse('+963944000001'), 'hashed:pw');
@@ -45,6 +59,13 @@ export function circlesTestBed() {
     return circle;
   }
 
+  /** Another mosque managed by the given account. */
+  async function addMosque(name: string, managerAccountId: string): Promise<Mosque> {
+    const added = Mosque.create(name, managerAccountId, clock);
+    await mosques.save(added);
+    return added;
+  }
+
   async function deactivateMosque(): Promise<void> {
     mosque.deactivate(clock);
     await mosques.save(mosque);
@@ -59,11 +80,13 @@ export function circlesTestBed() {
     access,
     issueInvite,
     resolver,
+    accountStatus,
     manager,
     otherManager,
     mosque,
     otherMosque,
     seedCircle,
+    addMosque,
     deactivateMosque,
   };
 }

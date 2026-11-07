@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { accountAlreadyActive } from '../domain/account-errors';
 import { circleArchived, circleNotFound } from '../domain/circle-errors';
 import { DomainError } from '../domain/domain-error';
 import { mosqueDeactivated, mosqueNotFound } from '../domain/mosque-errors';
@@ -9,6 +10,18 @@ import type { Actor } from './actor';
 export interface RecordScope {
   studentId: string;
   mosqueId: string;
+}
+
+/**
+ * How much of a student the actor may see: `current` for guardians and the student's current
+ * manager or teacher, `history` for the manager of a mosque the student only used to attend.
+ */
+export type StudentViewScope = 'current' | 'history';
+
+/** The account an invite would be reissued for. */
+export interface InviteTarget {
+  accountId: string;
+  hasPassword: boolean;
 }
 
 function notAllowed(): DomainError {
@@ -66,11 +79,16 @@ export class AccessPolicy {
    * for an unknown id, 403 NOT_ALLOWED otherwise. Platform admins do not bypass this.
    */
   async assertCanViewStudent(actor: Actor, studentId: string): Promise<void> {
+    await this.studentViewScope(actor, studentId);
+  }
+
+  /** Same rule and errors as assertCanViewStudent, telling which view the actor gets. */
+  async studentViewScope(actor: Actor, studentId: string): Promise<StudentViewScope> {
     const placement = await this.read.studentPlacement(studentId);
     if (placement === null) throw studentNotFound();
-    if (await this.hasCurrentAccess(actor, studentId, placement)) return;
+    if (await this.hasCurrentAccess(actor, studentId, placement)) return 'current';
     for (const mosqueId of await this.read.enrollmentMosqueIds(studentId)) {
-      if (await this.isManager(actor, mosqueId)) return;
+      if (await this.isManager(actor, mosqueId)) return 'history';
     }
     throw notAllowed();
   }
@@ -85,6 +103,27 @@ export class AccessPolicy {
     if (placement === null) return false;
     if (await this.hasCurrentAccess(actor, record.studentId, placement)) return true;
     return this.isManager(actor, record.mosqueId);
+  }
+
+  /**
+   * Called after the caller's own authorization, before handing out a fresh invite code for an
+   * account. Redeeming a code sets a new password, so for an account that already has one this
+   * is a reset: only the manager of `mosqueId` may do it, and only for an account whose roles
+   * all lie in that mosque (never a platform admin). 409 ACCOUNT_ALREADY_ACTIVE otherwise.
+   */
+  async assertCanReissueInvite(
+    actor: Actor,
+    target: InviteTarget,
+    mosqueId: string,
+  ): Promise<void> {
+    if (!target.hasPassword) return;
+    if (
+      (await this.isManager(actor, mosqueId)) &&
+      (await this.read.accountRolesConfinedToMosque(target.accountId, mosqueId))
+    ) {
+      return;
+    }
+    throw accountAlreadyActive();
   }
 
   private async hasCurrentAccess(

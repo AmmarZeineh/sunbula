@@ -24,6 +24,8 @@ class FakeAccessRead implements AccessReadPort {
     private readonly mosques: Record<string, FakeMosque> = {},
     private readonly circles: Record<string, CircleAccess> = {},
     private readonly students: Record<string, FakeStudent> = {},
+    /** accountId → the only mosque all its roles lie in (absent: not confined anywhere). */
+    private readonly confinedTo: Record<string, string> = {},
   ) {}
   async isPlatformAdmin(accountId: string): Promise<boolean> {
     return this.admins.includes(accountId);
@@ -48,6 +50,9 @@ class FakeAccessRead implements AccessReadPort {
   }
   async enrollmentMosqueIds(studentId: string): Promise<string[]> {
     return this.students[studentId]?.enrollmentMosqueIds ?? [];
+  }
+  async accountRolesConfinedToMosque(accountId: string, mosqueId: string): Promise<boolean> {
+    return this.confinedTo[accountId] === mosqueId;
   }
 }
 
@@ -112,6 +117,7 @@ describe('AccessPolicy', () => {
           enrollmentMosqueIds: ['active'],
         },
       },
+      { guardian: 'active', teacher: 'active' },
     ),
   );
 
@@ -216,6 +222,71 @@ describe('AccessPolicy', () => {
       await expect(policy.assertCanViewStudent(guardian, 'inactive')).resolves.toBeUndefined();
       await expect(policy.assertCanViewStudent(manager, 'inactive')).resolves.toBeUndefined();
       await expectNotAllowed(policy.assertCanViewStudent(teacher, 'inactive'));
+    });
+  });
+
+  describe('studentViewScope', () => {
+    it.each([guardian, manager, teacher])('is current for current access (%o)', async (actor) => {
+      await expect(policy.studentViewScope(actor, 'student')).resolves.toBe('current');
+    });
+
+    it("is history for a former mosque's manager", async () => {
+      await expect(policy.studentViewScope(oldManager, 'student')).resolves.toBe('history');
+    });
+
+    it('rejects outsiders and unknown students like assertCanViewStudent', async () => {
+      await expectNotAllowed(policy.studentViewScope(otherManager, 'student'));
+      await expect(policy.studentViewScope(manager, 'missing')).rejects.toMatchObject<
+        Partial<DomainError>
+      >({ code: 'STUDENT_NOT_FOUND' });
+    });
+  });
+
+  describe('assertCanReissueInvite', () => {
+    const active = (accountId: string) => ({ accountId, hasPassword: true });
+    const pending = (accountId: string) => ({ accountId, hasPassword: false });
+
+    async function expectAlreadyActive(promise: Promise<unknown>): Promise<void> {
+      await expect(promise).rejects.toMatchObject<Partial<DomainError>>({
+        code: 'ACCOUNT_ALREADY_ACTIVE',
+        kind: 'conflict',
+      });
+    }
+
+    it('lets anyone allowed to invite reissue for an account without a password', async () => {
+      for (const actor of [teacher, manager]) {
+        await expect(
+          policy.assertCanReissueInvite(actor, pending('admin'), 'active'),
+        ).resolves.toBeUndefined();
+      }
+    });
+
+    it('lets the manager reset an active account whose roles all lie in the mosque', async () => {
+      await expect(
+        policy.assertCanReissueInvite(manager, active('guardian'), 'active'),
+      ).resolves.toBeUndefined();
+      await expect(
+        policy.assertCanReissueInvite(manager, active('teacher'), 'active'),
+      ).resolves.toBeUndefined();
+    });
+
+    it('never lets a non-manager (the teacher) reset an active account', async () => {
+      await expectAlreadyActive(
+        policy.assertCanReissueInvite(teacher, active('guardian'), 'active'),
+      );
+    });
+
+    it('refuses the manager for an account with roles elsewhere or a platform admin', async () => {
+      await expectAlreadyActive(policy.assertCanReissueInvite(manager, active('admin'), 'active'));
+      await expectAlreadyActive(
+        policy.assertCanReissueInvite(manager, active('other-teacher'), 'active'),
+      );
+    });
+
+    it("refuses another mosque's manager", async () => {
+      await expectAlreadyActive(
+        policy.assertCanReissueInvite(otherManager, active('guardian'), 'active'),
+      );
     });
   });
 

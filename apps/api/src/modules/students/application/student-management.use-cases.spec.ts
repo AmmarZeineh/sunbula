@@ -29,6 +29,8 @@ describe('student management use cases', () => {
       const student = await seedStudent(['+963944000100', '+963944000101']);
       const guardian = { accountId: await accountIdOf('+963944000100') };
       const detail = await get.execute(guardian, student.id);
+      expect(detail.scope).toBe('current');
+      if (detail.scope !== 'current') return;
       expect(detail.student.id).toBe(student.id);
       expect(detail.guardians.map((g) => g.phone)).toEqual(['+963944000100', '+963944000101']);
     });
@@ -43,12 +45,36 @@ describe('student management use cases', () => {
       }
     });
 
+    it("gives a former mosque's manager the history view: no guardians, no placement", async () => {
+      const { get, students, seedStudent, otherManager, otherCircle, otherMosque } = await setup();
+      const student = await seedStudent();
+      students.enrollments.set('past', {
+        id: '00000000-0000-7000-8000-000000000001',
+        studentId: student.id,
+        circleId: otherCircle.id,
+        mosqueId: otherMosque.id,
+        startedAt: new Date('2026-01-01T00:00:00Z'),
+        endedAt: new Date('2026-06-01T00:00:00Z'),
+      });
+      const view = await get.execute(otherManager, student.id);
+      expect(view).toEqual({ scope: 'history', student: expect.anything() });
+    });
+
     it('answers STUDENT_NOT_FOUND for an unknown id', async () => {
       const { get, manager } = await setup();
       await expect(get.execute(manager, UNKNOWN_ID)).rejects.toMatchObject({
         code: 'STUDENT_NOT_FOUND',
       });
     });
+  });
+
+  it('locks the student row on every write', async () => {
+    const { rename, move, deactivate, students, seedStudent, circleB, manager } = await setup();
+    const student = await seedStudent();
+    await rename.execute(manager, student.id, 'Ali');
+    await move.execute(manager, student.id, circleB.id);
+    await deactivate.execute(manager, student.id);
+    expect(students.lockedIds).toEqual([student.id, student.id, student.id]);
   });
 
   describe('lists', () => {

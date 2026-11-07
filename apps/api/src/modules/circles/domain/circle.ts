@@ -53,6 +53,15 @@ function normalizeScheduleDays(days: readonly number[]): number[] {
   return [...days].sort((a, b) => a - b);
 }
 
+/** Archiving a circle that still has active students. */
+export function circleHasStudents(): DomainError {
+  return new DomainError(
+    'CIRCLE_HAS_STUDENTS',
+    "Move or deactivate the circle's students before archiving it",
+    'conflict',
+  );
+}
+
 /** A study circle in a mosque with exactly one teacher. Never deleted: it is archived instead. */
 export class Circle {
   private constructor(private props: CircleProps) {}

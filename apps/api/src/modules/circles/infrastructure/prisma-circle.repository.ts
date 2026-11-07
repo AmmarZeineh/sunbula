@@ -55,6 +55,13 @@ export class PrismaCircleRepository implements CircleRepository {
     }));
   }
 
+  async hasActiveStudents(circleId: string): Promise<boolean> {
+    const count = await this.txHost.tx.student.count({
+      where: { currentCircleId: circleId, status: 'ACTIVE' },
+    });
+    return count > 0;
+  }
+
   async save(circle: Circle): Promise<void> {
     const { id, ...data } = circle.toProps();
     await this.txHost.tx.circle.upsert({

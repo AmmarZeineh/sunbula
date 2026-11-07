@@ -32,6 +32,12 @@ export interface AccessReadPort {
   isActiveGuardian(studentId: string, accountId: string): Promise<boolean>;
   /** Distinct mosques of all the student's enrollments, past and current. */
   enrollmentMosqueIds(studentId: string): Promise<string[]>;
+  /**
+   * True when the account is not a platform admin and every role it holds lies in the mosque:
+   * it manages no other mosque, teaches no circle (archived ones included) of another mosque, and
+   * is an active guardian only of students whose currentMosqueId is this mosque.
+   */
+  accountRolesConfinedToMosque(accountId: string, mosqueId: string): Promise<boolean>;
 }
 
 export const ACCESS_READ_PORT = Symbol('ACCESS_READ_PORT');

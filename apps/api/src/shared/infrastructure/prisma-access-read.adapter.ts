@@ -64,6 +64,34 @@ export class PrismaAccessReadAdapter implements AccessReadPort {
     return rows.map((r) => r.mosqueId);
   }
 
+  async accountRolesConfinedToMosque(accountId: string, mosqueId: string): Promise<boolean> {
+    if (!isUuid(accountId) || !isUuid(mosqueId)) return false;
+    const tx = this.txHost.tx;
+    const account = await tx.account.findUnique({
+      where: { id: accountId },
+      select: { isPlatformAdmin: true },
+    });
+    if (!account || account.isPlatformAdmin) return false;
+    // Conservative: deactivated mosques and archived circles elsewhere still count as roles.
+    const managesElsewhere = await tx.mosque.count({
+      where: { managerAccountId: accountId, id: { not: mosqueId } },
+    });
+    if (managesElsewhere > 0) return false;
+    const teachesElsewhere = await tx.circle.count({
+      where: { teacherAccountId: accountId, mosqueId: { not: mosqueId } },
+    });
+    if (teachesElsewhere > 0) return false;
+    // `not` alone would skip students without a mosque, so null is listed explicitly.
+    const guardsElsewhere = await tx.studentGuardian.count({
+      where: {
+        accountId,
+        removedAt: null,
+        student: { OR: [{ currentMosqueId: null }, { currentMosqueId: { not: mosqueId } }] },
+      },
+    });
+    return guardsElsewhere === 0;
+  }
+
   // A malformed id cannot name a mosque; checking it here keeps Postgres from
   // rejecting the uuid cast with a 500 when a caller forwards an unvalidated id.
   private async findMosque(

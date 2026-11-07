@@ -3,6 +3,7 @@ jest.mock('@nestjs-cls/transactional', () => ({ Transactional: () => () => undef
 import { UNKNOWN_ID, circlesTestBed } from '../../../../test/support/circles-test-bed';
 import { FixedClock } from '../../../../test/support/fixed-clock';
 import { PhoneNumber } from '../../../shared/domain/phone-number';
+import { Circle } from '../domain/circle';
 import { ArchiveCircleUseCase } from './archive-circle.use-case';
 import { AssignTeacherUseCase } from './assign-teacher.use-case';
 import { IssueTeacherInviteUseCase } from './issue-teacher-invite.use-case';
@@ -16,7 +17,12 @@ function setup() {
     update: new UpdateCircleUseCase(bed.access, bed.circles),
     assign: new AssignTeacherUseCase(bed.access, bed.circles, bed.resolver),
     archive: new ArchiveCircleUseCase(bed.access, bed.circles, bed.clock),
-    invite: new IssueTeacherInviteUseCase(bed.access, bed.circles, bed.issueInvite),
+    invite: new IssueTeacherInviteUseCase(
+      bed.access,
+      bed.circles,
+      bed.issueInvite,
+      bed.accountStatus,
+    ),
     list: new ListCirclesUseCase(bed.access, bed.circles),
   };
 }
@@ -77,6 +83,60 @@ describe('circle management use cases', () => {
     const second = await invite.execute(manager, circle.id);
     expect(second.code).not.toBe(first.code);
     expect([...invites.byId.values()].filter((i) => !i.revokedAt)).toHaveLength(1);
+  });
+
+  it('refuses to archive a circle that still has active students (409 CIRCLE_HAS_STUDENTS)', async () => {
+    const { archive, circles, manager, seedCircle } = setup();
+    const circle = await seedCircle();
+    circles.activeStudentsIn = async (id) => id === circle.id;
+    await expect(archive.execute(manager, circle.id)).rejects.toMatchObject({
+      code: 'CIRCLE_HAS_STUDENTS',
+      kind: 'conflict',
+    });
+    expect((await circles.findById(circle.id))?.isActive).toBe(true);
+  });
+
+  describe('teacher invite for a teacher who already has a password (an account reset)', () => {
+    const alreadyActive = { code: 'ACCOUNT_ALREADY_ACTIVE', kind: 'conflict' };
+
+    it('is allowed when all of the teacher roles lie in the mosque', async () => {
+      const { invite, accounts, manager, seedCircle } = setup();
+      accounts.add(PhoneNumber.parse('+963944000020'), 'hashed:pw');
+      const circle = await seedCircle('Mine', '+963944000020');
+      await expect(invite.execute(manager, circle.id)).resolves.toMatchObject({
+        code: expect.any(String),
+      });
+    });
+
+    it('is refused for a teacher who also teaches in another mosque, or a platform admin', async () => {
+      const { invite, accounts, circles, clock, manager, otherMosque, seedCircle } = setup();
+      const teacher = accounts.add(PhoneNumber.parse('+963944000021'), 'hashed:pw');
+      const shared = await seedCircle('Shared', '+963944000021');
+      await circles.save(
+        Circle.create(
+          {
+            mosqueId: otherMosque.id,
+            name: 'Elsewhere',
+            teacherAccountId: teacher.id,
+            scheduleDays: [1],
+          },
+          clock,
+        ),
+      );
+      await expect(invite.execute(manager, shared.id)).rejects.toMatchObject(alreadyActive);
+
+      const admin = accounts.add(PhoneNumber.parse('+963944000022'), 'hashed:pw');
+      admin.promoteToPlatformAdmin();
+      const adminCircle = await seedCircle('Admin teaches', '+963944000022');
+      await expect(invite.execute(manager, adminCircle.id)).rejects.toMatchObject(alreadyActive);
+    });
+
+    it("is refused for the manager's own account when they also manage another mosque", async () => {
+      const { invite, addMosque, manager, seedCircle } = setup();
+      const circle = await seedCircle('Taught by the manager', '+963944000001');
+      await addMosque('Second', manager.accountId);
+      await expect(invite.execute(manager, circle.id)).rejects.toMatchObject(alreadyActive);
+    });
   });
 
   it('lists active circles, and archived ones on request; reads pass on a deactivated mosque', async () => {
