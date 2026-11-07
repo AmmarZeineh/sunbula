@@ -1,0 +1,90 @@
+import { Circle } from '../../src/modules/circles/domain/circle';
+import { CreateStudentUseCase } from '../../src/modules/students/application/create-student.use-case';
+import type { Student } from '../../src/modules/students/domain/student';
+import { AccessPolicy } from '../../src/shared/application/access-policy';
+import type { Actor } from '../../src/shared/application/actor';
+import { PhoneNumber } from '../../src/shared/domain/phone-number';
+import { circlesTestBed } from './circles-test-bed';
+import { FakeAccessRead } from './mosque-fakes';
+import { InMemoryGuardianships, InMemoryStudents, studentAccessLookup } from './student-fakes';
+
+export { UNKNOWN_ID } from './circles-test-bed';
+
+/**
+ * Wires students use cases against in-memory stores: mosque `mosque` (manager `manager`) has
+ * circles `circleA` (teacher `teacherA`) and `circleB` (teacher `teacherB`); `otherMosque`
+ * (manager `otherManager`) has `otherCircle` (teacher `otherTeacher`). Teachers have passwords.
+ */
+export async function studentsTestBed() {
+  const bed = circlesTestBed();
+  const students = new InMemoryStudents();
+  const guardianships = new InMemoryGuardianships(bed.accounts, students, bed.mosques);
+  const access = new AccessPolicy(
+    new FakeAccessRead(
+      [],
+      bed.mosques,
+      (id) => bed.circles.access(id),
+      studentAccessLookup(students, guardianships),
+    ),
+  );
+
+  async function addCircle(mosqueId: string, name: string, teacherPhone: string) {
+    const teacher = bed.accounts.add(PhoneNumber.parse(teacherPhone), 'hashed:pw');
+    const circle = Circle.create(
+      { mosqueId, name, teacherAccountId: teacher.id, scheduleDays: [0] },
+      bed.clock,
+    );
+    await bed.circles.save(circle);
+    return { circle, teacher: { accountId: teacher.id } as Actor };
+  }
+
+  const a = await addCircle(bed.mosque.id, 'A', '+963944000010');
+  const b = await addCircle(bed.mosque.id, 'B', '+963944000011');
+  const other = await addCircle(bed.otherMosque.id, 'Other', '+963944000012');
+
+  const create = new CreateStudentUseCase(
+    access,
+    students,
+    guardianships,
+    bed.circles,
+    bed.resolver,
+    bed.clock,
+  );
+
+  /** Adds a student to circle A through the real use case (as teacher A by default). */
+  async function seedStudent(
+    guardianPhones: string[] = ['+963944000100'],
+    by: Actor = a.teacher,
+    circleId: string = a.circle.id,
+  ): Promise<Student> {
+    return (await create.execute(by, circleId, { fullName: 'Omar', guardianPhones })).student;
+  }
+
+  async function archive(circle: Circle): Promise<void> {
+    circle.archive(bed.clock);
+    await bed.circles.save(circle);
+  }
+
+  async function accountIdOf(phone: string): Promise<string> {
+    const account = await bed.accounts.findByPhone(PhoneNumber.parse(phone));
+    if (!account) throw new Error(`no account for ${phone}`);
+    return account.id;
+  }
+
+  return {
+    ...bed,
+    students,
+    guardianships,
+    access,
+    create,
+    circleA: a.circle,
+    circleB: b.circle,
+    otherCircle: other.circle,
+    teacherA: a.teacher,
+    teacherB: b.teacher,
+    otherTeacher: other.teacher,
+    seedStudent,
+    archive,
+    accountIdOf,
+  };
+}

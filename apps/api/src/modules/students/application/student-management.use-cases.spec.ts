@@ -1,0 +1,209 @@
+jest.mock('@nestjs-cls/transactional', () => ({ Transactional: () => () => undefined }));
+
+import { FixedClock } from '../../../../test/support/fixed-clock';
+import { UNKNOWN_ID, studentsTestBed } from '../../../../test/support/students-test-bed';
+import { DeactivateStudentUseCase } from './deactivate-student.use-case';
+import { GetStudentUseCase } from './get-student.use-case';
+import { ListCircleStudentsUseCase } from './list-circle-students.use-case';
+import { ListMosqueStudentsUseCase } from './list-mosque-students.use-case';
+import { MoveStudentUseCase } from './move-student.use-case';
+import { RenameStudentUseCase } from './rename-student.use-case';
+
+async function setup() {
+  const bed = await studentsTestBed();
+  return {
+    ...bed,
+    get: new GetStudentUseCase(bed.access, bed.students, bed.guardianships),
+    listCircle: new ListCircleStudentsUseCase(bed.access, bed.students),
+    listMosque: new ListMosqueStudentsUseCase(bed.access, bed.students),
+    rename: new RenameStudentUseCase(bed.access, bed.students),
+    move: new MoveStudentUseCase(bed.access, bed.students, bed.circles, bed.clock),
+    deactivate: new DeactivateStudentUseCase(bed.access, bed.students, bed.clock),
+  };
+}
+
+describe('student management use cases', () => {
+  describe('GetStudentUseCase', () => {
+    it('returns the student with its active guardians to a guardian', async () => {
+      const { get, seedStudent, accountIdOf } = await setup();
+      const student = await seedStudent(['+963944000100', '+963944000101']);
+      const guardian = { accountId: await accountIdOf('+963944000100') };
+      const detail = await get.execute(guardian, student.id);
+      expect(detail.student.id).toBe(student.id);
+      expect(detail.guardians.map((g) => g.phone)).toEqual(['+963944000100', '+963944000101']);
+    });
+
+    it('forbids the guardian of another child and a teacher in another mosque', async () => {
+      const { get, seedStudent, accountIdOf, otherTeacher } = await setup();
+      const child = await seedStudent(['+963944000100']);
+      await seedStudent(['+963944000101']);
+      const otherParent = { accountId: await accountIdOf('+963944000101') };
+      for (const actor of [otherParent, otherTeacher]) {
+        await expect(get.execute(actor, child.id)).rejects.toMatchObject({ code: 'NOT_ALLOWED' });
+      }
+    });
+
+    it('answers STUDENT_NOT_FOUND for an unknown id', async () => {
+      const { get, manager } = await setup();
+      await expect(get.execute(manager, UNKNOWN_ID)).rejects.toMatchObject({
+        code: 'STUDENT_NOT_FOUND',
+      });
+    });
+  });
+
+  describe('lists', () => {
+    it("lists a circle's students to its teacher and the manager, not to another teacher", async () => {
+      const { listCircle, seedStudent, circleA, teacherA, teacherB, manager } = await setup();
+      const first = await seedStudent();
+      const second = await seedStudent();
+      for (const actor of [teacherA, manager]) {
+        const ids = (await listCircle.execute(actor, circleA.id)).map((s) => s.id);
+        expect(ids).toEqual([first.id, second.id]);
+      }
+      await expect(listCircle.execute(teacherB, circleA.id)).rejects.toMatchObject({
+        code: 'NOT_ALLOWED',
+      });
+    });
+
+    it("lists the mosque's students, deactivated ones included, to its manager only", async () => {
+      const { listMosque, deactivate, seedStudent, mosque, manager, teacherA, otherManager } =
+        await setup();
+      const active = await seedStudent();
+      const inactive = await seedStudent();
+      await deactivate.execute(manager, inactive.id);
+      const listed = await listMosque.execute(manager, mosque.id);
+      expect(listed.map((s) => [s.id, s.status])).toEqual([
+        [active.id, 'ACTIVE'],
+        [inactive.id, 'INACTIVE'],
+      ]);
+      for (const actor of [teacherA, otherManager]) {
+        await expect(listMosque.execute(actor, mosque.id)).rejects.toMatchObject({
+          code: 'NOT_ALLOWED',
+        });
+      }
+    });
+  });
+
+  describe('RenameStudentUseCase', () => {
+    it("lets the circle's teacher and the manager rename, not another teacher", async () => {
+      const { rename, students, seedStudent, teacherA, teacherB, manager } = await setup();
+      const student = await seedStudent();
+      await rename.execute(teacherA, student.id, ' Omar Ali ');
+      await rename.execute(manager, student.id, 'Omar Ali Hasan');
+      expect((await students.findById(student.id))?.fullName).toBe('Omar Ali Hasan');
+      await expect(rename.execute(teacherB, student.id, 'X')).rejects.toMatchObject({
+        code: 'NOT_ALLOWED',
+      });
+    });
+
+    it('refuses a deactivated student and a deactivated mosque', async () => {
+      const { rename, deactivate, seedStudent, manager, deactivateMosque } = await setup();
+      const inactive = await seedStudent();
+      await deactivate.execute(manager, inactive.id);
+      await expect(rename.execute(manager, inactive.id, 'X')).rejects.toMatchObject({
+        code: 'STUDENT_INACTIVE',
+      });
+      const student = await seedStudent();
+      await deactivateMosque();
+      await expect(rename.execute(manager, student.id, 'X')).rejects.toMatchObject({
+        code: 'MOSQUE_DEACTIVATED',
+      });
+    });
+  });
+
+  describe('MoveStudentUseCase', () => {
+    it('moves within the mosque, ending the old enrollment and opening a new one', async () => {
+      const { access, students, circles, seedStudent, circleA, circleB, manager, mosque } =
+        await setup();
+      const student = await seedStudent();
+      const later = new FixedClock(new Date('2026-11-20T08:00:00Z'));
+      const move = new MoveStudentUseCase(access, students, circles, later);
+      const result = await move.execute(manager, student.id, circleB.id);
+      expect(result.currentCircleId).toBe(circleB.id);
+      expect(students.enrollmentsOf(student.id)).toEqual([
+        expect.objectContaining({
+          circleId: circleA.id,
+          mosqueId: mosque.id,
+          endedAt: later.now(),
+        }),
+        expect.objectContaining({
+          circleId: circleB.id,
+          mosqueId: mosque.id,
+          startedAt: later.now(),
+          endedAt: null,
+        }),
+      ]);
+    });
+
+    it('is manager-only: the teacher of the circle gets 403', async () => {
+      const { move, seedStudent, circleB, teacherA } = await setup();
+      const student = await seedStudent();
+      await expect(move.execute(teacherA, student.id, circleB.id)).rejects.toMatchObject({
+        code: 'NOT_ALLOWED',
+      });
+    });
+
+    it('refuses a circle of another mosque (400), an archived (409) or unknown (404) circle', async () => {
+      const { move, seedStudent, otherCircle, circleB, manager, archive } = await setup();
+      const student = await seedStudent();
+      await expect(move.execute(manager, student.id, otherCircle.id)).rejects.toMatchObject({
+        code: 'CIRCLE_NOT_IN_MOSQUE',
+        kind: 'validation',
+      });
+      await expect(move.execute(manager, student.id, UNKNOWN_ID)).rejects.toMatchObject({
+        code: 'CIRCLE_NOT_FOUND',
+      });
+      await archive(circleB);
+      await expect(move.execute(manager, student.id, circleB.id)).rejects.toMatchObject({
+        code: 'CIRCLE_ARCHIVED',
+      });
+    });
+
+    it('treats a move to the current circle as a no-op and refuses a deactivated student', async () => {
+      const { move, deactivate, students, seedStudent, circleA, circleB, manager } = await setup();
+      const student = await seedStudent();
+      await move.execute(manager, student.id, circleA.id);
+      expect(students.enrollmentsOf(student.id)).toHaveLength(1);
+      await deactivate.execute(manager, student.id);
+      await expect(move.execute(manager, student.id, circleB.id)).rejects.toMatchObject({
+        code: 'STUDENT_INACTIVE',
+      });
+    });
+  });
+
+  describe('DeactivateStudentUseCase', () => {
+    it('ends the enrollment, clears the circle, keeps the mosque; idempotent', async () => {
+      const { deactivate, students, seedStudent, manager, mosque } = await setup();
+      const student = await seedStudent();
+      await deactivate.execute(manager, student.id);
+      const again = await deactivate.execute(manager, student.id);
+      expect(again.toProps()).toMatchObject({
+        status: 'INACTIVE',
+        currentCircleId: null,
+        currentMosqueId: mosque.id,
+      });
+      expect(students.enrollmentsOf(student.id)).toEqual([
+        expect.objectContaining({ endedAt: expect.any(Date) }),
+      ]);
+    });
+
+    it('is manager-only and refused while the mosque is deactivated', async () => {
+      const { deactivate, seedStudent, teacherA, manager, deactivateMosque } = await setup();
+      const student = await seedStudent();
+      await expect(deactivate.execute(teacherA, student.id)).rejects.toMatchObject({
+        code: 'NOT_ALLOWED',
+      });
+      await deactivateMosque();
+      await expect(deactivate.execute(manager, student.id)).rejects.toMatchObject({
+        code: 'MOSQUE_DEACTIVATED',
+      });
+    });
+
+    it('answers STUDENT_NOT_FOUND for an unknown id', async () => {
+      const { deactivate, manager } = await setup();
+      await expect(deactivate.execute(manager, UNKNOWN_ID)).rejects.toMatchObject({
+        code: 'STUDENT_NOT_FOUND',
+      });
+    });
+  });
+});

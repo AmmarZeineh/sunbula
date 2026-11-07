@@ -1,0 +1,486 @@
+import { Controller, Get, Param } from '@nestjs/common';
+import request from 'supertest';
+import { AccessPolicy } from '../../src/shared/application/access-policy';
+import type { Actor } from '../../src/shared/application/actor';
+import { newId } from '../../src/shared/domain/ids';
+import { CurrentActor } from '../../src/shared/presentation/current-actor.decorator';
+import { bearer, seedLoggedIn, type LoggedIn } from '../support/auth-helpers';
+import { createTestApp, type TestApp } from '../support/test-app';
+
+/** Test-only route exercising AccessPolicy.canViewRecord against the real database. */
+@Controller('test/students/:studentId/records/:mosqueId')
+class CanViewRecordController {
+  constructor(private readonly access: AccessPolicy) {}
+
+  @Get()
+  async check(
+    @CurrentActor() actor: Actor,
+    @Param('studentId') studentId: string,
+    @Param('mosqueId') mosqueId: string,
+  ): Promise<{ allowed: boolean }> {
+    return { allowed: await this.access.canViewRecord(actor, { studentId, mosqueId }) };
+  }
+}
+
+interface StudentBody {
+  id: string;
+  fullName: string;
+  status: 'ACTIVE' | 'INACTIVE';
+  currentCircleId: string | null;
+  currentMosqueId: string;
+  createdAt: string;
+}
+
+interface InviteBody {
+  code: string;
+  expiresAt: string;
+  whatsappUrl: string;
+  message: string;
+}
+
+interface CreatedBody {
+  student: StudentBody;
+  invites: { phone: string; invite?: InviteBody }[];
+}
+
+const UNKNOWN_ID = '019a4f00-0000-7000-8000-000000000000';
+
+describe('students and guardians', () => {
+  let t: TestApp;
+  let admin: LoggedIn;
+  let managerA: LoggedIn;
+  let managerB: LoggedIn;
+  let teacherA1: LoggedIn;
+  let teacherA2: LoggedIn;
+  let teacherB1: LoggedIn;
+  let mosqueA: string;
+  let mosqueB: string;
+  let circleA1: string;
+  let circleA2: string;
+  let circleB1: string;
+  let phoneSeq = 0;
+
+  const http = () => request(t.app.getHttpServer());
+  const as = (token: string) => ({
+    post: (path: string, body: object = {}) =>
+      http().post(`/api/v1${path}`).set(bearer(token)).send(body),
+    patch: (path: string, body: object) =>
+      http().patch(`/api/v1${path}`).set(bearer(token)).send(body),
+    delete: (path: string) => http().delete(`/api/v1${path}`).set(bearer(token)),
+    get: (path: string) => http().get(`/api/v1${path}`).set(bearer(token)),
+  });
+
+  /** A fresh guardian number, never used before in this file. */
+  const newPhone = () => `+96394460${String(++phoneSeq).padStart(4, '0')}`;
+
+  async function createMosque(name: string, managerPhone: string): Promise<string> {
+    const r = await as(admin.accessToken)
+      .post('/admin/mosques', { name, managerPhone })
+      .expect(201);
+    return (r.body as { mosque: { id: string } }).mosque.id;
+  }
+
+  async function createCircle(by: LoggedIn, mosqueId: string, teacherPhone: string) {
+    const r = await as(by.accessToken)
+      .post(`/mosques/${mosqueId}/circles`, { name: 'Circle', teacherPhone, scheduleDays: [0] })
+      .expect(201);
+    return (r.body as { circle: { id: string } }).circle.id;
+  }
+
+  async function addStudent(
+    by: LoggedIn,
+    circleId: string,
+    guardianPhones: string[] = [newPhone()],
+    fullName = 'Omar',
+  ): Promise<CreatedBody> {
+    const r = await as(by.accessToken)
+      .post(`/circles/${circleId}/students`, { fullName, guardianPhones })
+      .expect(201);
+    return r.body as CreatedBody;
+  }
+
+  /** Redeems a guardian invite and returns the guardian's access token. */
+  async function redeem(phone: string, invite: InviteBody | undefined): Promise<string> {
+    const r = await http()
+      .post('/api/v1/auth/redeem')
+      .send({ phone, code: invite?.code ?? '', password: 'guardian-pass' })
+      .expect(200);
+    return (r.body as { accessToken: string }).accessToken;
+  }
+
+  /** Adds a student with one new guardian and logs that guardian in. */
+  async function studentWithGuardian(circleId = circleA1, by = teacherA1) {
+    const phone = newPhone();
+    const created = await addStudent(by, circleId, [phone]);
+    const token = await redeem(phone, created.invites[0]?.invite);
+    return { student: created.student, guardianToken: token, guardianPhone: phone };
+  }
+
+  async function accountIdOf(phone: string): Promise<string> {
+    return (await t.prisma.account.findUniqueOrThrow({ where: { phone } })).id;
+  }
+
+  beforeAll(async () => {
+    t = await createTestApp({ controllers: [CanViewRecordController] });
+    admin = await seedLoggedIn(t, '+963944500000', { isPlatformAdmin: true });
+    managerA = await seedLoggedIn(t, '+963944500001');
+    managerB = await seedLoggedIn(t, '+963944500002');
+    teacherA1 = await seedLoggedIn(t, '+963944500003');
+    teacherA2 = await seedLoggedIn(t, '+963944500004');
+    teacherB1 = await seedLoggedIn(t, '+963944500005');
+    mosqueA = await createMosque('Mosque A', managerA.phone);
+    mosqueB = await createMosque('Mosque B', managerB.phone);
+    circleA1 = await createCircle(managerA, mosqueA, teacherA1.phone);
+    circleA2 = await createCircle(managerA, mosqueA, teacherA2.phone);
+    circleB1 = await createCircle(managerB, mosqueB, teacherB1.phone);
+  });
+  afterAll(async () => {
+    await t.close();
+  });
+
+  it('teacher adds student with two guardians; both get GUARDIAN role after redeem', async () => {
+    const mother = '0944 510 001';
+    const father = '+963 944 510 002';
+    const created = await addStudent(teacherA1, circleA1, [mother, father], '  Omar Ali  ');
+
+    expect(created.student).toEqual({
+      id: expect.any(String),
+      fullName: 'Omar Ali',
+      status: 'ACTIVE',
+      currentCircleId: circleA1,
+      currentMosqueId: mosqueA,
+      createdAt: expect.any(String),
+    });
+    expect(created.invites.map((i) => i.phone)).toEqual(['+963944510001', '+963944510002']);
+    for (const entry of created.invites) {
+      expect(entry.invite?.whatsappUrl).toContain(`https://wa.me/${entry.phone.slice(1)}?`);
+    }
+    const enrollments = await t.prisma.enrollment.findMany({
+      where: { studentId: created.student.id },
+    });
+    expect(enrollments).toEqual([
+      expect.objectContaining({ circleId: circleA1, mosqueId: mosqueA, endedAt: null }),
+    ]);
+
+    for (const [i, phone] of [mother, father].entries()) {
+      const token = await redeem(phone, created.invites[i]?.invite);
+      const me = await as(token).get('/me').expect(200);
+      expect(me.body.roles).toEqual([
+        {
+          role: 'GUARDIAN',
+          studentId: created.student.id,
+          studentName: 'Omar Ali',
+          mosqueName: 'Mosque A',
+        },
+      ]);
+      const detail = await as(token).get(`/students/${created.student.id}`).expect(200);
+      expect(detail.body.guardians.map((g: { phone: string }) => g.phone)).toEqual([
+        '+963944510001',
+        '+963944510002',
+      ]);
+    }
+  });
+
+  it('gives an existing account with a password the GUARDIAN role without an invite', async () => {
+    const { student } = await addStudent(teacherA1, circleA1, [teacherB1.phone]);
+    const created = await t.prisma.studentGuardian.findMany({ where: { studentId: student.id } });
+    expect(created).toHaveLength(1);
+    const me = await as(teacherB1.accessToken).get('/me').expect(200);
+    expect(me.body.roles).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ role: 'GUARDIAN', studentId: student.id }),
+      ]),
+    );
+  });
+
+  it('teacher of circle X cannot add student to circle Y', async () => {
+    const before = await t.prisma.student.count();
+    for (const circleId of [circleA2, circleB1]) {
+      const r = await as(teacherA1.accessToken)
+        .post(`/circles/${circleId}/students`, {
+          fullName: 'Intruder',
+          guardianPhones: ['+963944519999'],
+        })
+        .expect(403);
+      expect(r.body.error.code).toBe('NOT_ALLOWED');
+    }
+    expect(await t.prisma.student.count()).toBe(before);
+    expect(await t.prisma.account.count({ where: { phone: '+963944519999' } })).toBe(0);
+  });
+
+  it('collapses duplicate guardian numbers and validates the list', async () => {
+    const created = await addStudent(teacherA1, circleA1, [
+      '0944 520 001',
+      '+963944520001',
+      '00963944520001',
+    ]);
+    expect(created.invites).toHaveLength(1);
+
+    const post = (guardianPhones: string[]) =>
+      as(teacherA1.accessToken).post(`/circles/${circleA1}/students`, {
+        fullName: 'Omar',
+        guardianPhones,
+      });
+    expect((await post([]).expect(400)).body.error.code).toBe('VALIDATION_FAILED');
+    const five = [1, 2, 3, 4, 5].map((n) => `+96394452010${n}`);
+    expect((await post(five).expect(400)).body.error.code).toBe('TOO_MANY_GUARDIANS');
+    expect((await post(['12345']).expect(400)).body.error.code).toBe('INVALID_PHONE');
+    const blank = await as(teacherA1.accessToken)
+      .post(`/circles/${circleA1}/students`, { fullName: '   ', guardianPhones: [newPhone()] })
+      .expect(400);
+    expect(blank.body.error.code).toBe('VALIDATION_FAILED');
+  });
+
+  it('guardian of child A cannot GET child B', async () => {
+    const a = await studentWithGuardian();
+    const b = await studentWithGuardian();
+    await as(a.guardianToken).get(`/students/${a.student.id}`).expect(200);
+    const r = await as(a.guardianToken).get(`/students/${b.student.id}`).expect(403);
+    expect(r.body.error.code).toBe('NOT_ALLOWED');
+  });
+
+  it('teacher in mosque A cannot GET a student in mosque B', async () => {
+    const { student } = await addStudent(teacherB1, circleB1);
+    await as(teacherB1.accessToken).get(`/students/${student.id}`).expect(200);
+    await as(managerB.accessToken).get(`/students/${student.id}`).expect(200);
+    for (const outsider of [teacherA1, managerA, admin]) {
+      const r = await as(outsider.accessToken).get(`/students/${student.id}`).expect(403);
+      expect(r.body.error.code).toBe('NOT_ALLOWED');
+    }
+  });
+
+  it('answers 404 STUDENT_NOT_FOUND for an unknown id and 400 for a malformed one', async () => {
+    const r = await as(managerA.accessToken).get(`/students/${UNKNOWN_ID}`).expect(404);
+    expect(r.body.error.code).toBe('STUDENT_NOT_FOUND');
+    await as(managerA.accessToken).get('/students/not-a-uuid').expect(400);
+  });
+
+  it('move to a circle in another mosque → 400 CIRCLE_NOT_IN_MOSQUE', async () => {
+    const { student } = await addStudent(teacherA1, circleA1);
+    const r = await as(managerA.accessToken)
+      .post(`/students/${student.id}/move`, { circleId: circleB1 })
+      .expect(400);
+    expect(r.body.error.code).toBe('CIRCLE_NOT_IN_MOSQUE');
+    const row = await t.prisma.student.findUniqueOrThrow({ where: { id: student.id } });
+    expect(row.currentCircleId).toBe(circleA1);
+  });
+
+  it('after move, old teacher gets 403 and new teacher 200', async () => {
+    const { student } = await addStudent(teacherA1, circleA1);
+    await as(teacherA1.accessToken)
+      .post(`/students/${student.id}/move`, { circleId: circleA2 })
+      .expect(403);
+
+    const moved = await as(managerA.accessToken)
+      .post(`/students/${student.id}/move`, { circleId: circleA2 })
+      .expect(200);
+    expect(moved.body).toMatchObject({ currentCircleId: circleA2, currentMosqueId: mosqueA });
+
+    expect(
+      (await as(teacherA1.accessToken).get(`/students/${student.id}`).expect(403)).body.error.code,
+    ).toBe('NOT_ALLOWED');
+    await as(teacherA2.accessToken).get(`/students/${student.id}`).expect(200);
+
+    const enrollments = await t.prisma.enrollment.findMany({
+      where: { studentId: student.id },
+      orderBy: { startedAt: 'asc' },
+    });
+    expect(enrollments).toEqual([
+      expect.objectContaining({ circleId: circleA1, endedAt: expect.any(Date) }),
+      expect.objectContaining({ circleId: circleA2, endedAt: null }),
+    ]);
+    const a1 = await as(teacherA1.accessToken).get(`/circles/${circleA1}/students`).expect(200);
+    expect(a1.body.map((s: StudentBody) => s.id)).not.toContain(student.id);
+    const a2 = await as(teacherA2.accessToken).get(`/circles/${circleA2}/students`).expect(200);
+    expect(a2.body.map((s: StudentBody) => s.id)).toContain(student.id);
+  });
+
+  it('removed guardian loses access', async () => {
+    const stays = newPhone();
+    const leaves = newPhone();
+    const created = await addStudent(teacherA1, circleA1, [stays, leaves]);
+    const id = created.student.id;
+    const token = await redeem(leaves, created.invites[1]?.invite);
+    await as(token).get(`/students/${id}`).expect(200);
+
+    await as(teacherA1.accessToken)
+      .delete(`/students/${id}/guardians/${await accountIdOf(leaves)}`)
+      .expect(204);
+
+    expect((await as(token).get(`/students/${id}`).expect(403)).body.error.code).toBe(
+      'NOT_ALLOWED',
+    );
+    expect((await as(token).get('/me').expect(200)).body.roles).toEqual([]);
+    const rows = await t.prisma.studentGuardian.findMany({ where: { studentId: id } });
+    expect(rows).toHaveLength(2);
+    expect(rows.filter((g) => g.removedAt !== null)).toHaveLength(1);
+
+    const last = await as(teacherA1.accessToken)
+      .delete(`/students/${id}/guardians/${await accountIdOf(stays)}`)
+      .expect(409);
+    expect(last.body.error.code).toBe('LAST_GUARDIAN');
+  });
+
+  it('adds a guardian, idempotently for an active one, and reissues their invite', async () => {
+    const existing = newPhone();
+    const { student } = await addStudent(teacherA1, circleA1, [existing]);
+    const added = await as(teacherA1.accessToken)
+      .post(`/students/${student.id}/guardians`, { phone: newPhone() })
+      .expect(201);
+    expect(added.body.invite.whatsappUrl).toMatch(/^https:\/\/wa\.me\/963944/);
+
+    const invitesBefore = await t.prisma.invite.count();
+    const again = await as(teacherA1.accessToken)
+      .post(`/students/${student.id}/guardians`, { phone: existing.replace('+963', '0') })
+      .expect(201);
+    expect(again.body).toEqual({});
+    expect(await t.prisma.invite.count()).toBe(invitesBefore);
+    expect(await t.prisma.studentGuardian.count({ where: { studentId: student.id } })).toBe(2);
+
+    const accountId = await accountIdOf(existing);
+    const reissued = await as(managerA.accessToken)
+      .post(`/students/${student.id}/guardians/${accountId}/invite`)
+      .expect(201);
+    expect(reissued.body.code).toEqual(expect.any(String));
+    await as(teacherA2.accessToken)
+      .post(`/students/${student.id}/guardians/${accountId}/invite`)
+      .expect(403);
+    const missing = await as(managerA.accessToken)
+      .post(`/students/${student.id}/guardians/${UNKNOWN_ID}/invite`)
+      .expect(404);
+    expect(missing.body.error.code).toBe('GUARDIAN_NOT_FOUND');
+  });
+
+  it('renames: circle teacher and manager yes, another teacher no', async () => {
+    const { student } = await addStudent(teacherA1, circleA1);
+    const r = await as(teacherA1.accessToken)
+      .patch(`/students/${student.id}`, { fullName: ' Omar Hasan ' })
+      .expect(200);
+    expect(r.body.fullName).toBe('Omar Hasan');
+    await as(managerA.accessToken).patch(`/students/${student.id}`, { fullName: 'O' }).expect(200);
+    await as(teacherA2.accessToken).patch(`/students/${student.id}`, { fullName: 'X' }).expect(403);
+  });
+
+  it('deactivate ends the enrollment, keeps the mosque, and locks out the old teacher', async () => {
+    const { student, guardianToken } = await studentWithGuardian();
+    await as(teacherA1.accessToken).post(`/students/${student.id}/deactivate`).expect(403);
+
+    const r = await as(managerA.accessToken).post(`/students/${student.id}/deactivate`).expect(200);
+    expect(r.body).toMatchObject({
+      status: 'INACTIVE',
+      currentCircleId: null,
+      currentMosqueId: mosqueA,
+    });
+    await as(managerA.accessToken).post(`/students/${student.id}/deactivate`).expect(200);
+    expect(
+      await t.prisma.enrollment.count({ where: { studentId: student.id, endedAt: null } }),
+    ).toBe(0);
+
+    await as(managerA.accessToken).get(`/students/${student.id}`).expect(200);
+    await as(guardianToken).get(`/students/${student.id}`).expect(200);
+    await as(teacherA1.accessToken).get(`/students/${student.id}`).expect(403);
+    const listed = await as(managerA.accessToken).get(`/mosques/${mosqueA}/students`).expect(200);
+    expect(listed.body).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: student.id, status: 'INACTIVE' })]),
+    );
+    const renamed = await as(managerA.accessToken)
+      .patch(`/students/${student.id}`, { fullName: 'X' })
+      .expect(409);
+    expect(renamed.body.error.code).toBe('STUDENT_INACTIVE');
+  });
+
+  it('lists mosque students to its manager only', async () => {
+    const { student } = await addStudent(teacherA1, circleA1);
+    const r = await as(managerA.accessToken).get(`/mosques/${mosqueA}/students`).expect(200);
+    expect(r.body.map((s: StudentBody) => s.id)).toContain(student.id);
+    for (const outsider of [teacherA1, managerB, admin]) {
+      await as(outsider.accessToken).get(`/mosques/${mosqueA}/students`).expect(403);
+    }
+    await as(teacherA2.accessToken).get(`/circles/${circleA1}/students`).expect(403);
+  });
+
+  it("an old mosque's manager sees the student and only the records made in their mosque", async () => {
+    const { student, guardianToken } = await studentWithGuardian(circleA1);
+    // Simulate a past stay in mosque B (transfers arrive in Task 12): a closed enrollment.
+    await t.prisma.enrollment.create({
+      data: {
+        id: newId(),
+        studentId: student.id,
+        circleId: circleB1,
+        mosqueId: mosqueB,
+        startedAt: new Date('2026-01-01T00:00:00Z'),
+        endedAt: new Date('2026-06-01T00:00:00Z'),
+      },
+    });
+    await as(managerB.accessToken).get(`/students/${student.id}`).expect(200);
+    await as(teacherB1.accessToken).get(`/students/${student.id}`).expect(403);
+
+    const canView = async (who: string, mosqueId: string) =>
+      (await as(who).get(`/test/students/${student.id}/records/${mosqueId}`).expect(200)).body
+        .allowed as boolean;
+    expect(await canView(managerB.accessToken, mosqueB)).toBe(true);
+    expect(await canView(managerB.accessToken, mosqueA)).toBe(false);
+    expect(await canView(managerA.accessToken, mosqueB)).toBe(true);
+    expect(await canView(teacherA1.accessToken, mosqueB)).toBe(true);
+    expect(await canView(guardianToken, mosqueB)).toBe(true);
+    expect(await canView(teacherB1.accessToken, mosqueB)).toBe(false);
+    expect(await canView(teacherA2.accessToken, mosqueA)).toBe(false);
+  });
+
+  it('the database refuses a second open enrollment or active guardianship', async () => {
+    const { student } = await addStudent(teacherA1, circleA1);
+    await expect(
+      t.prisma.enrollment.create({
+        data: {
+          id: newId(),
+          studentId: student.id,
+          circleId: circleA2,
+          mosqueId: mosqueA,
+          startedAt: new Date(),
+        },
+      }),
+    ).rejects.toMatchObject({ code: 'P2002' });
+    const guardian = await t.prisma.studentGuardian.findFirstOrThrow({
+      where: { studentId: student.id },
+    });
+    await expect(
+      t.prisma.studentGuardian.create({
+        data: { ...guardian, id: newId() },
+      }),
+    ).rejects.toMatchObject({ code: 'P2002' });
+  });
+
+  it('refuses every write while the mosque is deactivated, but not reads', async () => {
+    const managerC = await seedLoggedIn(t, '+963944500006');
+    const teacherC = await seedLoggedIn(t, '+963944500007');
+    const mosqueC = await createMosque('Mosque C', managerC.phone);
+    const circleC = await createCircle(managerC, mosqueC, teacherC.phone);
+    const circleC2 = await createCircle(managerC, mosqueC, teacherC.phone);
+    const guardianPhone = newPhone();
+    const { student } = await addStudent(teacherC, circleC, [guardianPhone, newPhone()]);
+    const guardianId = await accountIdOf(guardianPhone);
+    await as(admin.accessToken).post(`/admin/mosques/${mosqueC}/deactivate`).expect(200);
+
+    const writes = [
+      () =>
+        as(teacherC.accessToken).post(`/circles/${circleC}/students`, {
+          fullName: 'X',
+          guardianPhones: [newPhone()],
+        }),
+      () => as(managerC.accessToken).patch(`/students/${student.id}`, { fullName: 'X' }),
+      () => as(managerC.accessToken).post(`/students/${student.id}/move`, { circleId: circleC2 }),
+      () => as(managerC.accessToken).post(`/students/${student.id}/deactivate`),
+      () =>
+        as(managerC.accessToken).post(`/students/${student.id}/guardians`, { phone: newPhone() }),
+      () => as(managerC.accessToken).delete(`/students/${student.id}/guardians/${guardianId}`),
+      () => as(managerC.accessToken).post(`/students/${student.id}/guardians/${guardianId}/invite`),
+    ];
+    for (const write of writes) {
+      const r = await write().expect(409);
+      expect(r.body.error.code).toBe('MOSQUE_DEACTIVATED');
+    }
+    await as(managerC.accessToken).get(`/students/${student.id}`).expect(200);
+    await as(managerC.accessToken).get(`/mosques/${mosqueC}/students`).expect(200);
+    await as(teacherC.accessToken).get(`/circles/${circleC}/students`).expect(200);
+  });
+});

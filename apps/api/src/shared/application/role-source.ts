@@ -3,7 +3,7 @@ export type Role =
   | { role: 'ADMIN' }
   | { role: 'MANAGER'; mosqueId: string; mosqueName: string }
   | { role: 'TEACHER'; circleId: string; circleName: string; mosqueId: string; mosqueName: string }
-  | { role: 'GUARDIAN'; studentId: string; studentName: string; mosqueName: string };
+  | { role: 'GUARDIAN'; studentId: string; studentName: string; mosqueName: string | null };
 
 /** A module that knows some of an account's roles (admin flag, managed mosques, ...). */
 export interface RoleSource {

@@ -25,6 +25,8 @@ import { CirclesController } from './presentation/circles.controller';
     IssueTeacherInviteUseCase,
     CircleRoleSource,
   ],
+  // The students module places students in circles through this port.
+  exports: [CIRCLE_REPOSITORY],
 })
 export class CirclesModule implements OnModuleInit {
   constructor(

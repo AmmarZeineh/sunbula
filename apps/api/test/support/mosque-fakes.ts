@@ -2,6 +2,7 @@ import type {
   AccessReadPort,
   CircleAccess,
   MosqueAccessStatus,
+  StudentPlacement,
 } from '../../src/shared/application/access-read.port';
 import type { MosqueRepository } from '../../src/modules/mosques/application/mosque.repository.port';
 import { Mosque } from '../../src/modules/mosques/domain/mosque';
@@ -25,12 +26,29 @@ export class InMemoryMosques implements MosqueRepository {
   }
 }
 
-/** AccessReadPort over a fixed admin list, an InMemoryMosques store and an optional circle lookup. */
+/** The student half of AccessReadPort, backed by the students fakes. */
+export interface StudentAccessLookup {
+  studentPlacement(studentId: string): Promise<StudentPlacement | null>;
+  isActiveGuardian(studentId: string, accountId: string): Promise<boolean>;
+  enrollmentMosqueIds(studentId: string): Promise<string[]>;
+}
+
+const NO_STUDENTS: StudentAccessLookup = {
+  studentPlacement: async () => null,
+  isActiveGuardian: async () => false,
+  enrollmentMosqueIds: async () => [],
+};
+
+/**
+ * AccessReadPort over a fixed admin list, an InMemoryMosques store and optional circle and
+ * student lookups.
+ */
 export class FakeAccessRead implements AccessReadPort {
   constructor(
     private readonly admins: string[],
     private readonly mosques: InMemoryMosques = new InMemoryMosques(),
     private readonly circles: (circleId: string) => Promise<CircleAccess | null> = async () => null,
+    private readonly students: StudentAccessLookup = NO_STUDENTS,
   ) {}
   async isPlatformAdmin(accountId: string): Promise<boolean> {
     return this.admins.includes(accountId);
@@ -43,5 +61,14 @@ export class FakeAccessRead implements AccessReadPort {
   }
   circle(circleId: string): Promise<CircleAccess | null> {
     return this.circles(circleId);
+  }
+  studentPlacement(studentId: string): Promise<StudentPlacement | null> {
+    return this.students.studentPlacement(studentId);
+  }
+  isActiveGuardian(studentId: string, accountId: string): Promise<boolean> {
+    return this.students.isActiveGuardian(studentId, accountId);
+  }
+  enrollmentMosqueIds(studentId: string): Promise<string[]> {
+    return this.students.enrollmentMosqueIds(studentId);
   }
 }
