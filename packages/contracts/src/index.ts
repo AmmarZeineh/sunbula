@@ -5,4 +5,5 @@ export * from './common';
 export * from './me';
 export * from './mosques';
 export * from './paper-history';
+export * from './recitation';
 export * from './students';

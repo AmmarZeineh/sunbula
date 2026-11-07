@@ -68,6 +68,7 @@ model Mosque {
   paperHistory     PaperHistoryEntry[]
   sessions         Session[]
   attendance       AttendanceRecord[]
+  recitations      Recitation[]
 
   @@index([managerAccountId])
 }
@@ -92,6 +93,7 @@ model Circle {
   currentStudents  Student[]
   enrollments      Enrollment[]
   sessions         Session[]
+  recitations      Recitation[]
 
   @@index([mosqueId])
   @@index([teacherAccountId])
@@ -118,6 +120,7 @@ model Student {
   transferCodes   TransferCode[]
   paperHistory    PaperHistoryEntry[]
   attendance      AttendanceRecord[]
+  recitations     Recitation[]
 
   @@index([currentCircleId])
   @@index([currentMosqueId])
@@ -212,18 +215,19 @@ enum SessionKind {
 /// date, so opening it again returns the same row. SCHEDULED when the date's weekday is one of
 /// the circle's scheduleDays, EXTRA otherwise. mosqueId is the circle's mosque. Never deleted.
 model Session {
-  id         String             @id @db.Uuid
-  circleId   String             @db.Uuid
-  circle     Circle             @relation(fields: [circleId], references: [id])
-  mosqueId   String             @db.Uuid
-  mosque     Mosque             @relation(fields: [mosqueId], references: [id])
+  id          String             @id @db.Uuid
+  circleId    String             @db.Uuid
+  circle      Circle             @relation(fields: [circleId], references: [id])
+  mosqueId    String             @db.Uuid
+  mosque      Mosque             @relation(fields: [mosqueId], references: [id])
   /// YYYY-MM-DD in Asia/Damascus.
-  date       String
-  kind       SessionKind
+  date        String
+  kind        SessionKind
   /// The teacher or manager who opened it (like Invite.issuedBy, no FK).
-  openedBy   String             @db.Uuid
-  openedAt   DateTime           @db.Timestamptz(3)
-  attendance AttendanceRecord[]
+  openedBy    String             @db.Uuid
+  openedAt    DateTime           @db.Timestamptz(3)
+  attendance  AttendanceRecord[]
+  recitations Recitation[]
 
   @@unique([circleId, date])
   @@index([mosqueId])
@@ -276,4 +280,72 @@ model Revision {
   after      Json
 
   @@index([entityType, entityId])
+}
+
+enum Grade {
+  EXCELLENT
+  VERY_GOOD
+  GOOD
+  REPEAT
+}
+
+enum MistakeType {
+  FORGOT
+  DIACRITICS
+  PRONUNCIATION
+  HESITATION
+  TAJWEED
+  PROMPTED
+}
+
+/// A student's recitation of an ayah range, graded. circleId and mosqueId are the student's
+/// placement when it was recorded (mosqueId is what canViewRecord scopes by). fromGlobal and
+/// toGlobal are the range ends as global ayah indexes (1..6236). recordedBy/recordedAt are the
+/// first save; a correction replaces range, grade, note and mistakes, sets updatedAt and
+/// writes a Revision. Never deleted.
+model Recitation {
+  id             String    @id @db.Uuid
+  /// Chosen by the client per submission, so a retried request returns the first recitation.
+  idempotencyKey String    @unique @db.Uuid
+  studentId      String    @db.Uuid
+  student        Student   @relation(fields: [studentId], references: [id])
+  circleId       String    @db.Uuid
+  circle         Circle    @relation(fields: [circleId], references: [id])
+  mosqueId       String    @db.Uuid
+  mosque         Mosque    @relation(fields: [mosqueId], references: [id])
+  sessionId      String?   @db.Uuid
+  session        Session?  @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  /// The teacher or manager who recorded it (like Invite.issuedBy, no FK).
+  recordedBy     String    @db.Uuid
+  recordedAt     DateTime  @db.Timestamptz(3)
+  updatedAt      DateTime  @db.Timestamptz(3)
+  fromSurah      Int
+  fromAyah       Int
+  toSurah        Int
+  toAyah         Int
+  fromGlobal     Int
+  toGlobal       Int
+  grade          Grade
+  note           String?
+  mistakes       Mistake[]
+
+  @@index([studentId, recordedAt(sort: Desc), id(sort: Desc)])
+  @@index([mosqueId])
+  @@index([circleId])
+  @@index([sessionId])
+}
+
+/// A mistake on one word of a recitation: a mushaf reference (word = 1-based position in the
+/// ayah), never word text. At most one per word. Part of its recitation: a correction
+/// replaces the recitation's mistakes, and the Revision keeps the previous ones.
+model Mistake {
+  id           String      @id @db.Uuid
+  recitationId String      @db.Uuid
+  recitation   Recitation  @relation(fields: [recitationId], references: [id])
+  surah        Int
+  ayah         Int
+  word         Int
+  type         MistakeType
+
+  @@unique([recitationId, surah, ayah, word])
 }
