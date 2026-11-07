@@ -1,7 +1,8 @@
 import type { AccountProfile, IssuedInvite } from '../../identity';
 import type { MosqueWithInvite } from '../application/mosque-with-invite';
 import type { Mosque } from '../domain/mosque';
-import type { IssuedInviteDto, MosqueDto, MosqueWithInviteDto } from './admin-mosques.dto';
+import type { IssuedInviteDto } from '../../../shared/presentation/invite.dto';
+import type { MosqueDto, MosqueWithInviteDto } from './admin-mosques.dto';
 
 export function presentMosque(mosque: Mosque, manager: AccountProfile): MosqueDto {
   return {

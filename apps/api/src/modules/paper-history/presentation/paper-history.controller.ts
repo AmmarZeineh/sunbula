@@ -1,4 +1,5 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post } from '@nestjs/common';
+import { ApiBearerAuth, ApiCreatedResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import type { Actor } from '../../../shared/application/actor';
 import { CurrentActor } from '../../../shared/presentation/current-actor.decorator';
 import { ListPaperHistoryUseCase } from '../application/list-paper-history.use-case';
@@ -6,14 +7,16 @@ import { RecordPaperHistoryUseCase } from '../application/record-paper-history.u
 import { RevokePaperHistoryEntryUseCase } from '../application/revoke-paper-history-entry.use-case';
 import {
   CreatePaperHistoryDto,
-  type CreatePaperHistoryResponseDto,
-  type PaperHistoryEntryDto,
+  CreatePaperHistoryResponseDto,
+  PaperHistoryEntryDto,
   PaperHistoryEntryParamsDto,
   PaperHistoryStudentParamsDto,
 } from './paper-history.dto';
 import { presentPaperHistoryEntry } from './paper-history.presenter';
 
 /** Memorization a student did before the app. Every use case asserts its own access rule. */
+@ApiTags('paper-history')
+@ApiBearerAuth('bearer')
 @Controller()
 export class PaperHistoryController {
   constructor(
@@ -23,6 +26,7 @@ export class PaperHistoryController {
   ) {}
 
   @Post('students/:id/paper-history')
+  @ApiCreatedResponse({ type: CreatePaperHistoryResponseDto.Output })
   async create(
     @CurrentActor() actor: Actor,
     @Param() params: PaperHistoryStudentParamsDto,
@@ -33,6 +37,7 @@ export class PaperHistoryController {
   }
 
   @Get('students/:id/paper-history')
+  @ApiOkResponse({ type: [PaperHistoryEntryDto.Output] })
   async list(
     @CurrentActor() actor: Actor,
     @Param() params: PaperHistoryStudentParamsDto,
@@ -41,6 +46,7 @@ export class PaperHistoryController {
   }
 
   @Post('paper-history/:entryId/revoke')
+  @ApiOkResponse({ type: PaperHistoryEntryDto.Output })
   @HttpCode(HttpStatus.OK)
   async revoke(
     @CurrentActor() actor: Actor,

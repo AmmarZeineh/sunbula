@@ -9,8 +9,10 @@ import {
   Post,
   Put,
 } from '@nestjs/common';
+import { ApiBearerAuth, ApiCreatedResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import type { Actor } from '../../../shared/application/actor';
 import { CurrentActor } from '../../../shared/presentation/current-actor.decorator';
+import { IssuedInviteDto } from '../../../shared/presentation/invite.dto';
 import { AccountProfiles } from '../../identity';
 import { CreateMosqueUseCase } from '../application/create-mosque.use-case';
 import { DeactivateMosqueUseCase } from '../application/deactivate-mosque.use-case';
@@ -24,10 +26,9 @@ import type { Mosque } from '../domain/mosque';
 import {
   AssignManagerDto,
   CreateMosqueDto,
-  type IssuedInviteDto,
-  type MosqueDto,
+  MosqueDto,
   MosqueIdParamsDto,
-  type MosqueWithInviteDto,
+  MosqueWithInviteDto,
   RenameMosqueDto,
 } from './admin-mosques.dto';
 import { presentInvite, presentMosque, presentMosqueWithInvite } from './mosque.presenter';
@@ -36,6 +37,8 @@ import { presentInvite, presentMosque, presentMosqueWithInvite } from './mosque.
  * Platform admin: mosques and their managers. Every use case asserts the admin rule; responses
  * show each manager's phone and name, looked up after the use case has committed.
  */
+@ApiTags('admin-mosques')
+@ApiBearerAuth('bearer')
 @Controller('admin/mosques')
 export class AdminMosquesController {
   constructor(
@@ -50,6 +53,7 @@ export class AdminMosquesController {
   ) {}
 
   @Post()
+  @ApiCreatedResponse({ type: MosqueWithInviteDto.Output })
   async create(
     @CurrentActor() actor: Actor,
     @Body() body: CreateMosqueDto,
@@ -58,6 +62,7 @@ export class AdminMosquesController {
   }
 
   @Get()
+  @ApiOkResponse({ type: [MosqueDto.Output] })
   async list(@CurrentActor() actor: Actor): Promise<MosqueDto[]> {
     const mosques = await this.listMosques.execute(actor);
     const withManagers = await this.accounts.attach(mosques, (m) => m.managerAccountId);
@@ -65,6 +70,7 @@ export class AdminMosquesController {
   }
 
   @Patch(':id')
+  @ApiOkResponse({ type: MosqueDto.Output })
   async rename(
     @CurrentActor() actor: Actor,
     @Param() params: MosqueIdParamsDto,
@@ -74,6 +80,7 @@ export class AdminMosquesController {
   }
 
   @Post(':id/deactivate')
+  @ApiOkResponse({ type: MosqueDto.Output })
   @HttpCode(HttpStatus.OK)
   async deactivate(
     @CurrentActor() actor: Actor,
@@ -83,6 +90,7 @@ export class AdminMosquesController {
   }
 
   @Post(':id/reactivate')
+  @ApiOkResponse({ type: MosqueDto.Output })
   @HttpCode(HttpStatus.OK)
   async reactivate(
     @CurrentActor() actor: Actor,
@@ -92,6 +100,7 @@ export class AdminMosquesController {
   }
 
   @Put(':id/manager')
+  @ApiOkResponse({ type: MosqueWithInviteDto.Output })
   async assignManager(
     @CurrentActor() actor: Actor,
     @Param() params: MosqueIdParamsDto,
@@ -101,6 +110,7 @@ export class AdminMosquesController {
   }
 
   @Post(':id/manager/invite')
+  @ApiCreatedResponse({ type: IssuedInviteDto.Output })
   async inviteManager(
     @CurrentActor() actor: Actor,
     @Param() params: MosqueIdParamsDto,

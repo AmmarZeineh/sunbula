@@ -3,10 +3,10 @@ import type { CreatedStudent } from '../application/create-student.use-case';
 import type { InviteOutcome } from '../application/guardian-invite';
 import type { StudentView } from '../application/get-student.use-case';
 import type { Student } from '../domain/student';
+import type { IssuedInviteDto } from '../../../shared/presentation/invite.dto';
 import type {
   AddGuardianResponseDto,
   CreateStudentResponseDto,
-  GuardianInviteDto,
   ReissuedGuardianInviteDto,
   StudentDetailDto,
   StudentDto,
@@ -40,7 +40,7 @@ export function presentStudentView(view: StudentView): StudentDetailDto | Studen
   };
 }
 
-export function presentInvite(invite: IssuedInvite): GuardianInviteDto {
+export function presentInvite(invite: IssuedInvite): IssuedInviteDto {
   return {
     code: invite.code,
     expiresAt: invite.expiresAt.toISOString(),

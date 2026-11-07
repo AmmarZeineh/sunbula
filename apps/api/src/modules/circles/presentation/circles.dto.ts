@@ -4,7 +4,6 @@ import {
   circleSchema,
   circleWithInviteResponseSchema,
   createCircleRequestSchema,
-  issuedInviteSchema,
   listCirclesQuerySchema,
   mosqueCirclesParamsSchema,
   updateCircleRequestSchema,
@@ -20,5 +19,4 @@ export class UpdateCircleDto extends createZodDto(updateCircleRequestSchema) {}
 export class AssignTeacherDto extends createZodDto(assignTeacherRequestSchema) {}
 export class CircleDto extends createZodDto(circleSchema) {}
 export class CircleWithInviteDto extends createZodDto(circleWithInviteResponseSchema) {}
-export class TeacherInviteDto extends createZodDto(issuedInviteSchema) {}
 export type ReissuedTeacherInviteDto = ReissuedInviteResponse;

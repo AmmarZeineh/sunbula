@@ -1,7 +1,6 @@
 import {
   assignManagerRequestSchema,
   createMosqueRequestSchema,
-  issuedInviteSchema,
   mosqueIdParamsSchema,
   mosqueSchema,
   mosqueWithInviteResponseSchema,
@@ -15,4 +14,3 @@ export class RenameMosqueDto extends createZodDto(renameMosqueRequestSchema) {}
 export class AssignManagerDto extends createZodDto(assignManagerRequestSchema) {}
 export class MosqueDto extends createZodDto(mosqueSchema) {}
 export class MosqueWithInviteDto extends createZodDto(mosqueWithInviteResponseSchema) {}
-export class IssuedInviteDto extends createZodDto(issuedInviteSchema) {}
