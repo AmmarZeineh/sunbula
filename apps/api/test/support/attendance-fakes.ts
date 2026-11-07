@@ -1,0 +1,126 @@
+import type {
+  AttendanceRecordRepository,
+  StudentAttendance,
+} from '../../src/modules/attendance/application/attendance-record.repository.port';
+import type {
+  AttendanceRoster,
+  RosterStudent,
+} from '../../src/modules/attendance/application/attendance-roster.port';
+import type { SessionRepository } from '../../src/modules/attendance/application/session.repository.port';
+import {
+  AttendanceRecord,
+  type AttendanceRecordProps,
+} from '../../src/modules/attendance/domain/attendance-record';
+import type { CircleEnrollment } from '../../src/modules/attendance/domain/circle-enrollment';
+import { Session, type SessionProps } from '../../src/modules/attendance/domain/session';
+import type {
+  NotificationOutbox,
+  OutboxEvent,
+} from '../../src/shared/application/notification-outbox.port';
+import type { RevisionRepository } from '../../src/shared/application/revision.repository.port';
+import type { Revision } from '../../src/shared/domain/revision';
+import type { InMemoryStudents } from './student-fakes';
+
+const byId = <T extends { id: string }>(a: T, b: T) => a.id.localeCompare(b.id);
+
+/** In-memory SessionRepository with the unique index on (circleId, date). */
+export class InMemorySessions implements SessionRepository {
+  readonly rows = new Map<string, SessionProps>();
+  /** Records lock requests so tests can check that attendance saves lock the session. */
+  readonly lockedIds: string[] = [];
+
+  async findById(id: string): Promise<Session | null> {
+    const row = this.rows.get(id);
+    return row ? Session.restore(row) : null;
+  }
+  findByIdForUpdate(id: string): Promise<Session | null> {
+    this.lockedIds.push(id);
+    return this.findById(id);
+  }
+  async findByCircleAndDate(circleId: string, date: string): Promise<Session | null> {
+    const row = [...this.rows.values()].find((s) => s.circleId === circleId && s.date === date);
+    return row ? Session.restore(row) : null;
+  }
+  async save(session: Session): Promise<void> {
+    const row = session.toProps();
+    if (await this.findByCircleAndDate(row.circleId, row.date)) {
+      throw new Error('unique violation: Session_circleId_date_key');
+    }
+    this.rows.set(row.id, row);
+  }
+}
+
+/** In-memory AttendanceRecordRepository with the unique index on (sessionId, studentId). */
+export class InMemoryAttendance implements AttendanceRecordRepository {
+  readonly rows = new Map<string, AttendanceRecordProps>();
+
+  constructor(private readonly sessions: InMemorySessions) {}
+
+  async listBySession(sessionId: string): Promise<AttendanceRecord[]> {
+    return [...this.rows.values()]
+      .filter((r) => r.sessionId === sessionId)
+      .sort(byId)
+      .map((r) => AttendanceRecord.restore(r));
+  }
+  async listByStudentInMonth(studentId: string, month: string): Promise<StudentAttendance[]> {
+    const entries: StudentAttendance[] = [];
+    for (const row of [...this.rows.values()].sort(byId)) {
+      const session = this.sessions.rows.get(row.sessionId);
+      if (row.studentId !== studentId || !session?.date.startsWith(`${month}-`)) continue;
+      entries.push({
+        record: AttendanceRecord.restore(row),
+        circleId: session.circleId,
+        date: session.date,
+        kind: session.kind,
+      });
+    }
+    return entries.sort((a, b) => a.date.localeCompare(b.date));
+  }
+  async save(record: AttendanceRecord): Promise<void> {
+    const row = record.toProps();
+    const clash = [...this.rows.values()].find(
+      (r) => r.id !== row.id && r.sessionId === row.sessionId && r.studentId === row.studentId,
+    );
+    if (clash) throw new Error('unique violation: AttendanceRecord_sessionId_studentId_key');
+    this.rows.set(row.id, row);
+  }
+}
+
+export class InMemoryRevisions implements RevisionRepository {
+  readonly rows: Revision[] = [];
+  async add(revision: Revision): Promise<void> {
+    this.rows.push(revision);
+  }
+}
+
+export class RecordingOutbox implements NotificationOutbox {
+  readonly events: OutboxEvent[] = [];
+  async enqueue(event: OutboxEvent): Promise<void> {
+    this.events.push(event);
+  }
+}
+
+/** AttendanceRoster over the students fake (its rows and enrollments). */
+export class InMemoryRoster implements AttendanceRoster {
+  constructor(private readonly students: InMemoryStudents) {}
+
+  async currentStudents(circleId: string): Promise<RosterStudent[]> {
+    return [...this.students.rows.values()]
+      .filter((s) => s.currentCircleId === circleId && s.status === 'ACTIVE')
+      .sort(byId)
+      .map((s) => ({ id: s.id, fullName: s.fullName }));
+  }
+  async enrollmentsInCircle(
+    circleId: string,
+    studentIds: readonly string[],
+  ): Promise<CircleEnrollment[]> {
+    return [...this.students.enrollments.values()]
+      .filter((e) => e.circleId === circleId && studentIds.includes(e.studentId))
+      .map((e) => ({
+        studentId: e.studentId,
+        studentStatus: this.students.rows.get(e.studentId)?.status ?? 'INACTIVE',
+        startedAt: e.startedAt,
+        endedAt: e.endedAt,
+      }));
+  }
+}

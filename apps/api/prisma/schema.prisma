@@ -66,6 +66,8 @@ model Mosque {
   currentStudents  Student[]
   enrollments      Enrollment[]
   paperHistory     PaperHistoryEntry[]
+  sessions         Session[]
+  attendance       AttendanceRecord[]
 
   @@index([managerAccountId])
 }
@@ -89,6 +91,7 @@ model Circle {
   archivedAt       DateTime?    @db.Timestamptz(3)
   currentStudents  Student[]
   enrollments      Enrollment[]
+  sessions         Session[]
 
   @@index([mosqueId])
   @@index([teacherAccountId])
@@ -114,6 +117,7 @@ model Student {
   enrollments     Enrollment[]
   transferCodes   TransferCode[]
   paperHistory    PaperHistoryEntry[]
+  attendance      AttendanceRecord[]
 
   @@index([currentCircleId])
   @@index([currentMosqueId])
@@ -197,4 +201,79 @@ model PaperHistoryEntry {
 
   @@index([studentId])
   @@index([mosqueId])
+}
+
+enum SessionKind {
+  SCHEDULED
+  EXTRA
+}
+
+/// One meeting of a circle on a local (Asia/Damascus) calendar date; at most one per circle and
+/// date, so opening it again returns the same row. SCHEDULED when the date's weekday is one of
+/// the circle's scheduleDays, EXTRA otherwise. mosqueId is the circle's mosque. Never deleted.
+model Session {
+  id         String             @id @db.Uuid
+  circleId   String             @db.Uuid
+  circle     Circle             @relation(fields: [circleId], references: [id])
+  mosqueId   String             @db.Uuid
+  mosque     Mosque             @relation(fields: [mosqueId], references: [id])
+  /// YYYY-MM-DD in Asia/Damascus.
+  date       String
+  kind       SessionKind
+  /// The teacher or manager who opened it (like Invite.issuedBy, no FK).
+  openedBy   String             @db.Uuid
+  openedAt   DateTime           @db.Timestamptz(3)
+  attendance AttendanceRecord[]
+
+  @@unique([circleId, date])
+  @@index([mosqueId])
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  LATE
+  EXCUSED
+}
+
+/// A student's attendance at one session. mosqueId is the session's (circle's) mosque, what
+/// canViewRecord scopes by. recordedBy/recordedAt are the first save; a correction changes
+/// status and updatedAt and writes a Revision. Never deleted.
+model AttendanceRecord {
+  id         String           @id @db.Uuid
+  sessionId  String           @db.Uuid
+  session    Session          @relation(fields: [sessionId], references: [id])
+  studentId  String           @db.Uuid
+  student    Student          @relation(fields: [studentId], references: [id])
+  mosqueId   String           @db.Uuid
+  mosque     Mosque           @relation(fields: [mosqueId], references: [id])
+  status     AttendanceStatus
+  /// The teacher or manager who first recorded it (like Invite.issuedBy, no FK).
+  recordedBy String           @db.Uuid
+  recordedAt DateTime         @db.Timestamptz(3)
+  updatedAt  DateTime         @db.Timestamptz(3)
+
+  @@unique([sessionId, studentId])
+  @@index([studentId])
+  @@index([mosqueId])
+}
+
+enum RevisionEntityType {
+  RECITATION
+  ATTENDANCE
+}
+
+/// One correction of a recitation or attendance record: who, when, and the corrected fields
+/// before and after. entityId names a row of the entityType's table (no FK: polymorphic).
+/// Append-only.
+model Revision {
+  id         String             @id @db.Uuid
+  entityType RevisionEntityType
+  entityId   String             @db.Uuid
+  editedBy   String             @db.Uuid
+  editedAt   DateTime           @db.Timestamptz(3)
+  before     Json
+  after      Json
+
+  @@index([entityType, entityId])
 }

@@ -56,6 +56,14 @@ export class AccessPolicy {
     if (managerAccountId !== actor.accountId) throw notAllowed();
   }
 
+  /**
+   * Whether the actor is the mosque's current manager (false for an unknown mosque); for rules
+   * that are not a plain allow/deny, such as EditWindow.
+   */
+  async isManagerOf(actor: Actor, mosqueId: string): Promise<boolean> {
+    return this.isManager(actor, mosqueId);
+  }
+
   /** Every write scoped to a mosque calls this: 409 MOSQUE_DEACTIVATED while deactivated. */
   async assertMosqueWritable(mosqueId: string): Promise<void> {
     const status = await this.read.mosqueStatus(mosqueId);

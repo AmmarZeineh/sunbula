@@ -17,7 +17,12 @@ export class LocalDate {
   private constructor(readonly iso: string) {}
 
   static today(clock: Clock): LocalDate {
-    return new LocalDate(formatter.format(clock.now()));
+    return LocalDate.ofInstant(clock.now());
+  }
+
+  /** The Damascus calendar date the instant falls on. */
+  static ofInstant(instant: Date): LocalDate {
+    return new LocalDate(formatter.format(instant));
   }
 
   static parse(iso: string): LocalDate {
