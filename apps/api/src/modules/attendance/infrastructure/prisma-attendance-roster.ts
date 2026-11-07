@@ -31,12 +31,13 @@ export class PrismaAttendanceRoster implements AttendanceRoster {
         studentId: true,
         startedAt: true,
         endedAt: true,
-        student: { select: { status: true } },
+        student: { select: { status: true, currentMosqueId: true } },
       },
     });
     return rows.map((row) => ({
       studentId: row.studentId,
       studentStatus: row.student.status,
+      studentCurrentMosqueId: row.student.currentMosqueId,
       startedAt: row.startedAt,
       endedAt: row.endedAt,
     }));

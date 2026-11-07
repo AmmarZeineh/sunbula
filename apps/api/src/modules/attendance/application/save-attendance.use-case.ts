@@ -40,7 +40,11 @@ type Step =
 /**
  * The circle's teacher or its mosque's manager records the session's attendance (an upsert per
  * student). Every student must have been enrolled in the circle on the session date (400
- * STUDENT_NOT_IN_CIRCLE); a new record needs an ACTIVE student (409 STUDENT_INACTIVE).
+ * STUDENT_NOT_IN_CIRCLE); a new record also needs the student to still belong to the session's
+ * mosque (400 STUDENT_NOT_IN_CIRCLE after a transfer away) and to be ACTIVE (409
+ * STUDENT_INACTIVE). Corrections of existing records skip both: they are the mosque's own
+ * records, governed by EditWindow alone (so a correction into ABSENT for a since-deactivated
+ * or transferred student still enqueues ABSENCE_RECORDED).
  * Changing a record's status is a correction: EditWindow decides (the recorder within 24 hours,
  * the manager of the record's mosque any time) and a Revision is written. Saving the same
  * status again is a no-op (no revision, no event, no EditWindow check), so a retried request
@@ -111,6 +115,9 @@ export class SaveAttendanceUseCase {
       if (!covering) throw studentNotInCircle();
       const record = existing.get(studentId);
       if (!record) {
+        // A student who left for another mosque gets no new records (or absence notices) from
+        // the old one, even for a backdated session their old enrollment covers.
+        if (covering.studentCurrentMosqueId !== session.mosqueId) throw studentNotInCircle();
         if (covering.studentStatus !== 'ACTIVE') throw studentInactive();
         const created = AttendanceRecord.record(
           {
