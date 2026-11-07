@@ -52,6 +52,7 @@ import { TransfersController } from './presentation/transfers.controller';
     RedeemTransferUseCase,
     GuardianRoleSource,
   ],
+  exports: [STUDENT_REPOSITORY],
 })
 export class StudentsModule implements OnModuleInit {
   constructor(

@@ -55,16 +55,17 @@ enum MosqueStatus {
 }
 
 model Mosque {
-  id               String       @id @db.Uuid
+  id               String              @id @db.Uuid
   name             String
-  status           MosqueStatus @default(ACTIVE)
-  managerAccountId String       @db.Uuid
-  manager          Account      @relation(fields: [managerAccountId], references: [id])
-  createdAt        DateTime     @db.Timestamptz(3)
-  deactivatedAt    DateTime?    @db.Timestamptz(3)
+  status           MosqueStatus        @default(ACTIVE)
+  managerAccountId String              @db.Uuid
+  manager          Account             @relation(fields: [managerAccountId], references: [id])
+  createdAt        DateTime            @db.Timestamptz(3)
+  deactivatedAt    DateTime?           @db.Timestamptz(3)
   circles          Circle[]
   currentStudents  Student[]
   enrollments      Enrollment[]
+  paperHistory     PaperHistoryEntry[]
 
   @@index([managerAccountId])
 }
@@ -101,17 +102,18 @@ enum StudentStatus {
 /// A student has no account; guardians follow them. Never deleted: deactivated instead.
 /// An INACTIVE student keeps currentMosqueId (their last mosque) and has no currentCircleId.
 model Student {
-  id              String            @id @db.Uuid
+  id              String              @id @db.Uuid
   fullName        String
-  status          StudentStatus     @default(ACTIVE)
-  currentCircleId String?           @db.Uuid
-  currentCircle   Circle?           @relation(fields: [currentCircleId], references: [id], onDelete: Restrict)
-  currentMosqueId String?           @db.Uuid
-  currentMosque   Mosque?           @relation(fields: [currentMosqueId], references: [id], onDelete: Restrict)
-  createdAt       DateTime          @db.Timestamptz(3)
+  status          StudentStatus       @default(ACTIVE)
+  currentCircleId String?             @db.Uuid
+  currentCircle   Circle?             @relation(fields: [currentCircleId], references: [id], onDelete: Restrict)
+  currentMosqueId String?             @db.Uuid
+  currentMosque   Mosque?             @relation(fields: [currentMosqueId], references: [id], onDelete: Restrict)
+  createdAt       DateTime            @db.Timestamptz(3)
   guardians       StudentGuardian[]
   enrollments     Enrollment[]
   transferCodes   TransferCode[]
+  paperHistory    PaperHistoryEntry[]
 
   @@index([currentCircleId])
   @@index([currentMosqueId])
@@ -168,4 +170,31 @@ model TransferCode {
   createdAt DateTime  @db.Timestamptz(3)
 
   @@index([studentId])
+}
+
+enum PaperHistoryKind {
+  JUZ
+  SURAH
+}
+
+/// Memorization a student did before the app, copied from the paper sheet: a whole juz or
+/// surah. Revoking sets revokedAt; nothing is deleted. mosqueId is the student's mosque when
+/// the entry was made. The migration adds a partial unique index on (studentId, kind, number)
+/// WHERE "revokedAt" IS NULL (Prisma cannot express it): one active entry per juz or surah.
+model PaperHistoryEntry {
+  id        String           @id @db.Uuid
+  studentId String           @db.Uuid
+  student   Student          @relation(fields: [studentId], references: [id])
+  mosqueId  String           @db.Uuid
+  mosque    Mosque           @relation(fields: [mosqueId], references: [id])
+  kind      PaperHistoryKind
+  number    Int
+  /// The teacher or manager who entered it (like Invite.issuedBy, no FK).
+  enteredBy String           @db.Uuid
+  enteredAt DateTime         @db.Timestamptz(3)
+  revokedAt DateTime?        @db.Timestamptz(3)
+  revokedBy String?          @db.Uuid
+
+  @@index([studentId])
+  @@index([mosqueId])
 }
