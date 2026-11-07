@@ -9,15 +9,9 @@ import {
   Patch,
   Post,
 } from '@nestjs/common';
-import {
-  ApiBearerAuth,
-  ApiCreatedResponse,
-  ApiNoContentResponse,
-  ApiOkResponse,
-  ApiTags,
-} from '@nestjs/swagger';
+import { ApiBearerAuth, ApiNoContentResponse, ApiTags } from '@nestjs/swagger';
 import type { Actor } from '../../../shared/application/actor';
-import { ApiOneOfResponse } from '../../../shared/presentation/api-docs';
+import { ApiOneOfResponse, ApiResponseBody } from '../../../shared/presentation/api-docs';
 import { CurrentActor } from '../../../shared/presentation/current-actor.decorator';
 import { ApiReissuedInviteResponse } from '../../../shared/presentation/invite.dto';
 import { AddGuardianUseCase } from '../application/add-guardian.use-case';
@@ -73,7 +67,7 @@ export class StudentsController {
   ) {}
 
   @Post('circles/:circleId/students')
-  @ApiCreatedResponse({ type: CreateStudentResponseDto.Output })
+  @ApiResponseBody(HttpStatus.CREATED, CreateStudentResponseDto)
   async create(
     @CurrentActor() actor: Actor,
     @Param() params: CircleStudentsParamsDto,
@@ -83,7 +77,7 @@ export class StudentsController {
   }
 
   @Get('circles/:circleId/students')
-  @ApiOkResponse({ type: [StudentDto.Output] })
+  @ApiResponseBody(HttpStatus.OK, [StudentDto])
   async listInCircle(
     @CurrentActor() actor: Actor,
     @Param() params: CircleStudentsParamsDto,
@@ -92,7 +86,7 @@ export class StudentsController {
   }
 
   @Get('mosques/:mosqueId/students')
-  @ApiOkResponse({ type: [StudentDto.Output] })
+  @ApiResponseBody(HttpStatus.OK, [StudentDto])
   async listInMosque(
     @CurrentActor() actor: Actor,
     @Param() params: MosqueStudentsParamsDto,
@@ -101,7 +95,7 @@ export class StudentsController {
   }
 
   @Get('students/:id')
-  @ApiOneOfResponse(HttpStatus.OK, StudentDetailDto.Output, StudentHistoryViewDto.Output)
+  @ApiOneOfResponse(HttpStatus.OK, StudentDetailDto, StudentHistoryViewDto)
   async get(
     @CurrentActor() actor: Actor,
     @Param() params: StudentIdParamsDto,
@@ -110,7 +104,7 @@ export class StudentsController {
   }
 
   @Patch('students/:id')
-  @ApiOkResponse({ type: StudentDto.Output })
+  @ApiResponseBody(HttpStatus.OK, StudentDto)
   async rename(
     @CurrentActor() actor: Actor,
     @Param() params: StudentIdParamsDto,
@@ -120,7 +114,7 @@ export class StudentsController {
   }
 
   @Post('students/:id/move')
-  @ApiOkResponse({ type: StudentDto.Output })
+  @ApiResponseBody(HttpStatus.OK, StudentDto)
   @HttpCode(HttpStatus.OK)
   async move(
     @CurrentActor() actor: Actor,
@@ -131,7 +125,7 @@ export class StudentsController {
   }
 
   @Post('students/:id/deactivate')
-  @ApiOkResponse({ type: StudentDto.Output })
+  @ApiResponseBody(HttpStatus.OK, StudentDto)
   @HttpCode(HttpStatus.OK)
   async deactivate(
     @CurrentActor() actor: Actor,
@@ -141,7 +135,7 @@ export class StudentsController {
   }
 
   @Post('students/:id/guardians')
-  @ApiCreatedResponse({ type: AddGuardianResponseDto.Output })
+  @ApiResponseBody(HttpStatus.CREATED, AddGuardianResponseDto)
   async addGuardianTo(
     @CurrentActor() actor: Actor,
     @Param() params: StudentIdParamsDto,

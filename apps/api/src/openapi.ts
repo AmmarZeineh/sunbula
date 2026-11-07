@@ -6,62 +6,52 @@ import { DocumentBuilder, type OpenAPIObject, SwaggerModule } from '@nestjs/swag
 import { cleanupOpenApiDoc } from 'nestjs-zod';
 import { AppModule } from './app.module';
 import { configureApp } from './configure-app';
+import { canonical } from './openapi/canonical';
+import { documentedDtos } from './openapi/documented-dtos';
+import { renameRefs, type ZodComponent, zodComponents } from './openapi/zod-components';
 import { ErrorResponseDto } from './shared/presentation/api-docs';
 
 const OUTPUT = path.resolve(__dirname, '..', '..', 'openapi.json');
 const METHODS = ['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace'] as const;
 
-/** Maps whose entry order carries meaning (route order, a schema's property order). */
-const ORDERED_MAPS = new Set(['paths', 'properties']);
-
-/**
- * The same document with every other object's keys sorted. Schema generation does not emit
- * keywords in a stable order (it differs even between two builds in one process), so the
- * committed file would change on every run without this.
- */
-function canonical(value: unknown, keepOrder = false): unknown {
-  if (Array.isArray(value)) return value.map((item) => canonical(item));
-  if (value === null || typeof value !== 'object') return value;
-  const entries = Object.entries(value);
-  if (!keepOrder) entries.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
-  return Object.fromEntries(
-    // An entry of an ordered map is a route or a property schema, whatever its name.
-    entries.map(([key, item]) => [key, canonical(item, !keepOrder && ORDERED_MAPS.has(key))]),
-  );
+export interface OpenApiBuild {
+  readonly document: OpenAPIObject;
+  /** The component schemas of the document with the zod schemas they come from. */
+  readonly components: readonly ZodComponent[];
 }
 
 /** Every route answers errors with the shared `{ error: { code, message } }` body. */
-function withSharedErrorResponse(doc: OpenAPIObject): OpenAPIObject {
-  const errorSchema = Object.keys(doc.components?.schemas ?? {}).find((name) =>
-    name.startsWith(ErrorResponseDto.name),
-  );
-  if (!errorSchema) throw new Error('ErrorResponseDto is missing from the OpenAPI components');
-  const { [errorSchema]: schema, ...schemas } = doc.components?.schemas ?? {};
-  const components = {
-    ...doc.components,
-    schemas: { ...schemas, ErrorResponse: schema as object },
-    responses: {
-      ...doc.components?.responses,
-      Error: {
-        description: 'Any error: a stable `code` (SCREAMING_SNAKE) and an English `message`.',
-        content: { 'application/json': { schema: { $ref: '#/components/schemas/ErrorResponse' } } },
-      },
-    },
-  };
+function withSharedErrorResponse(doc: OpenAPIObject, errorSchema: string): OpenAPIObject {
   for (const item of Object.values(doc.paths)) {
     for (const method of METHODS) {
       const operation = item[method];
       if (operation) operation.responses['default'] = { $ref: '#/components/responses/Error' };
     }
   }
-  return { ...doc, components };
+  return {
+    ...doc,
+    components: {
+      ...doc.components,
+      responses: {
+        ...doc.components?.responses,
+        Error: {
+          description: 'Any error: a stable `code` (SCREAMING_SNAKE) and an English `message`.',
+          content: {
+            'application/json': { schema: { $ref: `#/components/schemas/${errorSchema}` } },
+          },
+        },
+      },
+    },
+  };
 }
 
 /**
- * The OpenAPI document of the HTTP API, built from the controllers and their zod DTOs. The app
- * runs in preview mode: no provider is instantiated, so no database or configuration is needed.
+ * The OpenAPI 3.0 document of the HTTP API. @nestjs/swagger contributes the routes, parameters
+ * and security; the component schemas are generated from the zod contracts (see
+ * zod-components.ts). The app runs in preview mode: no provider is instantiated, so no database
+ * or configuration is needed.
  */
-export async function buildOpenApiDocument(): Promise<OpenAPIObject> {
+export async function buildOpenApi(): Promise<OpenApiBuild> {
   const app = await NestFactory.create(AppModule, { preview: true, logger: ['error'] });
   try {
     configureApp(app);
@@ -71,11 +61,28 @@ export async function buildOpenApiDocument(): Promise<OpenAPIObject> {
       .setVersion('1')
       .addBearerAuth({ type: 'http', scheme: 'bearer', bearerFormat: 'JWT' }, 'bearer')
       .build();
-    const doc = SwaggerModule.createDocument(app, config, { extraModels: [ErrorResponseDto] });
-    return canonical(withSharedErrorResponse(cleanupOpenApiDoc(doc))) as OpenAPIObject;
+    const swaggerDoc = cleanupOpenApiDoc(SwaggerModule.createDocument(app, config));
+    const { components, schemas, renames } = zodComponents(
+      Object.keys(swaggerDoc.components?.schemas ?? {}),
+      documentedDtos(app),
+      [ErrorResponseDto],
+    );
+    const doc = withSharedErrorResponse(
+      {
+        ...swaggerDoc,
+        paths: renameRefs(swaggerDoc.paths, renames),
+        components: { ...swaggerDoc.components, schemas },
+      },
+      renames[ErrorResponseDto.name] ?? ErrorResponseDto.name,
+    );
+    return { document: canonical(doc) as OpenAPIObject, components };
   } finally {
     await app.close();
   }
+}
+
+export async function buildOpenApiDocument(): Promise<OpenAPIObject> {
+  return (await buildOpenApi()).document;
 }
 
 async function main(): Promise<void> {

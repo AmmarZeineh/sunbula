@@ -1,6 +1,7 @@
-import { Body, Controller, Param, Post, UseGuards } from '@nestjs/common';
-import { ApiBearerAuth, ApiCreatedResponse, ApiTags } from '@nestjs/swagger';
+import { Body, Controller, HttpStatus, Param, Post, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type { Actor } from '../../../shared/application/actor';
+import { ApiResponseBody } from '../../../shared/presentation/api-docs';
 import { CurrentActor } from '../../../shared/presentation/current-actor.decorator';
 import { CreateTransferCodeUseCase } from '../application/create-transfer-code.use-case';
 import { RedeemTransferUseCase } from '../application/redeem-transfer.use-case';
@@ -25,7 +26,7 @@ export class TransfersController {
   ) {}
 
   @Post('students/:id/transfer-codes')
-  @ApiCreatedResponse({ type: TransferCodeDto.Output })
+  @ApiResponseBody(HttpStatus.CREATED, TransferCodeDto)
   async createCode(
     @CurrentActor() actor: Actor,
     @Param() params: StudentIdParamsDto,
@@ -35,7 +36,7 @@ export class TransfersController {
   }
 
   @Post('mosques/:mosqueId/transfers')
-  @ApiCreatedResponse({ type: RedeemTransferResponseDto.Output })
+  @ApiResponseBody(HttpStatus.CREATED, RedeemTransferResponseDto)
   @UseGuards(TransferThrottlerGuard)
   async redeem(
     @CurrentActor() actor: Actor,

@@ -1,6 +1,7 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post } from '@nestjs/common';
-import { ApiBearerAuth, ApiCreatedResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type { Actor } from '../../../shared/application/actor';
+import { ApiResponseBody } from '../../../shared/presentation/api-docs';
 import { CurrentActor } from '../../../shared/presentation/current-actor.decorator';
 import { ListPaperHistoryUseCase } from '../application/list-paper-history.use-case';
 import { RecordPaperHistoryUseCase } from '../application/record-paper-history.use-case';
@@ -26,7 +27,7 @@ export class PaperHistoryController {
   ) {}
 
   @Post('students/:id/paper-history')
-  @ApiCreatedResponse({ type: CreatePaperHistoryResponseDto.Output })
+  @ApiResponseBody(HttpStatus.CREATED, CreatePaperHistoryResponseDto)
   async create(
     @CurrentActor() actor: Actor,
     @Param() params: PaperHistoryStudentParamsDto,
@@ -37,7 +38,7 @@ export class PaperHistoryController {
   }
 
   @Get('students/:id/paper-history')
-  @ApiOkResponse({ type: [PaperHistoryEntryDto.Output] })
+  @ApiResponseBody(HttpStatus.OK, [PaperHistoryEntryDto])
   async list(
     @CurrentActor() actor: Actor,
     @Param() params: PaperHistoryStudentParamsDto,
@@ -46,7 +47,7 @@ export class PaperHistoryController {
   }
 
   @Post('paper-history/:entryId/revoke')
-  @ApiOkResponse({ type: PaperHistoryEntryDto.Output })
+  @ApiResponseBody(HttpStatus.OK, PaperHistoryEntryDto)
   @HttpCode(HttpStatus.OK)
   async revoke(
     @CurrentActor() actor: Actor,

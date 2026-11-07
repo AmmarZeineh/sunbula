@@ -10,8 +10,9 @@ import {
   Put,
   Query,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiCreatedResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type { Actor } from '../../../shared/application/actor';
+import { ApiResponseBody } from '../../../shared/presentation/api-docs';
 import { CurrentActor } from '../../../shared/presentation/current-actor.decorator';
 import { ApiReissuedInviteResponse } from '../../../shared/presentation/invite.dto';
 import { AccountProfiles } from '../../identity';
@@ -55,7 +56,7 @@ export class CirclesController {
   ) {}
 
   @Post('mosques/:mosqueId/circles')
-  @ApiCreatedResponse({ type: CircleWithInviteDto.Output })
+  @ApiResponseBody(HttpStatus.CREATED, CircleWithInviteDto)
   async create(
     @CurrentActor() actor: Actor,
     @Param() params: MosqueCirclesParamsDto,
@@ -65,7 +66,7 @@ export class CirclesController {
   }
 
   @Get('mosques/:mosqueId/circles')
-  @ApiOkResponse({ type: [CircleDto.Output] })
+  @ApiResponseBody(HttpStatus.OK, [CircleDto])
   async list(
     @CurrentActor() actor: Actor,
     @Param() params: MosqueCirclesParamsDto,
@@ -77,7 +78,7 @@ export class CirclesController {
   }
 
   @Patch('circles/:id')
-  @ApiOkResponse({ type: CircleDto.Output })
+  @ApiResponseBody(HttpStatus.OK, CircleDto)
   async update(
     @CurrentActor() actor: Actor,
     @Param() params: CircleIdParamsDto,
@@ -87,7 +88,7 @@ export class CirclesController {
   }
 
   @Put('circles/:id/teacher')
-  @ApiOkResponse({ type: CircleWithInviteDto.Output })
+  @ApiResponseBody(HttpStatus.OK, CircleWithInviteDto)
   async replaceTeacher(
     @CurrentActor() actor: Actor,
     @Param() params: CircleIdParamsDto,
@@ -97,7 +98,7 @@ export class CirclesController {
   }
 
   @Post('circles/:id/archive')
-  @ApiOkResponse({ type: CircleDto.Output })
+  @ApiResponseBody(HttpStatus.OK, CircleDto)
   @HttpCode(HttpStatus.OK)
   async archive(
     @CurrentActor() actor: Actor,

@@ -1,7 +1,8 @@
-import { Body, Controller, Get, Param, Post, Put, Query, Res } from '@nestjs/common';
-import { ApiBearerAuth, ApiCreatedResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { Body, Controller, Get, HttpStatus, Param, Post, Put, Query, Res } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
 import type { Actor } from '../../../shared/application/actor';
+import { ApiResponseBody } from '../../../shared/presentation/api-docs';
 import { CurrentActor } from '../../../shared/presentation/current-actor.decorator';
 import { setIdempotentStatus } from '../../../shared/presentation/idempotency';
 import { CorrectRecitationUseCase } from '../application/correct-recitation.use-case';
@@ -33,8 +34,8 @@ export class RecitationsController {
 
   /** 201 when created; 200 with the original when the idempotency key was seen before. */
   @Post('students/:id/recitations')
-  @ApiCreatedResponse({ type: RecitationDto.Output, description: 'Recorded.' })
-  @ApiOkResponse({ type: RecitationDto.Output, description: 'A retry: the first recitation.' })
+  @ApiResponseBody(HttpStatus.CREATED, RecitationDto, 'Recorded.')
+  @ApiResponseBody(HttpStatus.OK, RecitationDto, 'A retry: the first recitation.')
   async submit(
     @CurrentActor() actor: Actor,
     @Param() params: RecitationStudentParamsDto,
@@ -51,7 +52,7 @@ export class RecitationsController {
   }
 
   @Get('students/:id/recitations')
-  @ApiOkResponse({ type: RecitationPageDto.Output })
+  @ApiResponseBody(HttpStatus.OK, RecitationPageDto)
   async list(
     @CurrentActor() actor: Actor,
     @Param() params: RecitationStudentParamsDto,
@@ -65,7 +66,7 @@ export class RecitationsController {
   }
 
   @Get('recitations/:id')
-  @ApiOkResponse({ type: RecitationDto.Output })
+  @ApiResponseBody(HttpStatus.OK, RecitationDto)
   async get(
     @CurrentActor() actor: Actor,
     @Param() params: RecitationParamsDto,
@@ -74,7 +75,7 @@ export class RecitationsController {
   }
 
   @Put('recitations/:id')
-  @ApiOkResponse({ type: RecitationDto.Output })
+  @ApiResponseBody(HttpStatus.OK, RecitationDto)
   async correct(
     @CurrentActor() actor: Actor,
     @Param() params: RecitationParamsDto,
