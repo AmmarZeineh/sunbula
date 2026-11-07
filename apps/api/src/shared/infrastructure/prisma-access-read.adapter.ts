@@ -1,7 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { TransactionHost } from '@nestjs-cls/transactional';
 import type { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
-import type { AccessReadPort } from '../application/access-read.port';
+import { validate as isUuid } from 'uuid';
+import type { AccessReadPort, MosqueAccessStatus } from '../application/access-read.port';
 
 @Injectable()
 export class PrismaAccessReadAdapter implements AccessReadPort {
@@ -13,5 +14,25 @@ export class PrismaAccessReadAdapter implements AccessReadPort {
       select: { isPlatformAdmin: true },
     });
     return row?.isPlatformAdmin ?? false;
+  }
+
+  async managerOf(mosqueId: string): Promise<string | null> {
+    return (await this.findMosque(mosqueId))?.managerAccountId ?? null;
+  }
+
+  async mosqueStatus(mosqueId: string): Promise<MosqueAccessStatus | null> {
+    return (await this.findMosque(mosqueId))?.status ?? null;
+  }
+
+  // A malformed id cannot name a mosque; checking it here keeps Postgres from
+  // rejecting the uuid cast with a 500 when a caller forwards an unvalidated id.
+  private async findMosque(
+    mosqueId: string,
+  ): Promise<{ managerAccountId: string; status: MosqueAccessStatus } | null> {
+    if (!isUuid(mosqueId)) return null;
+    return this.txHost.tx.mosque.findUnique({
+      where: { id: mosqueId },
+      select: { managerAccountId: true, status: true },
+    });
   }
 }

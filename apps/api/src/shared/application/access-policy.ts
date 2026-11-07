@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { DomainError } from '../domain/domain-error';
+import { mosqueDeactivated, mosqueNotFound } from '../domain/mosque-errors';
 import { ACCESS_READ_PORT, type AccessReadPort } from './access-read.port';
 import type { Actor } from './actor';
 
@@ -24,9 +25,21 @@ export class AccessPolicy {
     if (!(await this.read.isPlatformAdmin(actor.accountId))) throw notAllowed();
   }
 
-  /** Filled in by Task 9 (mosques): the actor manages this active mosque. */
-  async assertManagerOf(_actor: Actor, _mosqueId: string): Promise<void> {
-    throw notAllowed();
+  /**
+   * The actor is the mosque's current manager. Passes for a deactivated mosque too, so its
+   * manager can still read; writes must also call assertMosqueWritable.
+   */
+  async assertManagerOf(actor: Actor, mosqueId: string): Promise<void> {
+    const managerAccountId = await this.read.managerOf(mosqueId);
+    if (managerAccountId === null) throw mosqueNotFound();
+    if (managerAccountId !== actor.accountId) throw notAllowed();
+  }
+
+  /** Every write scoped to a mosque calls this: 409 MOSQUE_DEACTIVATED while deactivated. */
+  async assertMosqueWritable(mosqueId: string): Promise<void> {
+    const status = await this.read.mosqueStatus(mosqueId);
+    if (status === null) throw mosqueNotFound();
+    if (status === 'DEACTIVATED') throw mosqueDeactivated();
   }
 
   /** Filled in by Task 10 (circles): teacher of the circle OR manager of its mosque. */

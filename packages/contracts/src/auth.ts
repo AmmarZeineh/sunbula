@@ -1,8 +1,8 @@
 import { z } from 'zod';
+import { phoneSchema as phone } from './common';
 
 // Password length policy (min 8) is enforced by the API domain so it returns PASSWORD_TOO_SHORT;
 // the max bounds hashing cost.
-const phone = z.string().min(1).max(32);
 const password = z.string().max(128);
 const refreshToken = z.string().min(1).max(256);
 
