@@ -30,6 +30,7 @@ function setup(now = '2026-11-20T09:00:00Z') {
     mosqueId: MOSQUE,
     name: 'حلقة أ',
     teacherPhone: '+963944000001',
+    teacherName: 'بلال حداد',
     scheduleDays: [],
     createdAt: LONG_AGO,
   });
@@ -85,7 +86,8 @@ describe('MosqueOverviewQuery', () => {
         {
           circleId: 'circle-a',
           name: 'حلقة أ',
-          teacherName: '+963944000001',
+          teacherName: 'بلال حداد',
+          teacherPhone: '+963944000001',
           studentCount: 0,
           attendanceRate: null,
           pagesRecited: 0,
@@ -222,6 +224,7 @@ describe('NeedsAttentionQuery', () => {
       mosqueId: MOSQUE,
       name: 'حلقة ب',
       teacherPhone: '+963944000002',
+      teacherName: null,
       scheduleDays: [4, 5],
       createdAt: new Date('2026-11-14T08:00:00Z'),
     });
@@ -230,6 +233,7 @@ describe('NeedsAttentionQuery', () => {
       mosqueId: MOSQUE,
       name: 'حلقة ج',
       teacherPhone: '+963944000003',
+      teacherName: null,
       scheduleDays: [4],
       createdAt: LONG_AGO,
     });

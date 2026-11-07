@@ -8,6 +8,11 @@ import { AccountByPhoneResolver } from '../../identity';
 import { MOSQUE_REPOSITORY, type MosqueRepository } from './mosque.repository.port';
 import type { MosqueWithInvite } from './mosque-with-invite';
 
+export interface ReplaceManagerCommand {
+  managerPhone: string;
+  managerName: string;
+}
+
 /** Moves the MANAGER role to another phone number; the old manager's account stays. */
 @Injectable()
 export class ReplaceManagerUseCase {
@@ -18,11 +23,18 @@ export class ReplaceManagerUseCase {
   ) {}
 
   @Transactional()
-  async execute(actor: Actor, mosqueId: string, managerPhone: string): Promise<MosqueWithInvite> {
+  async execute(
+    actor: Actor,
+    mosqueId: string,
+    command: ReplaceManagerCommand,
+  ): Promise<MosqueWithInvite> {
     await this.access.assertPlatformAdmin(actor);
-    const phone = PhoneNumber.parse(managerPhone);
+    const phone = PhoneNumber.parse(command.managerPhone);
     const mosque = await loadMosque(this.mosques, mosqueId);
-    const manager = await this.managers.resolve(phone, actor.accountId);
+    const manager = await this.managers.resolve(
+      { phone, name: command.managerName },
+      actor.accountId,
+    );
     mosque.assignManager(manager.accountId);
     await this.mosques.save(mosque);
     return manager.invite ? { mosque, invite: manager.invite } : { mosque };

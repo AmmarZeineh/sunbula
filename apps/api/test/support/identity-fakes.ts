@@ -33,6 +33,9 @@ export class InMemoryAccounts implements AccountRepository {
   async findById(id: string): Promise<Account | null> {
     return this.byId.get(id) ?? null;
   }
+  async findByIds(ids: readonly string[]): Promise<Account[]> {
+    return ids.flatMap((id) => this.byId.get(id) ?? []);
+  }
   findByIdForUpdate(id: string): Promise<Account | null> {
     this.lockedIds.push(id);
     return this.findById(id);

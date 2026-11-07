@@ -8,6 +8,11 @@ import { CIRCLE_REPOSITORY, type CircleRepository } from './circle.repository.po
 import { type CircleWithInvite, withTeacherInvite } from './circle-with-invite';
 import { loadCircleForManagerWrite } from './load-managed-circle';
 
+export interface AssignTeacherCommand {
+  teacherPhone: string;
+  teacherName: string;
+}
+
 /** Moves the TEACHER role to another phone number; the old teacher's account stays. */
 @Injectable()
 export class AssignTeacherUseCase {
@@ -18,14 +23,22 @@ export class AssignTeacherUseCase {
   ) {}
 
   @Transactional()
-  async execute(actor: Actor, circleId: string, teacherPhone: string): Promise<CircleWithInvite> {
-    const phone = PhoneNumber.parse(teacherPhone);
+  async execute(
+    actor: Actor,
+    circleId: string,
+    command: AssignTeacherCommand,
+  ): Promise<CircleWithInvite> {
+    const phone = PhoneNumber.parse(command.teacherPhone);
     const circle = await loadCircleForManagerWrite(this.access, this.circles, actor, circleId);
     circle.assertActive();
-    const teacher = await this.accounts.resolve(phone, actor.accountId, {
-      mayIssueInvite: (accountId) =>
-        this.access.mayInviteNewRoleHolder(actor, accountId, circle.mosqueId),
-    });
+    const teacher = await this.accounts.resolve(
+      { phone, name: command.teacherName },
+      actor.accountId,
+      {
+        mayIssueInvite: (accountId) =>
+          this.access.mayInviteNewRoleHolder(actor, accountId, circle.mosqueId),
+      },
+    );
     circle.assignTeacher(teacher.accountId);
     await this.circles.save(circle);
     return withTeacherInvite(circle, teacher);

@@ -8,6 +8,7 @@ import { ACCOUNT_REPOSITORY, type AccountRepository } from './account.repository
 export interface Me {
   accountId: string;
   phone: string;
+  fullName: string | null;
   roles: Role[];
 }
 
@@ -25,6 +26,7 @@ export class GetMeUseCase {
     return {
       accountId: account.id,
       phone: account.phone,
+      fullName: account.fullName,
       roles: await this.roles.listRoles(account.id),
     };
   }

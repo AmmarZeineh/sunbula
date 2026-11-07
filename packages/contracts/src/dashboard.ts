@@ -6,15 +6,16 @@ export const mosqueOverviewQuerySchema = z.object({ month: localMonthSchema.opti
 export type MosqueOverviewQuery = z.infer<typeof mosqueOverviewQuerySchema>;
 
 /**
- * One active circle in the month. `teacherName` is the teacher's phone in E.164 (accounts carry
- * no name). `attendanceRate` is (PRESENT + LATE) / all records of the month's sessions, a
+ * One active circle in the month. `teacherName` is null while the teacher's account has no
+ * name; `teacherPhone` is E.164. `attendanceRate` is (PRESENT + LATE) / all records of the month's sessions, a
  * fraction in [0, 1], null without records. `pagesRecited` counts distinct (student, page)
  * pairs touched by recitations not graded REPEAT recorded in the month.
  */
 export const circleOverviewSchema = z.object({
   circleId: z.string(),
   name: z.string(),
-  teacherName: z.string(),
+  teacherName: z.string().nullable(),
+  teacherPhone: z.string(),
   studentCount: z.number().int(),
   attendanceRate: z.number().nullable(),
   pagesRecited: z.number().int(),

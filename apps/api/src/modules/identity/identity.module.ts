@@ -5,6 +5,7 @@ import { ACCESS_TOKEN_VERIFIER } from '../../shared/application/access-token-ver
 import { RoleSourceRegistry } from '../../shared/application/role-source.registry';
 import { APP_CONFIG, type AppConfig } from '../../shared/infrastructure/config';
 import { AccountByPhoneResolver } from './application/account-by-phone.resolver';
+import { AccountProfiles } from './application/account-profiles';
 import { AccountStatusService } from './application/account-status.service';
 import { ACCOUNT_REPOSITORY } from './application/account.repository.port';
 import { AdminRoleSource } from './application/admin-role.source';
@@ -21,6 +22,7 @@ import { RedeemInviteUseCase } from './application/redeem-invite.use-case';
 import { REFRESH_TOKEN_REPOSITORY } from './application/refresh-token.repository.port';
 import { RefreshUseCase } from './application/refresh.use-case';
 import { TokenIssuer } from './application/token-issuer';
+import { UpdateMeUseCase } from './application/update-me.use-case';
 import { ACCESS_TOKEN_SERVICE } from './application/token.port';
 import { Argon2Hasher } from './infrastructure/argon2-hasher';
 import { ACCESS_TOKEN_TTL, JwtTokenService } from './infrastructure/jwt-token.service';
@@ -64,12 +66,14 @@ import { MeController } from './presentation/me.controller';
     TokenIssuer,
     IssueInviteService,
     AccountByPhoneResolver,
+    AccountProfiles,
     AccountStatusService,
     RedeemInviteUseCase,
     LoginUseCase,
     RefreshUseCase,
     LogoutUseCase,
     GetMeUseCase,
+    UpdateMeUseCase,
     ChangePasswordUseCase,
     CreateAdminUseCase,
     AdminRoleSource,
@@ -81,6 +85,7 @@ import { MeController } from './presentation/me.controller';
     ACCESS_TOKEN_VERIFIER,
     IssueInviteService,
     AccountByPhoneResolver,
+    AccountProfiles,
     AccountStatusService,
   ],
 })

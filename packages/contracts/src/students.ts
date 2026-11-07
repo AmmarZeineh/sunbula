@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { inviteWithheldSchema, issuedInviteSchema, phoneSchema } from './common';
+import { inviteWithheldSchema, issuedInviteSchema, personNameSchema, phoneSchema } from './common';
 
 /** Trimmed, 1–120 characters (the API domain enforces the same rule). */
 export const studentNameSchema = z.string().trim().min(1).max(120);
@@ -17,12 +17,20 @@ export const mosqueStudentsParamsSchema = z.object({ mosqueId: z.uuid() });
 export type MosqueStudentsParams = z.infer<typeof mosqueStudentsParamsSchema>;
 
 /**
- * At least one guardian number. The API parses each (INVALID_PHONE), counts the same number
- * written differently once, and accepts at most 4 distinct numbers (TOO_MANY_GUARDIANS).
+ * A guardian's number and name. The name is kept only for an account that has none yet; an
+ * existing name belongs to its owner (who changes it via PATCH /me).
+ */
+export const guardianInputSchema = z.object({ phone: phoneSchema, name: personNameSchema });
+export type GuardianInput = z.infer<typeof guardianInputSchema>;
+
+/**
+ * At least one guardian. The API parses each number (INVALID_PHONE), counts the same number
+ * written differently once (the first entry's name wins), and accepts at most 4 distinct
+ * numbers (TOO_MANY_GUARDIANS).
  */
 export const createStudentRequestSchema = z.object({
   fullName: studentNameSchema,
-  guardianPhones: z.array(phoneSchema).min(1).max(16),
+  guardians: z.array(guardianInputSchema).min(1).max(16),
 });
 export type CreateStudentRequest = z.infer<typeof createStudentRequestSchema>;
 
@@ -33,7 +41,7 @@ export type RenameStudentRequest = z.infer<typeof renameStudentRequestSchema>;
 export const moveStudentRequestSchema = z.object({ circleId: z.uuid() });
 export type MoveStudentRequest = z.infer<typeof moveStudentRequestSchema>;
 
-export const addGuardianRequestSchema = z.object({ phone: phoneSchema });
+export const addGuardianRequestSchema = guardianInputSchema;
 export type AddGuardianRequest = z.infer<typeof addGuardianRequestSchema>;
 
 export const studentStatusSchema = z.enum(['ACTIVE', 'INACTIVE']);
@@ -50,10 +58,11 @@ export const studentSchema = z.object({
 });
 export type StudentResponse = z.infer<typeof studentSchema>;
 
-/** An active guardian; `phone` is E.164. */
+/** An active guardian; `phone` is E.164, `name` null while the account has no name. */
 export const guardianSchema = z.object({
   accountId: z.string(),
   phone: z.string(),
+  name: z.string().nullable(),
   addedAt: z.string(),
 });
 export type GuardianResponse = z.infer<typeof guardianSchema>;

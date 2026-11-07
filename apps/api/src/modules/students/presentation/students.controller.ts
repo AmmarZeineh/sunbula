@@ -128,7 +128,7 @@ export class StudentsController {
     @Param() params: StudentIdParamsDto,
     @Body() body: AddGuardianDto,
   ): Promise<AddGuardianResponseDto> {
-    return presentAddedGuardian(await this.addGuardian.execute(actor, params.id, body.phone));
+    return presentAddedGuardian(await this.addGuardian.execute(actor, params.id, body));
   }
 
   @Delete('students/:id/guardians/:accountId')

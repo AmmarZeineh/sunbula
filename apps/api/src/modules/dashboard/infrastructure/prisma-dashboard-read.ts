@@ -27,10 +27,14 @@ export class PrismaDashboardRead implements DashboardReadPort {
         name: true,
         scheduleDays: true,
         createdAt: true,
-        teacher: { select: { phone: true } },
+        teacher: { select: { phone: true, fullName: true } },
       },
     });
-    return rows.map(({ teacher, ...circle }) => ({ ...circle, teacherPhone: teacher.phone }));
+    return rows.map(({ teacher, ...circle }) => ({
+      ...circle,
+      teacherPhone: teacher.phone,
+      teacherName: teacher.fullName,
+    }));
   }
 
   async activeStudentCounts(

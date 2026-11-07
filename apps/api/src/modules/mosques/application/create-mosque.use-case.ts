@@ -12,6 +12,7 @@ import type { MosqueWithInvite } from './mosque-with-invite';
 export interface CreateMosqueCommand {
   name: string;
   managerPhone: string;
+  managerName: string;
 }
 
 /** Platform admin adds a mosque with its manager's phone number. */
@@ -28,7 +29,7 @@ export class CreateMosqueUseCase {
   async execute(actor: Actor, command: CreateMosqueCommand): Promise<MosqueWithInvite> {
     await this.access.assertPlatformAdmin(actor);
     const manager = await this.managers.resolve(
-      PhoneNumber.parse(command.managerPhone),
+      { phone: PhoneNumber.parse(command.managerPhone), name: command.managerName },
       actor.accountId,
     );
     const mosque = Mosque.create(command.name, manager.accountId, this.clock);

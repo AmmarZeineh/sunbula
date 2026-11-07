@@ -64,14 +64,19 @@ describe('transfers between mosques', () => {
 
   async function createMosque(name: string, managerPhone: string): Promise<string> {
     const r = await as(admin.accessToken)
-      .post('/admin/mosques', { name, managerPhone })
+      .post('/admin/mosques', { name, managerPhone, managerName: 'Manager' })
       .expect(201);
     return (r.body as { mosque: { id: string } }).mosque.id;
   }
 
   async function createCircle(by: LoggedIn, mosqueId: string, teacherPhone: string) {
     const r = await as(by.accessToken)
-      .post(`/mosques/${mosqueId}/circles`, { name: 'Circle', teacherPhone, scheduleDays: [0] })
+      .post(`/mosques/${mosqueId}/circles`, {
+        name: 'Circle',
+        teacherPhone,
+        teacherName: 'Teacher',
+        scheduleDays: [0],
+      })
       .expect(201);
     return (r.body as { circle: { id: string } }).circle.id;
   }
@@ -80,7 +85,10 @@ describe('transfers between mosques', () => {
   async function studentWithGuardian() {
     const phone = newPhone();
     const r = await as(teacherA.accessToken)
-      .post(`/circles/${circleA}/students`, { fullName: 'Omar', guardianPhones: [phone] })
+      .post(`/circles/${circleA}/students`, {
+        fullName: 'Omar',
+        guardians: [{ phone, name: 'Guardian' }],
+      })
       .expect(201);
     const created = r.body as CreatedBody;
     const redeemed = await http()
@@ -309,7 +317,7 @@ describe('transfer redeem throttling', () => {
     const created = await request(t.app.getHttpServer())
       .post('/api/v1/admin/mosques')
       .set(bearer(admin.accessToken))
-      .send({ name: 'Mosque', managerPhone: manager.phone })
+      .send({ name: 'Mosque', managerPhone: manager.phone, managerName: 'Manager' })
       .expect(201);
     const mosqueId = (created.body as { mosque: { id: string } }).mosque.id;
     const attempt = (token: string) =>

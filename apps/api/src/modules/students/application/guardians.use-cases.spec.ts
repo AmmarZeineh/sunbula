@@ -11,6 +11,8 @@ import { RemoveGuardianUseCase } from './remove-guardian.use-case';
 const PHONE_OF_TEACHER_B = '+963944000011';
 const PHONE_OF_OTHER_TEACHER = '+963944000012';
 
+const guardian = (phone: string, name = 'Fatima Saleh') => ({ phone, name });
+
 async function setup() {
   const bed = await studentsTestBed();
   return {
@@ -40,10 +42,15 @@ describe('guardian use cases', () => {
     it('adds a guardian with an invite for a new number, without one for an active account', async () => {
       const { add, accounts, guardianships, seedStudent, teacherA } = await setup();
       const student = await seedStudent();
-      const fresh = await add.execute(teacherA, student.id, '0944 000 300');
+      const fresh = await add.execute(teacherA, student.id, guardian('0944 000 300'));
       expect(fresh.invite?.whatsappUrl).toMatch(/^https:\/\/wa\.me\/963944000300\?/);
-      accounts.add(PhoneNumber.parse('+963944000301'), 'hashed:pw');
-      expect(await add.execute(teacherA, student.id, '+963944000301')).toEqual({});
+      expect((await accounts.findByPhone(PhoneNumber.parse('+963944000300')))?.fullName).toBe(
+        'Fatima Saleh',
+      );
+      const active = accounts.add(PhoneNumber.parse('+963944000301'), 'hashed:pw');
+      active.rename('Huda Saleh');
+      expect(await add.execute(teacherA, student.id, guardian('+963944000301'))).toEqual({});
+      expect(active.fullName).toBe('Huda Saleh');
       expect(await guardianships.countActive(student.id)).toBe(3);
     });
 
@@ -51,7 +58,7 @@ describe('guardian use cases', () => {
       const { add, guardianships, invites, seedStudent, teacherA } = await setup();
       const student = await seedStudent(['+963944000100']);
       const invitesBefore = invites.byId.size;
-      expect(await add.execute(teacherA, student.id, '0944 000 100')).toEqual({});
+      expect(await add.execute(teacherA, student.id, guardian('0944 000 100'))).toEqual({});
       expect(await guardianships.countActive(student.id)).toBe(1);
       expect(invites.byId.size).toBe(invitesBefore);
     });
@@ -59,8 +66,10 @@ describe('guardian use cases', () => {
     it('caps a student at four guardians', async () => {
       const { add, seedStudent, teacherA } = await setup();
       const student = await seedStudent(['+963944000100', '+963944000101', '+963944000102']);
-      await add.execute(teacherA, student.id, '+963944000103');
-      await expect(add.execute(teacherA, student.id, '+963944000104')).rejects.toMatchObject({
+      await add.execute(teacherA, student.id, guardian('+963944000103'));
+      await expect(
+        add.execute(teacherA, student.id, guardian('+963944000104')),
+      ).rejects.toMatchObject({
         code: 'TOO_MANY_GUARDIANS',
       });
     });
@@ -68,14 +77,18 @@ describe('guardian use cases', () => {
     it('forbids a teacher of another circle and a guardian; refuses an inactive student', async () => {
       const { add, deactivate, seedStudent, accountIdOf, teacherB, manager } = await setup();
       const student = await seedStudent(['+963944000100']);
-      const guardian = { accountId: await accountIdOf('+963944000100') };
-      for (const actor of [teacherB, guardian]) {
-        await expect(add.execute(actor, student.id, '+963944000300')).rejects.toMatchObject({
+      const parent = { accountId: await accountIdOf('+963944000100') };
+      for (const actor of [teacherB, parent]) {
+        await expect(
+          add.execute(actor, student.id, guardian('+963944000300')),
+        ).rejects.toMatchObject({
           code: 'NOT_ALLOWED',
         });
       }
       await deactivate.execute(manager, student.id);
-      await expect(add.execute(manager, student.id, '+963944000300')).rejects.toMatchObject({
+      await expect(
+        add.execute(manager, student.id, guardian('+963944000300')),
+      ).rejects.toMatchObject({
         code: 'STUDENT_INACTIVE',
       });
     });
@@ -83,9 +96,11 @@ describe('guardian use cases', () => {
     it('lets the manager add a guardian; refused while the mosque is deactivated', async () => {
       const { add, seedStudent, manager, deactivateMosque } = await setup();
       const student = await seedStudent();
-      await add.execute(manager, student.id, '+963944000300');
+      await add.execute(manager, student.id, guardian('+963944000300'));
       await deactivateMosque();
-      await expect(add.execute(manager, student.id, '+963944000301')).rejects.toMatchObject({
+      await expect(
+        add.execute(manager, student.id, guardian('+963944000301')),
+      ).rejects.toMatchObject({
         code: 'MOSQUE_DEACTIVATED',
       });
     });
@@ -107,7 +122,7 @@ describe('guardian use cases', () => {
       const before = await bed.invites.findActiveByAccount(account.id);
       const { student, invites } = await bed.create.execute(bed.teacherA, bed.circleA.id, {
         fullName: 'Omar',
-        guardianPhones: [PENDING, '+963944000400'],
+        guardians: [guardian(PENDING), guardian('+963944000400')],
       });
       expect(invites).toEqual([
         { phone: PENDING, inviteWithheld: true },
@@ -122,7 +137,7 @@ describe('guardian use cases', () => {
       const { account } = await pendingManagerElsewhere(bed);
       const before = await bed.invites.findActiveByAccount(account.id);
       const student = await bed.seedStudent();
-      await expect(bed.add.execute(bed.teacherA, student.id, PENDING)).resolves.toEqual({
+      await expect(bed.add.execute(bed.teacherA, student.id, guardian(PENDING))).resolves.toEqual({
         inviteWithheld: true,
       });
       for (const actor of [bed.teacherA, bed.manager]) {
@@ -150,13 +165,15 @@ describe('guardian use cases', () => {
       const account = await coTeacher(bed);
       const before = await bed.invites.findActiveByAccount(account.id);
       const student = await bed.seedStudent();
-      await expect(bed.add.execute(bed.teacherA, student.id, CO_TEACHER)).resolves.toEqual({
+      await expect(
+        bed.add.execute(bed.teacherA, student.id, guardian(CO_TEACHER)),
+      ).resolves.toEqual({
         inviteWithheld: true,
       });
       expect((await bed.invites.findActiveByAccount(account.id))?.id).toBe(before?.id);
 
       const other = await bed.seedStudent();
-      const byManager = await bed.add.execute(bed.manager, other.id, CO_TEACHER);
+      const byManager = await bed.add.execute(bed.manager, other.id, guardian(CO_TEACHER));
       expect(byManager.invite?.code).toEqual(expect.any(String));
     });
 
@@ -164,7 +181,7 @@ describe('guardian use cases', () => {
       const bed = await setup();
       const account = await coTeacher(bed);
       const student = await bed.seedStudent();
-      await bed.add.execute(bed.manager, student.id, CO_TEACHER);
+      await bed.add.execute(bed.manager, student.id, guardian(CO_TEACHER));
       bed.accounts.lockedIds.length = 0;
       await expect(bed.invite.execute(bed.teacherA, student.id, account.id)).resolves.toEqual({
         inviteWithheld: true,
@@ -179,7 +196,7 @@ describe('guardian use cases', () => {
   it('locks the student row on every guardian write', async () => {
     const { add, remove, invite, students, seedStudent, accountIdOf, teacherA } = await setup();
     const student = await seedStudent(['+963944000100']);
-    await add.execute(teacherA, student.id, '+963944000300');
+    await add.execute(teacherA, student.id, guardian('+963944000300'));
     await remove.execute(teacherA, student.id, await accountIdOf('+963944000300'));
     await invite.execute(teacherA, student.id, await accountIdOf('+963944000100'));
     expect(students.lockedIds).toEqual([student.id, student.id, student.id]);
@@ -203,7 +220,7 @@ describe('guardian use cases', () => {
       );
       expect(rows).toEqual([expect.objectContaining({ removedAt: expect.any(Date) })]);
 
-      await add.execute(teacherA, student.id, '+963944000101');
+      await add.execute(teacherA, student.id, guardian('+963944000101'));
       expect(
         [...guardianships.rows.values()].filter((g) => g.accountId === leaving.accountId),
       ).toHaveLength(2);

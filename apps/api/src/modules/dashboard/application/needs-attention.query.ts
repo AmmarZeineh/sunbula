@@ -72,8 +72,7 @@ export class NeedsAttentionQuery {
       )
       .sort(
         (a, b) =>
-          (a.lastRecitationAt?.getTime() ?? -Infinity) -
-            (b.lastRecitationAt?.getTime() ?? -Infinity) ||
+          neverFirstThenOldest(a.lastRecitationAt, b.lastRecitationAt) ||
           byName(
             { name: a.student.fullName, id: a.student.id },
             { name: b.student.fullName, id: b.student.id },
@@ -120,4 +119,10 @@ export class NeedsAttentionQuery {
 
     return { studentsWithoutRecitation, frequentAbsences, missedSessions };
   }
+}
+
+/** Ascending by instant, with null (never) before any instant and equal to another null. */
+function neverFirstThenOldest(a: Date | null, b: Date | null): number {
+  if (a === null || b === null) return (a === null ? 0 : 1) - (b === null ? 0 : 1);
+  return a.getTime() - b.getTime();
 }

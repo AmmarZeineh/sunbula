@@ -34,6 +34,7 @@ export function presentStudentView(view: StudentView): StudentDetailDto | Studen
     guardians: view.guardians.map((g) => ({
       accountId: g.accountId,
       phone: g.phone,
+      name: g.fullName,
       addedAt: g.addedAt.toISOString(),
     })),
   };

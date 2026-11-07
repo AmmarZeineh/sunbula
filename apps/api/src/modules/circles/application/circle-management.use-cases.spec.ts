@@ -10,6 +10,11 @@ import { IssueTeacherInviteUseCase } from './issue-teacher-invite.use-case';
 import { ListCirclesUseCase } from './list-circles.use-case';
 import { UpdateCircleUseCase } from './update-circle.use-case';
 
+const teacher = (teacherPhone: string, teacherName = 'Bilal Haddad') => ({
+  teacherPhone,
+  teacherName,
+});
+
 function setup() {
   const bed = circlesTestBed();
   return {
@@ -43,13 +48,14 @@ describe('circle management use cases', () => {
   it('moves the circle to another teacher, returning an invite only for a new account', async () => {
     const { assign, accounts, manager, seedCircle } = setup();
     const circle = await seedCircle();
-    const toManager = await assign.execute(manager, circle.id, '0944 000 001');
+    const toManager = await assign.execute(manager, circle.id, teacher('0944 000 001'));
     expect(toManager).toEqual({
       circle: expect.objectContaining({ teacherAccountId: manager.accountId }),
     });
-    const toNew = await assign.execute(manager, circle.id, '+963944000099');
+    const toNew = await assign.execute(manager, circle.id, teacher('+963944000099'));
     const created = await accounts.findByPhone(PhoneNumber.parse('+963944000099'));
     expect(toNew.circle.teacherAccountId).toBe(created?.id);
+    expect(created?.fullName).toBe('Bilal Haddad');
     expect(toNew.invite?.whatsappUrl).toMatch(/^https:\/\/wa\.me\/963944000099\?/);
     expect(await accounts.findById(circle.teacherAccountId)).not.toBeNull();
   });
@@ -69,7 +75,7 @@ describe('circle management use cases', () => {
     for (const attempt of [
       update.execute(manager, circle.id, {}),
       update.execute(manager, circle.id, { name: 'X' }),
-      assign.execute(manager, circle.id, '+963944000001'),
+      assign.execute(manager, circle.id, teacher('+963944000001')),
       invite.execute(manager, circle.id),
     ]) {
       await expect(attempt).rejects.toMatchObject({ code: 'CIRCLE_ARCHIVED', kind: 'conflict' });
@@ -98,7 +104,7 @@ describe('circle management use cases', () => {
       const bed = setup();
       const { account } = await pendingManagerElsewhere(bed);
       const circle = await bed.seedCircle();
-      const result = await bed.assign.execute(bed.manager, circle.id, '+963944000077');
+      const result = await bed.assign.execute(bed.manager, circle.id, teacher('+963944000077'));
       expect(result).toEqual({
         circle: expect.objectContaining({ teacherAccountId: account.id }),
         inviteWithheld: true,
@@ -200,7 +206,7 @@ describe('circle management use cases', () => {
           case 'update':
             return bed.update.execute(actor, id, { name: 'X' });
           case 'assign':
-            return bed.assign.execute(actor, id, '+963944000001');
+            return bed.assign.execute(actor, id, teacher('+963944000001'));
           case 'archive':
             return bed.archive.execute(actor, id);
           case 'invite':

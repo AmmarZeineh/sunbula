@@ -10,6 +10,8 @@ datasource db {
 model Account {
   id              String            @id @db.Uuid
   phone           String            @unique
+  /// Display name; null for accounts created before names existed.
+  fullName        String?
   passwordHash    String?
   isPlatformAdmin Boolean           @default(false)
   createdAt       DateTime          @default(now()) @db.Timestamptz(3)

@@ -5,8 +5,10 @@ export const DASHBOARD_READ = Symbol('DASHBOARD_READ');
 export interface ActiveCircle {
   id: string;
   name: string;
-  /** The teacher's phone in E.164; accounts carry no name. */
+  /** The teacher's phone in E.164. */
   teacherPhone: string;
+  /** Null while the teacher's account has no name. */
+  teacherName: string | null;
   /** Weekdays the circle meets, 0 = Sunday. */
   scheduleDays: number[];
   createdAt: Date;

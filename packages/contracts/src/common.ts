@@ -3,6 +3,9 @@ import { z } from 'zod';
 /** A phone number as typed by a person; the API parses it (default region SY) → INVALID_PHONE. */
 export const phoneSchema = z.string().min(1).max(32);
 
+/** A person's display name: trimmed, 1–120 characters (the API domain enforces the same rule). */
+export const personNameSchema = z.string().trim().min(1).max(120);
+
 /** An invite code ready to send from the sender's phone via the wa.me link. */
 export const issuedInviteSchema = z.object({
   code: z.string(),

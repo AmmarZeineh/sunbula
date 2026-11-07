@@ -9,7 +9,7 @@ import {
   type CircleRepository,
 } from '../../circles/application/circle.repository.port';
 import { AccountByPhoneResolver } from '../../identity';
-import { Guardianship, parseGuardianPhones } from '../domain/guardianship';
+import { type GuardianInput, Guardianship, parseGuardians } from '../domain/guardianship';
 import { Student } from '../domain/student';
 import { type GuardianInvite, inviteOutcome } from './guardian-invite';
 import {
@@ -20,7 +20,7 @@ import { STUDENT_REPOSITORY, type StudentRepository } from './student.repository
 
 export interface CreateStudentCommand {
   fullName: string;
-  guardianPhones: readonly string[];
+  guardians: readonly GuardianInput[];
 }
 
 export interface CreatedStudent {
@@ -28,7 +28,10 @@ export interface CreatedStudent {
   invites: GuardianInvite[];
 }
 
-/** The circle's teacher (or the mosque's manager) adds a student with their guardians' numbers. */
+/**
+ * The circle's teacher (or the mosque's manager) adds a student with their guardians' numbers
+ * and names (a name is kept only for an account that has none, see AccountByPhoneResolver).
+ */
 @Injectable()
 export class CreateStudentUseCase {
   constructor(
@@ -53,21 +56,21 @@ export class CreateStudentUseCase {
     await this.access.assertMosqueWritable(circle.mosqueId);
 
     const student = Student.create({ fullName: command.fullName, circle }, this.clock);
-    const phones = parseGuardianPhones(command.guardianPhones);
+    const guardians = parseGuardians(command.guardians);
     await this.students.save(student);
 
     const invites: GuardianInvite[] = [];
     const mayIssueInvite = (accountId: string) =>
       this.access.mayInviteNewRoleHolder(actor, accountId, circle.mosqueId);
-    for (const phone of phones) {
-      const guardian = await this.accounts.resolve(phone, actor.accountId, { mayIssueInvite });
+    for (const person of guardians) {
+      const guardian = await this.accounts.resolve(person, actor.accountId, { mayIssueInvite });
       await this.guardianships.save(
         Guardianship.add(
           { studentId: student.id, accountId: guardian.accountId, addedBy: actor.accountId },
           this.clock,
         ),
       );
-      invites.push({ phone: phone.e164, ...inviteOutcome(guardian) });
+      invites.push({ phone: person.phone.e164, ...inviteOutcome(guardian) });
     }
     return { student, invites };
   }

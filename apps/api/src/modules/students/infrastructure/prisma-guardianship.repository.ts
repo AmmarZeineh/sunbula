@@ -28,15 +28,20 @@ export class PrismaGuardianshipRepository implements GuardianshipRepository {
     return this.txHost.tx.studentGuardian.count({ where: { studentId, removedAt: null } });
   }
 
-  async listActiveWithPhones(studentId: string): Promise<GuardianView[]> {
+  async listActiveWithAccounts(studentId: string): Promise<GuardianView[]> {
     const rows = await this.txHost.tx.studentGuardian.findMany({
       where: { studentId, removedAt: null },
       orderBy: OLDEST_FIRST,
-      select: { accountId: true, addedAt: true, account: { select: { phone: true } } },
+      select: {
+        accountId: true,
+        addedAt: true,
+        account: { select: { phone: true, fullName: true } },
+      },
     });
     return rows.map((r) => ({
       accountId: r.accountId,
       phone: r.account.phone,
+      fullName: r.account.fullName,
       addedAt: r.addedAt,
     }));
   }

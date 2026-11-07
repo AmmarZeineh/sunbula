@@ -173,7 +173,7 @@ describe('dashboard', () => {
     t = await createTestApp({ overrides: [{ provide: CLOCK, useValue: new FixedClock(NOW) }] });
     manager = (await seedAccount(t, '+963944930001')).accountId;
     otherManager = (await seedAccount(t, '+963944930002')).accountId;
-    teacher = (await seedAccount(t, '+963944930003')).accountId;
+    teacher = (await seedAccount(t, '+963944930003', { fullName: 'بلال حداد' })).accountId;
     mosque = await seedMosque(manager);
     otherMosque = await seedMosque(otherManager);
     // Meets on Thursdays (4); yesterday 2026-11-19 was one, with no session.
@@ -221,7 +221,8 @@ describe('dashboard', () => {
           {
             circleId: circle,
             name: 'حلقة أ',
-            teacherName: '+963944930003',
+            teacherName: 'بلال حداد',
+            teacherPhone: '+963944930003',
             studentCount: 2,
             attendanceRate: 2 / 6, // PRESENT + LATE of 3 ABSENT, PRESENT, LATE, EXCUSED
             pagesRecited: mushaf.pagesOf(NABA).length + mushaf.pagesOf(FATIHA).length,

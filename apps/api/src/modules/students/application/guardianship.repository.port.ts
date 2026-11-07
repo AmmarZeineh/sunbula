@@ -5,6 +5,8 @@ export interface GuardianView {
   accountId: string;
   /** E.164. */
   phone: string;
+  /** Null while the guardian's account has no name. */
+  fullName: string | null;
   addedAt: Date;
 }
 
@@ -20,7 +22,7 @@ export interface GuardianshipRepository {
   findActive(studentId: string, accountId: string): Promise<Guardianship | null>;
   countActive(studentId: string): Promise<number>;
   /** Oldest first. */
-  listActiveWithPhones(studentId: string): Promise<GuardianView[]>;
+  listActiveWithAccounts(studentId: string): Promise<GuardianView[]>;
   /** Oldest guardianship first. */
   listActiveStudentsOf(accountId: string): Promise<GuardedStudent[]>;
   /** Inserts a new guardianship or updates an existing one. */

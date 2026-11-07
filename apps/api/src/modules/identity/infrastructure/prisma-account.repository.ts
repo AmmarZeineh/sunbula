@@ -12,6 +12,7 @@ function toDomain(row: AccountRow): Account {
   return Account.restore({
     id: row.id,
     phone: row.phone,
+    fullName: row.fullName,
     passwordHash: row.passwordHash,
     isPlatformAdmin: row.isPlatformAdmin,
     createdAt: row.createdAt,
@@ -46,6 +47,14 @@ export class PrismaAccountRepository implements AccountRepository {
     return row ? toDomain(row) : null;
   }
 
+  async findByIds(ids: readonly string[]): Promise<Account[]> {
+    // Malformed ids name nothing; avoids a 500 from the uuid column.
+    const valid = ids.filter((id) => isUuid(id));
+    if (valid.length === 0) return [];
+    const rows = await this.txHost.tx.account.findMany({ where: { id: { in: valid } } });
+    return rows.map(toDomain);
+  }
+
   async upsertByPhone(phone: PhoneNumber): Promise<Account> {
     const row = await this.txHost.tx.account.upsert({
       where: { phone: phone.e164 },
@@ -58,7 +67,11 @@ export class PrismaAccountRepository implements AccountRepository {
   async save(account: Account): Promise<void> {
     await this.txHost.tx.account.update({
       where: { id: account.id },
-      data: { passwordHash: account.passwordHash, isPlatformAdmin: account.isPlatformAdmin },
+      data: {
+        fullName: account.fullName,
+        passwordHash: account.passwordHash,
+        isPlatformAdmin: account.isPlatformAdmin,
+      },
     });
   }
 }

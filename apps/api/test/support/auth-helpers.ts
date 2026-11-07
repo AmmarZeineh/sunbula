@@ -19,11 +19,18 @@ export interface LoggedIn extends SeededAccount {
   refreshToken: string;
 }
 
+export interface SeedOptions {
+  password?: string;
+  isPlatformAdmin?: boolean;
+  /** No name by default, like an account created before names existed. */
+  fullName?: string;
+}
+
 /** Inserts an account with a real argon2 password hash, bypassing the invite flow. */
 export async function seedAccount(
   t: TestApp,
   phone: string,
-  options: { password?: string; isPlatformAdmin?: boolean } = {},
+  options: SeedOptions = {},
 ): Promise<SeededAccount> {
   const password = options.password ?? DEFAULT_PASSWORD;
   const hasher = t.app.get<PasswordHasher>(PASSWORD_HASHER);
@@ -31,6 +38,7 @@ export async function seedAccount(
     data: {
       id: newId(),
       phone,
+      fullName: options.fullName ?? null,
       passwordHash: await hasher.hash(password),
       isPlatformAdmin: options.isPlatformAdmin ?? false,
     },
@@ -55,7 +63,7 @@ export async function login(
 export async function seedLoggedIn(
   t: TestApp,
   phone: string,
-  options: { password?: string; isPlatformAdmin?: boolean } = {},
+  options: SeedOptions = {},
 ): Promise<LoggedIn> {
   const account = await seedAccount(t, phone, options);
   return { ...account, ...(await login(t, phone, account.password)) };

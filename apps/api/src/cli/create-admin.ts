@@ -5,20 +5,26 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from '../app.module';
 import { CreateAdminUseCase } from '../modules/identity/application/create-admin.use-case';
 
-const USAGE = 'Usage: pnpm --filter api cli:create-admin --phone <phone> --password <password>';
+const USAGE =
+  'Usage: pnpm --filter api cli:create-admin --phone <phone> --password <password> --name <name>';
 
 /**
- * Creates or promotes the platform admin for `--phone`, setting `--password`.
+ * Creates or promotes the platform admin for `--phone`, setting `--password`; `--name` names
+ * the account unless it already has a name.
  * Returns the account id. Kept separate from `main` so tests can run it on a test app.
  */
 export async function createAdmin(app: INestApplicationContext, argv: string[]): Promise<string> {
   const { values } = parseArgs({
     args: argv,
-    options: { phone: { type: 'string' }, password: { type: 'string' } },
+    options: { phone: { type: 'string' }, password: { type: 'string' }, name: { type: 'string' } },
     strict: true,
   });
-  if (!values.phone || !values.password) throw new Error(USAGE);
-  return app.get(CreateAdminUseCase).execute({ phone: values.phone, password: values.password });
+  if (!values.phone || !values.password || values.name === undefined) throw new Error(USAGE);
+  return app.get(CreateAdminUseCase).execute({
+    phone: values.phone,
+    password: values.password,
+    fullName: values.name,
+  });
 }
 
 async function main(): Promise<void> {

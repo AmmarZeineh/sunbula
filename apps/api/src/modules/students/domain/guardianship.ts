@@ -24,15 +24,27 @@ function tooManyGuardians(): DomainError {
   );
 }
 
+/** A guardian as given for a new student: a number as typed and the name to show. */
+export interface GuardianInput {
+  phone: string;
+  name: string;
+}
+
+export interface ParsedGuardian {
+  phone: PhoneNumber;
+  name: string;
+}
+
 /**
- * The guardian numbers given for a new student: each parsed to E.164 (INVALID_PHONE), the
- * same number written differently counted once, 1–4 distinct numbers, first-seen order.
+ * The guardians given for a new student: each number parsed to E.164 (INVALID_PHONE), the same
+ * number written differently counted once (the first entry's name wins), 1–4 distinct
+ * numbers, first-seen order. Names are checked when the account is resolved.
  */
-export function parseGuardianPhones(raw: readonly string[]): PhoneNumber[] {
-  const byE164 = new Map<string, PhoneNumber>();
-  for (const value of raw) {
+export function parseGuardians(raw: readonly GuardianInput[]): ParsedGuardian[] {
+  const byE164 = new Map<string, ParsedGuardian>();
+  for (const { phone: value, name } of raw) {
     const phone = PhoneNumber.parse(value);
-    if (!byE164.has(phone.e164)) byE164.set(phone.e164, phone);
+    if (!byE164.has(phone.e164)) byE164.set(phone.e164, { phone, name });
   }
   if (byE164.size === 0) {
     throw new DomainError(

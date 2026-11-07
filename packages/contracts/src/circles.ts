@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { inviteWithheldSchema, issuedInviteSchema, phoneSchema } from './common';
+import { inviteWithheldSchema, issuedInviteSchema, personNameSchema, phoneSchema } from './common';
 
 /** Trimmed, 1–120 characters (the API domain enforces the same rule). */
 export const circleNameSchema = z.string().trim().min(1).max(120);
@@ -26,9 +26,11 @@ export const listCirclesQuerySchema = z.object({
 });
 export type ListCirclesQuery = z.infer<typeof listCirclesQuerySchema>;
 
+/** `teacherName` names the teacher's account only if it has no name yet. */
 export const createCircleRequestSchema = z.object({
   name: circleNameSchema,
   teacherPhone: phoneSchema,
+  teacherName: personNameSchema,
   scheduleDays: scheduleDaysSchema,
 });
 export type CreateCircleRequest = z.infer<typeof createCircleRequestSchema>;
@@ -39,17 +41,24 @@ export const updateCircleRequestSchema = z.object({
 });
 export type UpdateCircleRequest = z.infer<typeof updateCircleRequestSchema>;
 
-export const assignTeacherRequestSchema = z.object({ teacherPhone: phoneSchema });
+/** `teacherName` names the teacher's account only if it has no name yet. */
+export const assignTeacherRequestSchema = z.object({
+  teacherPhone: phoneSchema,
+  teacherName: personNameSchema,
+});
 export type AssignTeacherRequest = z.infer<typeof assignTeacherRequestSchema>;
 
 export const circleStatusSchema = z.enum(['ACTIVE', 'ARCHIVED']);
 export type CircleStatus = z.infer<typeof circleStatusSchema>;
 
+/** `teacherPhone` is E.164; `teacherName` is null while the teacher's account has no name. */
 export const circleSchema = z.object({
   id: z.string(),
   mosqueId: z.string(),
   name: z.string(),
   teacherAccountId: z.string(),
+  teacherPhone: z.string(),
+  teacherName: z.string().nullable(),
   scheduleDays: z.array(z.number()),
   status: circleStatusSchema,
   createdAt: z.string(),

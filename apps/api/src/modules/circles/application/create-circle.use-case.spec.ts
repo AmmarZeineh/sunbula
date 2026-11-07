@@ -10,7 +10,12 @@ function setup() {
   return { ...bed, useCase };
 }
 
-const command = { name: ' Juz Amma ', teacherPhone: '0944 000 010', scheduleDays: [4, 1] };
+const command = {
+  name: ' Juz Amma ',
+  teacherPhone: '0944 000 010',
+  teacherName: ' Bilal Haddad ',
+  scheduleDays: [4, 1],
+};
 
 describe('CreateCircleUseCase', () => {
   it('creates the teacher account and returns an invite for a new number', async () => {
@@ -18,6 +23,7 @@ describe('CreateCircleUseCase', () => {
     const result = await useCase.execute(manager, mosque.id, command);
 
     const teacher = await accounts.findByPhone(PhoneNumber.parse('+963944000010'));
+    expect(teacher?.fullName).toBe('Bilal Haddad');
     expect(result.circle.toProps()).toMatchObject({
       mosqueId: mosque.id,
       name: 'Juz Amma',
@@ -32,14 +38,16 @@ describe('CreateCircleUseCase', () => {
     expect(await circles.findById(result.circle.id)).not.toBeNull();
   });
 
-  it('lets the manager be the teacher, without an invite', async () => {
-    const { useCase, manager, mosque } = setup();
+  it("lets the manager be the teacher, without an invite or touching the manager's name", async () => {
+    const { useCase, accounts, manager, mosque } = setup();
+    (await accounts.findById(manager.accountId))?.rename('Ahmad Khalil');
     const result = await useCase.execute(manager, mosque.id, {
       ...command,
       teacherPhone: '+963944000001',
     });
     expect(result.circle.teacherAccountId).toBe(manager.accountId);
     expect(result).not.toHaveProperty('invite');
+    expect((await accounts.findById(manager.accountId))?.fullName).toBe('Ahmad Khalil');
   });
 
   it('rejects another mosque’s manager, an unknown mosque and a deactivated mosque', async () => {

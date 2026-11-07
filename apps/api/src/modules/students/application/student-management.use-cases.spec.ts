@@ -32,7 +32,10 @@ describe('student management use cases', () => {
       expect(detail.scope).toBe('current');
       if (detail.scope !== 'current') return;
       expect(detail.student.id).toBe(student.id);
-      expect(detail.guardians.map((g) => g.phone)).toEqual(['+963944000100', '+963944000101']);
+      expect(detail.guardians.map((g) => [g.phone, g.fullName])).toEqual([
+        ['+963944000100', 'Guardian'],
+        ['+963944000101', 'Guardian'],
+      ]);
     });
 
     it('forbids the guardian of another child and a teacher in another mosque', async () => {
