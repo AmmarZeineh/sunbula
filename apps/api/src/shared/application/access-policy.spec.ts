@@ -150,6 +150,16 @@ describe('AccessPolicy', () => {
     });
   });
 
+  describe('isManagerOf', () => {
+    it('is true only for the current manager, also while the mosque is deactivated', async () => {
+      await expect(policy.isManagerOf(manager, 'active')).resolves.toBe(true);
+      await expect(policy.isManagerOf(manager, 'deactivated')).resolves.toBe(true);
+      await expect(policy.isManagerOf(teacher, 'active')).resolves.toBe(false);
+      await expect(policy.isManagerOf(admin, 'active')).resolves.toBe(false);
+      await expect(policy.isManagerOf(manager, 'missing')).resolves.toBe(false);
+    });
+  });
+
   describe('assertMosqueWritable', () => {
     it('passes for an active mosque', async () => {
       await expect(policy.assertMosqueWritable('active')).resolves.toBeUndefined();

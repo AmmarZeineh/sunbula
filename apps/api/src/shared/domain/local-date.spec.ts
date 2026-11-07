@@ -15,6 +15,10 @@ describe('LocalDate', () => {
     clock.set(new Date('2026-12-31T22:00:00Z'));
     expect(LocalDate.today(clock).iso).toBe('2027-01-01');
   });
+  it('ofInstant gives the Damascus calendar date of an instant', () => {
+    expect(LocalDate.ofInstant(new Date('2026-11-04T20:59:59.999Z')).iso).toBe('2026-11-04');
+    expect(LocalDate.ofInstant(new Date('2026-11-04T21:00:00Z')).iso).toBe('2026-11-05');
+  });
   it('parses and rejects invalid ISO dates', () => {
     expect(LocalDate.parse('2026-02-28').iso).toBe('2026-02-28');
     expect(() => LocalDate.parse('2026-02-30')).toThrow(

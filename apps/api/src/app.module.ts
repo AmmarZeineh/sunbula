@@ -10,9 +10,12 @@ import { MosquesModule } from './modules/mosques/mosques.module';
 import { CirclesModule } from './modules/circles/circles.module';
 import { StudentsModule } from './modules/students/students.module';
 import { PaperHistoryModule } from './modules/paper-history/paper-history.module';
+import { AttendanceModule } from './modules/attendance/attendance.module';
 import { AccessModule } from './shared/infrastructure/access.module';
+import { NotificationOutboxModule } from './shared/infrastructure/notification-outbox.module';
 import { PrismaModule } from './shared/infrastructure/prisma/prisma.module';
 import { PrismaService } from './shared/infrastructure/prisma/prisma.service';
+import { RevisionsModule } from './shared/infrastructure/revisions.module';
 import { SharedModule } from './shared/infrastructure/shared.module';
 import { AuthGuard } from './shared/presentation/auth.guard';
 
@@ -21,11 +24,14 @@ import { AuthGuard } from './shared/presentation/auth.guard';
     SharedModule,
     PrismaModule,
     AccessModule,
+    RevisionsModule,
+    NotificationOutboxModule,
     IdentityModule,
     MosquesModule,
     CirclesModule,
     StudentsModule,
     PaperHistoryModule,
+    AttendanceModule,
     QuranModule,
     ClsModule.forRoot({
       global: true,

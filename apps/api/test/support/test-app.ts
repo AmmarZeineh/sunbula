@@ -41,12 +41,18 @@ async function createIsolatedDatabase(
   };
 }
 
+/** Replaces a provider of the real app (e.g. CLOCK with a FixedClock) by a value. */
+export interface ProviderOverride {
+  provide: string | symbol | Type;
+  useValue: unknown;
+}
+
 /**
  * Boots the real AppModule against an isolated database inside the per-run
  * Testcontainers Postgres (see global-setup.ts). Reused by every e2e test.
  */
 export async function createTestApp(
-  options: { providers?: Provider[]; controllers?: Type[] } = {},
+  options: { providers?: Provider[]; controllers?: Type[]; overrides?: ProviderOverride[] } = {},
 ): Promise<TestApp> {
   const adminUrl = process.env['TEST_PG_ADMIN_URL'];
   if (!adminUrl) throw new Error('TEST_PG_ADMIN_URL missing: run via the e2e Jest project');
@@ -61,11 +67,15 @@ export async function createTestApp(
     });
     process.env['DATABASE_URL'] = db.url;
 
-    const moduleRef = await Test.createTestingModule({
+    let builder = Test.createTestingModule({
       imports: [AppModule],
       providers: options.providers ?? [],
       controllers: options.controllers ?? [],
-    }).compile();
+    });
+    for (const override of options.overrides ?? []) {
+      builder = builder.overrideProvider(override.provide).useValue(override.useValue);
+    }
+    const moduleRef = await builder.compile();
     app = moduleRef.createNestApplication();
     configureApp(app);
     await app.init();
