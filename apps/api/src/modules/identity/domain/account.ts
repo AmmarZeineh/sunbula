@@ -59,4 +59,8 @@ export class Account {
   setPasswordHash(hash: string): void {
     this.props.passwordHash = hash;
   }
+
+  promoteToPlatformAdmin(): void {
+    this.props.isPlatformAdmin = true;
+  }
 }

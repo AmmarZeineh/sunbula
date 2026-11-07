@@ -6,6 +6,7 @@ import { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-pr
 import { HealthController } from './health/health.controller';
 import { QuranModule } from './modules/quran/quran.module';
 import { IdentityModule } from './modules/identity/identity.module';
+import { AccessModule } from './shared/infrastructure/access.module';
 import { PrismaModule } from './shared/infrastructure/prisma/prisma.module';
 import { PrismaService } from './shared/infrastructure/prisma/prisma.service';
 import { SharedModule } from './shared/infrastructure/shared.module';
@@ -15,6 +16,7 @@ import { AuthGuard } from './shared/presentation/auth.guard';
   imports: [
     SharedModule,
     PrismaModule,
+    AccessModule,
     IdentityModule,
     QuranModule,
     ClsModule.forRoot({
