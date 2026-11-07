@@ -73,17 +73,19 @@ export class PrismaOutbox implements NotificationOutbox, OutboxQueue {
 
   /**
    * One statement: the subquery locks the claimable rows with SKIP LOCKED, so a concurrent
-   * claim skips them rather than waiting, and the UPDATE stamps the lease before the locks are
-   * released; a later claim then sees the lease and skips the rows too.
+   * claim skips them rather than waiting, and the UPDATE stamps the claim before the locks are
+   * released; a later claim then sees the unexpired lease and skips the rows too.
    */
   async claim(request: ClaimRequest): Promise<ClaimedOutboxEvent[]> {
     const rows = await this.txHost.tx.$queryRaw<ClaimedRow[]>`
-      UPDATE "OutboxEvent" SET "claimedUntil" = ${request.leaseUntil}
+      UPDATE "OutboxEvent"
+      SET "claimToken" = ${request.claimToken}::uuid, "claimedUntil" = ${request.leaseUntil}
       WHERE "id" IN (
         SELECT "id" FROM "OutboxEvent"
         WHERE "sentAt" IS NULL
           AND "attempts" < ${request.maxAttempts}
           AND ("claimedUntil" IS NULL OR "claimedUntil" <= ${request.now})
+          AND ("nextAttemptAt" IS NULL OR "nextAttemptAt" <= ${request.now})
         ORDER BY "createdAt", "id"
         LIMIT ${request.limit}
         FOR UPDATE SKIP LOCKED
@@ -97,17 +99,40 @@ export class PrismaOutbox implements NotificationOutbox, OutboxQueue {
       });
   }
 
-  async markSent(id: string, sentAt: Date): Promise<void> {
-    await this.txHost.tx.outboxEvent.update({
-      where: { id },
-      data: { sentAt, claimedUntil: null },
+  markSent(id: string, claimToken: string, sentAt: Date): Promise<boolean> {
+    return this.settle(id, claimToken, { sentAt });
+  }
+
+  markFailed(id: string, claimToken: string, error: string, retryAt: Date): Promise<boolean> {
+    return this.settle(id, claimToken, {
+      attempts: { increment: 1 },
+      lastError: error,
+      nextAttemptAt: retryAt,
     });
   }
 
-  async markFailed(id: string, error: string): Promise<void> {
-    await this.txHost.tx.outboxEvent.update({
-      where: { id },
-      data: { attempts: { increment: 1 }, lastError: error, claimedUntil: null },
+  giveUp(id: string, claimToken: string, error: string, maxAttempts: number): Promise<boolean> {
+    return this.settle(id, claimToken, { attempts: maxAttempts, lastError: error });
+  }
+
+  async release(ids: readonly string[], claimToken: string): Promise<void> {
+    if (ids.length === 0) return;
+    await this.txHost.tx.outboxEvent.updateMany({
+      where: { id: { in: [...ids] }, claimToken },
+      data: { claimToken: null, claimedUntil: null },
     });
+  }
+
+  /** Applies the outcome and releases the claim, only while the row is claimed by the token. */
+  private async settle(
+    id: string,
+    claimToken: string,
+    outcome: Prisma.OutboxEventUpdateManyMutationInput,
+  ): Promise<boolean> {
+    const { count } = await this.txHost.tx.outboxEvent.updateMany({
+      where: { id, claimToken },
+      data: { ...outcome, claimToken: null, claimedUntil: null },
+    });
+    return count === 1;
   }
 }

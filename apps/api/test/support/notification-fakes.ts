@@ -23,10 +23,12 @@ export interface OutboxRow {
   sentAt: Date | null;
   attempts: number;
   lastError: string | null;
+  claimToken: string | null;
   claimedUntil: Date | null;
+  nextAttemptAt: Date | null;
 }
 
-/** In-memory OutboxQueue with the claim semantics of the Prisma adapter. */
+/** In-memory OutboxQueue with the claim and fencing semantics of the Prisma adapter. */
 export class InMemoryOutboxQueue implements OutboxQueue {
   readonly rows: OutboxRow[] = [];
 
@@ -38,7 +40,9 @@ export class InMemoryOutboxQueue implements OutboxQueue {
       sentAt: null,
       attempts: 0,
       lastError: null,
+      claimToken: null,
       claimedUntil: null,
+      nextAttemptAt: null,
     };
     this.rows.push(row);
     return row;
@@ -50,31 +54,57 @@ export class InMemoryOutboxQueue implements OutboxQueue {
         (r) =>
           r.sentAt === null &&
           r.attempts < request.maxAttempts &&
-          (r.claimedUntil === null || r.claimedUntil <= request.now),
+          (r.claimedUntil === null || r.claimedUntil <= request.now) &&
+          (r.nextAttemptAt === null || r.nextAttemptAt <= request.now),
       )
       .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime() || a.id.localeCompare(b.id))
       .slice(0, request.limit);
-    for (const row of claimable) row.claimedUntil = request.leaseUntil;
+    for (const row of claimable) {
+      row.claimToken = request.claimToken;
+      row.claimedUntil = request.leaseUntil;
+    }
     return claimable.map((r) => ({ id: r.id, attempts: r.attempts, event: r.event }));
   }
 
-  async markSent(id: string, sentAt: Date): Promise<void> {
-    const row = this.get(id);
-    row.sentAt = sentAt;
-    row.claimedUntil = null;
+  async markSent(id: string, claimToken: string, sentAt: Date): Promise<boolean> {
+    return this.settle(id, claimToken, (row) => {
+      row.sentAt = sentAt;
+    });
   }
 
-  async markFailed(id: string, error: string): Promise<void> {
-    const row = this.get(id);
-    row.attempts += 1;
-    row.lastError = error;
-    row.claimedUntil = null;
+  async markFailed(id: string, claimToken: string, error: string, retryAt: Date): Promise<boolean> {
+    return this.settle(id, claimToken, (row) => {
+      row.attempts += 1;
+      row.lastError = error;
+      row.nextAttemptAt = retryAt;
+    });
   }
 
-  private get(id: string): OutboxRow {
+  async giveUp(
+    id: string,
+    claimToken: string,
+    error: string,
+    maxAttempts: number,
+  ): Promise<boolean> {
+    return this.settle(id, claimToken, (row) => {
+      row.attempts = maxAttempts;
+      row.lastError = error;
+    });
+  }
+
+  async release(ids: readonly string[], claimToken: string): Promise<void> {
+    for (const id of ids) this.settle(id, claimToken, () => undefined);
+  }
+
+  /** Applies the change and releases the claim, only while the row is claimed by the token. */
+  private settle(id: string, claimToken: string, change: (row: OutboxRow) => void): boolean {
     const row = this.rows.find((r) => r.id === id);
     if (!row) throw new Error(`no outbox row ${id}`);
-    return row;
+    if (row.claimToken !== claimToken) return false;
+    change(row);
+    row.claimToken = null;
+    row.claimedUntil = null;
+    return true;
   }
 }
 
@@ -132,9 +162,12 @@ export class FakeNotificationSender implements NotificationSender {
   readonly unregistered = new Set<string>();
   readonly failing = new Set<string>();
   failWith: Error | null = null;
+  /** Runs while each send is in flight (e.g. to advance a clock or start another dispatcher). */
+  duringSend: ((message: PushMessage) => Promise<void>) | null = null;
 
   async send(tokens: readonly string[], message: PushMessage): Promise<DeliveryReport[]> {
     if (this.failWith) throw this.failWith;
+    await this.duringSend?.(message);
     this.sent.push({ tokens: [...tokens], message });
     return tokens.map((token): DeliveryReport => {
       if (this.unregistered.has(token)) return { token, outcome: 'unregistered' };

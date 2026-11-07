@@ -379,18 +379,22 @@ enum OutboxEventType {
 }
 
 /// An event for the guardians' push notifications, written in the transaction of the business
-/// write that caused it. The dispatcher claims unsent rows (claimedUntil is the claim's lease,
-/// so a crashed dispatcher's rows are claimed again after it), sends them and sets sentAt; a
-/// failed send increments attempts and records lastError, and the event is given up after 10.
+/// write that caused it. A dispatcher claims unsent rows by stamping claimToken (its claim) and
+/// claimedUntil (the claim's lease: afterwards the row is claimable again, so a crashed
+/// dispatcher's rows are not lost); it records the outcome only while the claim is still its own.
+/// Sent: sentAt. Failed: attempts + 1, lastError, and no new claim before nextAttemptAt
+/// (exponential backoff). Given up at 10 attempts, or at once for an error a retry cannot fix.
 model OutboxEvent {
-  id           String          @id @db.Uuid
-  type         OutboxEventType
-  payload      Json
-  createdAt    DateTime        @db.Timestamptz(3)
-  sentAt       DateTime?       @db.Timestamptz(3)
-  attempts     Int             @default(0)
-  lastError    String?
-  claimedUntil DateTime?       @db.Timestamptz(3)
+  id            String          @id @db.Uuid
+  type          OutboxEventType
+  payload       Json
+  createdAt     DateTime        @db.Timestamptz(3)
+  sentAt        DateTime?       @db.Timestamptz(3)
+  attempts      Int             @default(0)
+  lastError     String?
+  claimToken    String?         @db.Uuid
+  claimedUntil  DateTime?       @db.Timestamptz(3)
+  nextAttemptAt DateTime?       @db.Timestamptz(3)
 
   @@index([sentAt, createdAt])
 }
