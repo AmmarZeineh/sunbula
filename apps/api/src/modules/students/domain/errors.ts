@@ -5,13 +5,43 @@ export function studentInactive(): DomainError {
   return new DomainError('STUDENT_INACTIVE', 'The student is deactivated', 'conflict');
 }
 
-/** A move within a mosque named a circle of another mosque (that is a transfer). */
+/**
+ * A move named a circle outside the student's mosque (that is a transfer), or a transfer
+ * named a circle outside the target mosque.
+ */
 export function circleNotInMosque(): DomainError {
   return new DomainError(
     'CIRCLE_NOT_IN_MOSQUE',
-    "The circle does not belong to the student's mosque",
+    'The circle does not belong to that mosque',
     'validation',
   );
+}
+
+/** A transfer into the student's current mosque (that is a move). */
+export function sameMosque(): DomainError {
+  return new DomainError(
+    'SAME_MOSQUE',
+    'The student already belongs to this mosque; move them instead',
+    'validation',
+  );
+}
+
+/** No transfer code matches what was typed. */
+export function invalidTransferCode(): DomainError {
+  return new DomainError('INVALID_TRANSFER_CODE', 'Invalid transfer code', 'validation');
+}
+
+export function transferCodeExpired(): DomainError {
+  return new DomainError('TRANSFER_CODE_EXPIRED', 'The transfer code has expired', 'conflict');
+}
+
+export function transferCodeUsed(): DomainError {
+  return new DomainError('TRANSFER_CODE_USED', 'The transfer code was already used', 'conflict');
+}
+
+/** A newer code was created for the student. */
+export function transferCodeRevoked(): DomainError {
+  return new DomainError('TRANSFER_CODE_REVOKED', 'The transfer code was replaced', 'conflict');
 }
 
 /** The account is not an active guardian of the student. */

@@ -103,3 +103,24 @@ export const addGuardianResponseSchema = z.object({
   inviteWithheld: inviteWithheldSchema.optional(),
 });
 export type AddGuardianResponse = z.infer<typeof addGuardianResponseSchema>;
+
+/** POST /students/:id/transfer-codes: shown once; valid 7 days, single use. */
+export const transferCodeResponseSchema = z.object({ code: z.string(), expiresAt: z.string() });
+export type TransferCodeResponse = z.infer<typeof transferCodeResponseSchema>;
+
+export const mosqueTransfersParamsSchema = z.object({ mosqueId: z.uuid() });
+export type MosqueTransfersParams = z.infer<typeof mosqueTransfersParamsSchema>;
+
+/**
+ * POST /mosques/:mosqueId/transfers by that mosque's manager. The code is matched ignoring
+ * case, spaces and dashes; the circle must be an active circle of that mosque.
+ */
+export const redeemTransferRequestSchema = z.object({
+  code: z.string().min(1).max(32),
+  circleId: z.uuid(),
+});
+export type RedeemTransferRequest = z.infer<typeof redeemTransferRequestSchema>;
+
+/** The student in its new mosque and circle. */
+export const redeemTransferResponseSchema = z.object({ student: studentSchema });
+export type RedeemTransferResponse = z.infer<typeof redeemTransferResponseSchema>;

@@ -18,6 +18,9 @@ export interface RecordScope {
  */
 export type StudentViewScope = 'current' | 'history';
 
+/** Why the actor may release a student to another mosque (see transferReleaseRole). */
+export type TransferReleaseRole = 'guardian' | 'manager';
+
 /** `withhold`: the request succeeds without an invite code (see reissueInviteDecision). */
 export type InviteDecision = 'issue' | 'withhold';
 
@@ -106,6 +109,26 @@ export class AccessPolicy {
     if (placement === null) return false;
     if (await this.hasCurrentAccess(actor, record.studentId, placement)) return true;
     return this.isManager(actor, record.mosqueId);
+  }
+
+  /**
+   * The actor may release the student to another mosque (create a transfer code): an active
+   * guardian (holding the code is the family's consent) or the manager of the student's current
+   * mosque. Not the teacher, a former mosque's manager or a platform admin. 404
+   * STUDENT_NOT_FOUND, 403 NOT_ALLOWED. Tells which, since only the manager's request is a
+   * write of that mosque (assertMosqueWritable).
+   */
+  async transferReleaseRole(actor: Actor, studentId: string): Promise<TransferReleaseRole> {
+    const placement = await this.read.studentPlacement(studentId);
+    if (placement === null) throw studentNotFound();
+    if (await this.read.isActiveGuardian(studentId, actor.accountId)) return 'guardian';
+    if (
+      placement.currentMosqueId !== null &&
+      (await this.isManager(actor, placement.currentMosqueId))
+    ) {
+      return 'manager';
+    }
+    throw notAllowed();
   }
 
   /**

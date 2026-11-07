@@ -5,12 +5,17 @@ import type {
   GuardianshipRepository,
 } from '../../src/modules/students/application/guardianship.repository.port';
 import type { StudentRepository } from '../../src/modules/students/application/student.repository.port';
+import type { TransferCodeRepository } from '../../src/modules/students/application/transfer-code.repository.port';
 import type { EnrollmentProps } from '../../src/modules/students/domain/enrollment';
 import {
   Guardianship,
   type GuardianshipProps,
 } from '../../src/modules/students/domain/guardianship';
 import { Student, type StudentProps } from '../../src/modules/students/domain/student';
+import {
+  TransferCode,
+  type TransferCodeProps,
+} from '../../src/modules/students/domain/transfer-code';
 import type { InMemoryAccounts } from './identity-fakes';
 import type { InMemoryMosques } from './mosque-fakes';
 import type { StudentAccessLookup } from './mosque-fakes';
@@ -145,4 +150,33 @@ export function studentAccessLookup(
       return [...new Set(students.enrollmentsOf(studentId).map((e) => e.mosqueId))];
     },
   };
+}
+
+/** In-memory TransferCodeRepository with the unique index on codeHash. */
+export class InMemoryTransferCodes implements TransferCodeRepository {
+  readonly rows = new Map<string, TransferCodeProps>();
+
+  async findByCodeHash(codeHash: string): Promise<TransferCode | null> {
+    const row = [...this.rows.values()].find((c) => c.codeHash === codeHash);
+    return row ? TransferCode.restore(row) : null;
+  }
+  async revokeOpenForStudent(studentId: string, at: Date): Promise<void> {
+    for (const row of this.rows.values()) {
+      if (row.studentId === studentId && row.usedAt === null && row.revokedAt === null) {
+        this.rows.set(row.id, { ...row, revokedAt: at });
+      }
+    }
+  }
+  async save(code: TransferCode): Promise<void> {
+    const row = code.toProps();
+    const clash = [...this.rows.values()].find(
+      (c) => c.codeHash === row.codeHash && c.id !== row.id,
+    );
+    if (clash) throw new Error('unique violation: TransferCode_codeHash_key');
+    this.rows.set(row.id, row);
+  }
+
+  ofStudent(studentId: string): TransferCodeProps[] {
+    return [...this.rows.values()].filter((c) => c.studentId === studentId).sort(byCreation);
+  }
 }
