@@ -307,6 +307,9 @@ model Recitation {
   id             String    @id @db.Uuid
   /// Chosen by the client per submission, so a retried request returns the first recitation.
   idempotencyKey String    @unique @db.Uuid
+  /// SHA-256 (hex) of the creating request's canonical content (student, session, range, grade,
+  /// trimmed note, mistakes in mushaf order); a retry with the key must match it. Never updated.
+  submissionHash String
   studentId      String    @db.Uuid
   student        Student   @relation(fields: [studentId], references: [id])
   circleId       String    @db.Uuid
