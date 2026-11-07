@@ -51,6 +51,14 @@ export class PrismaStudentRepository implements StudentRepository {
     return row ? toDomain(row) : null;
   }
 
+  async findByIdForUpdate(id: string): Promise<Student | null> {
+    if (!isUuid(id)) return null;
+    const locked = await this.txHost.tx.$queryRaw<{ id: string }[]>`
+      SELECT "id" FROM "Student" WHERE "id" = ${id}::uuid FOR UPDATE`;
+    // Read after the lock is granted, so the state is the one the previous writer committed.
+    return locked.length > 0 ? this.findById(id) : null;
+  }
+
   async listByCircle(circleId: string): Promise<Student[]> {
     const rows = await this.txHost.tx.student.findMany({
       where: { currentCircleId: circleId },

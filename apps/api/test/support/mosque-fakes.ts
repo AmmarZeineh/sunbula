@@ -49,6 +49,10 @@ export class FakeAccessRead implements AccessReadPort {
     private readonly mosques: InMemoryMosques = new InMemoryMosques(),
     private readonly circles: (circleId: string) => Promise<CircleAccess | null> = async () => null,
     private readonly students: StudentAccessLookup = NO_STUDENTS,
+    private readonly confined: (
+      accountId: string,
+      mosqueId: string,
+    ) => Promise<boolean> = async () => false,
   ) {}
   async isPlatformAdmin(accountId: string): Promise<boolean> {
     return this.admins.includes(accountId);
@@ -70,5 +74,8 @@ export class FakeAccessRead implements AccessReadPort {
   }
   enrollmentMosqueIds(studentId: string): Promise<string[]> {
     return this.students.enrollmentMosqueIds(studentId);
+  }
+  accountRolesConfinedToMosque(accountId: string, mosqueId: string): Promise<boolean> {
+    return this.confined(accountId, mosqueId);
   }
 }

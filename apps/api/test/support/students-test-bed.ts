@@ -5,6 +5,7 @@ import { AccessPolicy } from '../../src/shared/application/access-policy';
 import type { Actor } from '../../src/shared/application/actor';
 import { PhoneNumber } from '../../src/shared/domain/phone-number';
 import { circlesTestBed } from './circles-test-bed';
+import { rolesConfinedToMosque } from './confinement';
 import { FakeAccessRead } from './mosque-fakes';
 import { InMemoryGuardianships, InMemoryStudents, studentAccessLookup } from './student-fakes';
 
@@ -25,8 +26,11 @@ export async function studentsTestBed() {
       bed.mosques,
       (id) => bed.circles.access(id),
       studentAccessLookup(students, guardianships),
+      rolesConfinedToMosque({ ...bed, students, guardianships }),
     ),
   );
+  bed.circles.activeStudentsIn = async (circleId) =>
+    (await students.listByCircle(circleId)).length > 0;
 
   async function addCircle(mosqueId: string, name: string, teacherPhone: string) {
     const teacher = bed.accounts.add(PhoneNumber.parse(teacherPhone), 'hashed:pw');

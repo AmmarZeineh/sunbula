@@ -5,6 +5,7 @@ import { ACCESS_TOKEN_VERIFIER } from '../../shared/application/access-token-ver
 import { RoleSourceRegistry } from '../../shared/application/role-source.registry';
 import { APP_CONFIG, type AppConfig } from '../../shared/infrastructure/config';
 import { AccountByPhoneResolver } from './application/account-by-phone.resolver';
+import { AccountStatusService } from './application/account-status.service';
 import { ACCOUNT_REPOSITORY } from './application/account.repository.port';
 import { AdminRoleSource } from './application/admin-role.source';
 import { ChangePasswordUseCase } from './application/change-password.use-case';
@@ -63,6 +64,7 @@ import { MeController } from './presentation/me.controller';
     TokenIssuer,
     IssueInviteService,
     AccountByPhoneResolver,
+    AccountStatusService,
     RedeemInviteUseCase,
     LoginUseCase,
     RefreshUseCase,
@@ -79,6 +81,7 @@ import { MeController } from './presentation/me.controller';
     ACCESS_TOKEN_VERIFIER,
     IssueInviteService,
     AccountByPhoneResolver,
+    AccountStatusService,
   ],
 })
 export class IdentityModule implements OnModuleInit {

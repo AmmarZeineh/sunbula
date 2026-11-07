@@ -255,6 +255,66 @@ describe('circles (manager)', () => {
     await as(managerB).post(`/circles/${circle.id}/teacher/invite`).expect(403);
   });
 
+  it('resets a teacher with a password only when all their roles lie in the mosque', async () => {
+    const confined = await seedLoggedIn(t, '+963944400040');
+    const own = await createCircle(managerA, mosqueA.id, {
+      name: 'Confined teacher',
+      teacherPhone: confined.phone,
+      scheduleDays: [2],
+    });
+    await as(managerA).post(`/circles/${own.circle.id}/teacher/invite`).expect(201);
+
+    const twoMosques = await seedLoggedIn(t, '+963944400041');
+    const here = await createCircle(managerA, mosqueA.id, {
+      name: 'Shared teacher A',
+      teacherPhone: twoMosques.phone,
+      scheduleDays: [2],
+    });
+    await createCircle(managerB, mosqueB.id, {
+      name: 'Shared teacher B',
+      teacherPhone: twoMosques.phone,
+      scheduleDays: [2],
+    });
+    const refused = await as(managerA)
+      .post(`/circles/${here.circle.id}/teacher/invite`)
+      .expect(409);
+    expect(refused.body.error.code).toBe('ACCOUNT_ALREADY_ACTIVE');
+
+    const adminCircle = await createCircle(managerA, mosqueA.id, {
+      name: 'Admin teaches',
+      teacherPhone: admin.phone,
+      scheduleDays: [2],
+    });
+    const adminRefused = await as(managerA)
+      .post(`/circles/${adminCircle.circle.id}/teacher/invite`)
+      .expect(409);
+    expect(adminRefused.body.error.code).toBe('ACCOUNT_ALREADY_ACTIVE');
+    expect(await t.prisma.invite.count({ where: { accountId: admin.accountId } })).toBe(0);
+    await http()
+      .post('/api/v1/auth/login')
+      .send({ phone: admin.phone, password: admin.password })
+      .expect(200);
+  });
+
+  it('refuses to archive a circle with active students (409 CIRCLE_HAS_STUDENTS)', async () => {
+    const { circle } = await createCircle(managerA, mosqueA.id, {
+      name: 'Occupied',
+      teacherPhone: teacher.phone,
+      scheduleDays: [4],
+    });
+    const created = await as(managerA)
+      .post(`/circles/${circle.id}/students`, {
+        fullName: 'Omar',
+        guardianPhones: ['+963944400050'],
+      })
+      .expect(201);
+    const r = await as(managerA).post(`/circles/${circle.id}/archive`).expect(409);
+    expect(r.body.error.code).toBe('CIRCLE_HAS_STUDENTS');
+
+    await as(managerA).post(`/students/${created.body.student.id}/deactivate`).expect(200);
+    await as(managerA).post(`/circles/${circle.id}/archive`).expect(200);
+  });
+
   it('archives idempotently; archived circles leave the list and lose the TEACHER role', async () => {
     const { circle } = await createCircle(managerA, mosqueA.id, {
       name: 'To archive',

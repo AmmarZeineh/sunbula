@@ -58,8 +58,24 @@ export const guardianSchema = z.object({
 });
 export type GuardianResponse = z.infer<typeof guardianSchema>;
 
+/** GET /students/:id for guardians and the student's current manager or teacher. */
 export const studentDetailSchema = studentSchema.extend({ guardians: z.array(guardianSchema) });
 export type StudentDetailResponse = z.infer<typeof studentDetailSchema>;
+
+/**
+ * GET /students/:id for the manager of a mosque the student only used to attend: who the
+ * student is, but not where they are now nor their guardians.
+ */
+export const studentHistoryViewSchema = studentSchema.pick({
+  id: true,
+  fullName: true,
+  status: true,
+});
+export type StudentHistoryViewResponse = z.infer<typeof studentHistoryViewSchema>;
+
+/** The full detail, or the history view (no `guardians`, no current placement). */
+export const getStudentResponseSchema = z.union([studentDetailSchema, studentHistoryViewSchema]);
+export type GetStudentResponse = z.infer<typeof getStudentResponseSchema>;
 
 /** One entry per distinct guardian number (E.164); `invite` only for an account without a password. */
 export const guardianInviteSchema = z.object({

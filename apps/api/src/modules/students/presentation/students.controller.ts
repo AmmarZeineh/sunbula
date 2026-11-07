@@ -33,6 +33,7 @@ import {
   RenameStudentDto,
   type StudentDetailDto,
   type StudentDto,
+  type StudentHistoryViewDto,
   StudentGuardianParamsDto,
   StudentIdParamsDto,
 } from './students.dto';
@@ -41,7 +42,7 @@ import {
   presentCreatedStudent,
   presentInvite,
   presentStudent,
-  presentStudentDetail,
+  presentStudentView,
 } from './student.presenter';
 
 /** Students and their guardians. Every use case asserts its own access rule. */
@@ -89,8 +90,8 @@ export class StudentsController {
   async get(
     @CurrentActor() actor: Actor,
     @Param() params: StudentIdParamsDto,
-  ): Promise<StudentDetailDto> {
-    return presentStudentDetail(await this.getStudent.execute(actor, params.id));
+  ): Promise<StudentDetailDto | StudentHistoryViewDto> {
+    return presentStudentView(await this.getStudent.execute(actor, params.id));
   }
 
   @Patch('students/:id')
