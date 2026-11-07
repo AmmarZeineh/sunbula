@@ -9,6 +9,8 @@ export interface ClaimedOutboxEvent {
 }
 
 export interface ClaimRequest {
+  /** Identifies this claim; outcomes are recorded only while the event's claim is still it. */
+  claimToken: string;
   limit: number;
   /** Events with this many failed sends are given up and never claimed again. */
   maxAttempts: number;
@@ -17,16 +19,27 @@ export interface ClaimRequest {
   leaseUntil: Date;
 }
 
-/** The dispatcher's side of the outbox: claiming unsent events and recording each outcome. */
+/**
+ * The dispatcher's side of the outbox: claiming unsent events and recording each outcome.
+ *
+ * Every outcome write is fenced by the claim token and releases the claim. It returns false,
+ * changing nothing, when the event is no longer claimed by that token (the lease ran out and
+ * another dispatcher claimed it), so a late write never overwrites the newer claim.
+ */
 export interface OutboxQueue {
   /**
-   * Atomically claims up to `limit` unsent events (oldest first) that have fewer than
-   * `maxAttempts` failed sends and no unexpired claim. Concurrent callers get disjoint events.
+   * Atomically claims up to `limit` unsent events (oldest first) with fewer than `maxAttempts`
+   * failed sends, no unexpired claim, and no pending backoff (nextAttemptAt in the future).
+   * Concurrent callers get disjoint events.
    */
   claim(request: ClaimRequest): Promise<ClaimedOutboxEvent[]>;
-  markSent(id: string, sentAt: Date): Promise<void>;
-  /** Increments attempts, stores the error and releases the claim, so a later tick retries. */
-  markFailed(id: string, error: string): Promise<void>;
+  markSent(id: string, claimToken: string, sentAt: Date): Promise<boolean>;
+  /** Increments attempts and stores the error; the event is claimable again from `retryAt`. */
+  markFailed(id: string, claimToken: string, error: string, retryAt: Date): Promise<boolean>;
+  /** Stores the error and sets attempts to `maxAttempts`: the event is never claimed again. */
+  giveUp(id: string, claimToken: string, error: string, maxAttempts: number): Promise<boolean>;
+  /** Releases the claim on events this dispatcher will not attempt now, unchanged otherwise. */
+  release(ids: readonly string[], claimToken: string): Promise<void>;
 }
 
 export const OUTBOX_QUEUE = Symbol('OUTBOX_QUEUE');

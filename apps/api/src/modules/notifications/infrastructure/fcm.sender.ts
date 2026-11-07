@@ -1,5 +1,10 @@
 import { cert, getApps, initializeApp } from 'firebase-admin/app';
-import { getMessaging, type MulticastMessage, type BatchResponse } from 'firebase-admin/messaging';
+import {
+  getMessaging,
+  type BatchResponse,
+  type MulticastMessage,
+  type SendResponse,
+} from 'firebase-admin/messaging';
 import type {
   DeliveryReport,
   NotificationSender,
@@ -47,21 +52,20 @@ export class FcmSender implements NotificationSender {
         notification: { title: message.title, body: message.body },
         data: message.data,
       });
-      batch.responses.forEach((response, i) => {
-        const token = chunk[i];
-        if (token === undefined) return;
-        if (response.success) {
-          reports.push({ token, outcome: 'delivered' });
-          return;
-        }
-        const code = response.error?.code ?? 'messaging/unknown-error';
-        reports.push(
-          UNREGISTERED_CODES.has(code)
-            ? { token, outcome: 'unregistered' }
-            : { token, outcome: 'failed', error: code },
-        );
-      });
+      chunk.forEach((token, i) => reports.push(reportOf(token, batch.responses[i])));
     }
     return reports;
   }
+}
+
+/** A token FCM gave no response for counts as failed (retried), never as delivered. */
+function reportOf(token: string, response: SendResponse | undefined): DeliveryReport {
+  if (response === undefined) {
+    return { token, outcome: 'failed', error: 'messaging/missing-response' };
+  }
+  if (response.success) return { token, outcome: 'delivered' };
+  const code = response.error?.code ?? 'messaging/unknown-error';
+  return UNREGISTERED_CODES.has(code)
+    ? { token, outcome: 'unregistered' }
+    : { token, outcome: 'failed', error: code };
 }

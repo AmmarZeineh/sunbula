@@ -68,4 +68,22 @@ describe('FcmSender', () => {
       /secret/,
     );
   });
+
+  it('a token without a response (a short batch) counts as failed, not delivered', async () => {
+    const messaging: MulticastMessaging = {
+      sendEachForMulticast: async () =>
+        ({
+          responses: [{ success: true, messageId: 'id-a' }],
+          successCount: 1,
+          failureCount: 0,
+        }) as BatchResponse,
+    };
+
+    const reports = await new FcmSender(messaging).send(['a', 'b'], MESSAGE);
+
+    expect(reports).toEqual([
+      { token: 'a', outcome: 'delivered' },
+      { token: 'b', outcome: 'failed', error: 'messaging/missing-response' },
+    ]);
+  });
 });

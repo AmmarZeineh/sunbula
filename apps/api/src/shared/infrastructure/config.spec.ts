@@ -15,7 +15,13 @@ describe('loadConfig', () => {
       authThrottleLimit: 10,
       firebaseServiceAccountJson: null,
       outboxDispatchEnabled: true,
+      isProduction: false,
     });
+  });
+
+  it('isProduction only for NODE_ENV=production', () => {
+    expect(loadConfig({ ...valid, NODE_ENV: 'production' }).isProduction).toBe(true);
+    expect(loadConfig({ ...valid, NODE_ENV: 'development' }).isProduction).toBe(false);
   });
 
   it('reads the FCM service account and the outbox dispatch switch', () => {

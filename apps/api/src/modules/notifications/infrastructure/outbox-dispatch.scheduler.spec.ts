@@ -6,12 +6,13 @@ import { OutboxDispatchScheduler } from './outbox-dispatch.scheduler';
 function setup(outboxDispatchEnabled: boolean) {
   const registry = new SchedulerRegistry();
   const tick = jest.fn<Promise<void>, []>().mockResolvedValue(undefined);
+  const drain = jest.fn<Promise<void>, []>().mockResolvedValue(undefined);
   const scheduler = new OutboxDispatchScheduler(
     registry,
-    { tick } as unknown as OutboxDispatcher,
+    { tick, drain } as unknown as OutboxDispatcher,
     { outboxDispatchEnabled } as AppConfig,
   );
-  return { registry, tick, scheduler };
+  return { registry, tick, drain, scheduler };
 }
 
 describe('OutboxDispatchScheduler', () => {
@@ -39,5 +40,23 @@ describe('OutboxDispatchScheduler', () => {
     jest.advanceTimersByTime(60_000);
     expect(tick).not.toHaveBeenCalled();
     expect(registry.getIntervals()).toEqual([]);
+  });
+
+  it('on shutdown stops the interval and drains the dispatcher', async () => {
+    const { registry, tick, drain, scheduler } = setup(true);
+    scheduler.onApplicationBootstrap();
+
+    await scheduler.onModuleDestroy();
+
+    expect(drain).toHaveBeenCalledTimes(1);
+    expect(registry.getIntervals()).toEqual([]);
+    jest.advanceTimersByTime(60_000);
+    expect(tick).not.toHaveBeenCalled();
+  });
+
+  it('drains on shutdown also when the interval never ran', async () => {
+    const { drain, scheduler } = setup(false);
+    await scheduler.onModuleDestroy();
+    expect(drain).toHaveBeenCalledTimes(1);
   });
 });

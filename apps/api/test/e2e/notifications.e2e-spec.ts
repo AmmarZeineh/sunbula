@@ -65,13 +65,20 @@ async function insertEventsInto(t: TestApp, count: number): Promise<string[]> {
   return ids;
 }
 
-/** A dispatcher's claim at WEDNESDAY with the production batch size and lease. */
-const claimAll = (queue: OutboxQueue) =>
+function nth(ids: readonly string[], i: number): string {
+  const id = ids[i];
+  if (id === undefined) throw new Error(`no id at ${i}`);
+  return id;
+}
+
+/** A dispatcher's claim (at WEDNESDAY by default) with the production batch size and lease. */
+const claimAll = (queue: OutboxQueue, claimToken = newId(), now = WEDNESDAY) =>
   queue.claim({
+    claimToken,
     limit: 100,
     maxAttempts: 10,
-    now: WEDNESDAY,
-    leaseUntil: new Date(WEDNESDAY.getTime() + 300_000),
+    now,
+    leaseUntil: new Date(now.getTime() + 300_000),
   });
 
 async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
@@ -354,9 +361,14 @@ describe('notifications', () => {
         },
       ]);
       const rows = await outboxRows(studentId);
-      expect(rows.map((r) => ({ sentAt: r.sentAt, claimedUntil: r.claimedUntil }))).toEqual([
-        { sentAt: WEDNESDAY, claimedUntil: null },
-        { sentAt: WEDNESDAY, claimedUntil: null },
+      const outcome = (r: (typeof rows)[number]) => ({
+        sentAt: r.sentAt,
+        claimToken: r.claimToken,
+        claimedUntil: r.claimedUntil,
+      });
+      expect(rows.map(outcome)).toEqual([
+        { sentAt: WEDNESDAY, claimToken: null, claimedUntil: null },
+        { sentAt: WEDNESDAY, claimToken: null, claimedUntil: null },
       ]);
 
       sender.sent.length = 0;
@@ -364,7 +376,7 @@ describe('notifications', () => {
       expect(sender.sent).toEqual([]);
     });
 
-    it('a failed send increments attempts and the next tick retries; unregistered tokens are deleted', async () => {
+    it('a failed send increments attempts and is retried after 10 s; unregistered tokens are deleted', async () => {
       const { circleId, studentId, mother, father } = await family();
       await registerDevice(mother, 'mother-phone');
       await registerDevice(father, 'father-old-phone');
@@ -377,15 +389,23 @@ describe('notifications', () => {
           sentAt: null,
           attempts: 1,
           lastError: 'connect ETIMEDOUT',
+          claimToken: null,
           claimedUntil: null,
+          nextAttemptAt: new Date(WEDNESDAY.getTime() + 10_000),
         }),
       ]);
 
       sender.failWith = null;
       sender.unregistered.add('father-old-phone');
+      clock.set(new Date(WEDNESDAY.getTime() + 9_999));
+      await dispatcher().tick();
+      expect(sender.sent).toEqual([]);
+
+      const retry = new Date(WEDNESDAY.getTime() + 10_000);
+      clock.set(retry);
       await dispatcher().tick();
       expect(await outboxRows(studentId)).toEqual([
-        expect.objectContaining({ sentAt: WEDNESDAY, attempts: 1 }),
+        expect.objectContaining({ sentAt: retry, attempts: 1 }),
       ]);
       expect(await t.prisma.deviceToken.count({ where: { token: 'father-old-phone' } })).toBe(0);
       expect(await t.prisma.deviceToken.count({ where: { token: 'mother-phone' } })).toBe(1);
@@ -449,6 +469,55 @@ describe('notifications', () => {
         type: 'ABSENCE_RECORDED',
         payload: expect.objectContaining({ date: '2026-11-04' }),
       });
+    });
+
+    it('outcome writes are fenced by the claim token: a stale claimer changes nothing', async () => {
+      const id = nth(await insertEvents(1), 0);
+      const queue = t.app.get<OutboxQueue>(OUTBOX_QUEUE);
+      const stale = newId();
+      const current = newId();
+      await claimAll(queue, stale);
+      // The stale claim's lease ran out and another dispatcher claimed the event.
+      const afterLease = new Date(WEDNESDAY.getTime() + 300_000);
+      expect((await claimAll(queue, current, afterLease)).map((c) => c.id)).toEqual([id]);
+
+      expect(await queue.markSent(id, stale, afterLease)).toBe(false);
+      expect(await queue.markFailed(id, stale, 'late', afterLease)).toBe(false);
+      expect(await queue.giveUp(id, stale, 'late', 10)).toBe(false);
+      await queue.release([id], stale);
+      expect(await t.prisma.outboxEvent.findUniqueOrThrow({ where: { id: id } })).toMatchObject({
+        sentAt: null,
+        attempts: 0,
+        lastError: null,
+        claimToken: current,
+        claimedUntil: new Date(afterLease.getTime() + 300_000),
+      });
+
+      expect(await queue.markSent(id, current, afterLease)).toBe(true);
+      expect(await t.prisma.outboxEvent.findUniqueOrThrow({ where: { id: id } })).toMatchObject({
+        sentAt: afterLease,
+        claimToken: null,
+        claimedUntil: null,
+      });
+    });
+
+    it('a failed event is not claimed before its nextAttemptAt; a given-up one never again', async () => {
+      const ids = await insertEvents(2);
+      const [failing, givingUp] = [nth(ids, 0), nth(ids, 1)];
+      const queue = t.app.get<OutboxQueue>(OUTBOX_QUEUE);
+      const token = newId();
+      await claimAll(queue, token);
+      const retryAt = new Date(WEDNESDAY.getTime() + 20_000);
+      expect(await queue.markFailed(failing, token, 'unavailable', retryAt)).toBe(true);
+      expect(await queue.giveUp(givingUp, token, 'STUDENT_NOT_FOUND', 10)).toBe(true);
+
+      expect(await claimAll(queue, newId(), new Date(retryAt.getTime() - 1))).toEqual([]);
+      expect((await claimAll(queue, newId(), retryAt)).map((c) => c.id)).toEqual([failing]);
+      expect(
+        await t.prisma.outboxEvent.findUniqueOrThrow({ where: { id: givingUp } }),
+      ).toMatchObject({ attempts: 10, lastError: 'STUDENT_NOT_FOUND', claimToken: null });
+      const nextDay = new Date(WEDNESDAY.getTime() + 86_400_000);
+      expect((await claimAll(queue, newId(), nextDay)).map((c) => c.id)).toEqual([failing]);
     });
   });
 });

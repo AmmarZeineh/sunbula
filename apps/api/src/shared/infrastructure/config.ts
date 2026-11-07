@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 const schema = z.object({
+  NODE_ENV: z.string().optional(),
   JWT_SECRET: z.string().min(32),
   INVITE_PEPPER: z.string().min(16),
   APP_DOWNLOAD_URL: z.url(),
@@ -21,6 +22,8 @@ export interface AppConfig {
   readonly firebaseServiceAccountJson: string | null;
   /** Whether this instance dispatches the notification outbox every 10 seconds. */
   readonly outboxDispatchEnabled: boolean;
+  /** NODE_ENV is `production`. */
+  readonly isProduction: boolean;
 }
 
 /** Parses and validates the environment; throws at startup when anything is missing or invalid. */
@@ -37,6 +40,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     authThrottleLimit: c.AUTH_THROTTLE_LIMIT,
     firebaseServiceAccountJson: c.FIREBASE_SERVICE_ACCOUNT_JSON || null,
     outboxDispatchEnabled: c.OUTBOX_DISPATCH_ENABLED === 'true',
+    isProduction: c.NODE_ENV === 'production',
   };
 }
 
