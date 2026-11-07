@@ -112,6 +112,7 @@ export class PrismaRecitationRepository implements RecitationRepository {
         data: {
           id: props.id,
           idempotencyKey: props.idempotencyKey,
+          submissionHash: props.submissionHash,
           studentId: props.studentId,
           circleId: props.circleId,
           mosqueId: props.mosqueId,

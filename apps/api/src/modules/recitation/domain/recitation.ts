@@ -6,6 +6,7 @@ import type { RevisionSnapshot } from '../../../shared/domain/revision';
 import type { AyahRange, MushafIndex } from '../../quran';
 import { noteTooLong } from './errors';
 import { type Mistake, parseMistakes, sameMistakes } from './mistake';
+import { submissionFingerprint } from './submission-fingerprint';
 
 export const NOTE_MAX_LENGTH = 1000;
 
@@ -32,6 +33,11 @@ export interface RecitationProps extends RecitationContent {
   id: string;
   /** Chosen by the client per submission; a retry with the same key returns this recitation. */
   idempotencyKey: string;
+  /**
+   * submissionFingerprint of the request that created it (student, session, content as first
+   * submitted); a retry must match it. Corrections never change it.
+   */
+  submissionHash: string;
   studentId: string;
   /** The student's circle and mosque when it was recorded (what access scopes by). */
   circleId: string;
@@ -118,6 +124,11 @@ export class Recitation {
     return new Recitation({
       id: newId(),
       idempotencyKey: input.idempotencyKey,
+      submissionHash: submissionFingerprint({
+        studentId: input.studentId,
+        sessionId: input.sessionId,
+        ...content,
+      }),
       studentId: input.studentId,
       circleId: input.circleId,
       mosqueId: input.mosqueId,
@@ -167,8 +178,9 @@ export class Recitation {
   }
 
   /**
-   * Whether a submission (validated like a new one) would have created exactly this recitation:
-   * same student, session and content. Mistake order and note padding do not matter.
+   * Whether a submission (validated like a new one) repeats the one that created this
+   * recitation: same student, session and content as first submitted, whatever corrections
+   * were made since. Mistake order and note padding do not matter.
    */
   isSameSubmission(
     studentId: string,
@@ -176,10 +188,9 @@ export class Recitation {
     sessionId: string | null,
     mushaf: MushafIndex,
   ): boolean {
+    const content = parseContent(mushaf, input);
     return (
-      studentId === this.props.studentId &&
-      sessionId === this.props.sessionId &&
-      sameContent(parseContent(mushaf, input), this.props)
+      submissionFingerprint({ studentId, sessionId, ...content }) === this.props.submissionHash
     );
   }
 

@@ -10,6 +10,7 @@ import {
   type RecitationRepository,
 } from '../../src/modules/recitation/application/recitation.repository.port';
 import { Recitation } from '../../src/modules/recitation/domain/recitation';
+import { submissionFingerprint } from '../../src/modules/recitation/domain/submission-fingerprint';
 import { NOTIFICATION_OUTBOX } from '../../src/shared/application/notification-outbox.port';
 import { CLOCK } from '../../src/shared/domain/clock';
 import { newId } from '../../src/shared/domain/ids';
@@ -261,6 +262,25 @@ describe('recitations', () => {
     expect(outbox.events).toHaveLength(1);
   });
 
+  it('a retry of the original after a correction → 200 same id; the corrected content → 409', async () => {
+    const student = await addStudent();
+    const body = submission();
+    const first = await recorded(student.id, body);
+    const corrected = { ...NABA, grade: 'REPEAT', mistakes: [] };
+    expectStatus(await as(teacherA).put(`/recitations/${first.id}`, corrected), 200);
+    outbox.events.length = 0;
+
+    const retry = expectStatus(await submit(student.id, body), 200);
+    expect(retry.body).toMatchObject({ id: first.id, grade: 'REPEAT', mistakes: [], note: null });
+    await expectError(
+      submit(student.id, { ...corrected, idempotencyKey: body.idempotencyKey }),
+      409,
+      'IDEMPOTENCY_KEY_REUSED',
+    );
+    expect(await t.prisma.recitation.count({ where: { studentId: student.id } })).toBe(1);
+    expect(outbox.events).toEqual([]);
+  });
+
   it('a concurrent double submit → one 201 and one 200 with the same id, one row, one event', async () => {
     const student = await addStudent();
     const body = submission();
@@ -312,16 +332,25 @@ describe('recitations', () => {
     send: () => Promise<request.Response>,
   ) {
     const rivalId = newId();
+    // The rival's content is NABA, VERY_GOOD, no note, no mistakes.
+    const submissionHash = submissionFingerprint({
+      studentId: ownerId,
+      sessionId: null,
+      range: NABA,
+      grade: 'VERY_GOOD',
+      note: null,
+      mistakes: [],
+    });
     const rival = new Client({ connectionString: process.env['DATABASE_URL'] });
     await rival.connect();
     try {
       await rival.query('BEGIN');
       await rival.query(
-        `INSERT INTO "Recitation" ("id", "idempotencyKey", "studentId", "circleId", "mosqueId",
-           "recordedBy", "recordedAt", "updatedAt", "fromSurah", "fromAyah", "toSurah", "toAyah",
-           "fromGlobal", "toGlobal", "grade")
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $7, 78, 1, 78, 40, 5673, 5712, 'VERY_GOOD')`,
-        [rivalId, idempotencyKey, ownerId, circleA, mosqueA, teacherA, WEDNESDAY],
+        `INSERT INTO "Recitation" ("id", "idempotencyKey", "submissionHash", "studentId",
+           "circleId", "mosqueId", "recordedBy", "recordedAt", "updatedAt", "fromSurah",
+           "fromAyah", "toSurah", "toAyah", "fromGlobal", "toGlobal", "grade")
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $8, 78, 1, 78, 40, 5673, 5712, 'VERY_GOOD')`,
+        [rivalId, idempotencyKey, submissionHash, ownerId, circleA, mosqueA, teacherA, WEDNESDAY],
       );
       const pending = send();
       await waitForBlockedQuery(rival);

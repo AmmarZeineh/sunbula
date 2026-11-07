@@ -149,6 +149,22 @@ describe('recitation use cases', () => {
       expect(outbox.events).toHaveLength(1);
     });
 
+    it('a retry of the original after a correction → the same recitation; the corrected content → 409', async () => {
+      const { submit, correct, recitations, outbox, student, teacherA } = await setup();
+      const first = await submit.execute(teacherA, student.id, submission());
+      const corrected = { range: NABA, grade: 'REPEAT' as const, mistakes: [] };
+      await correct.execute(teacherA, first.view.recitation.id, corrected);
+      const retry = await submit.execute(teacherA, student.id, submission());
+      expect(retry.created).toBe(false);
+      expect(retry.view.recitation.id).toBe(first.view.recitation.id);
+      expect(retry.view.recitation.grade).toBe('REPEAT');
+      await expect(
+        submit.execute(teacherA, student.id, submission({ ...corrected, note: null })),
+      ).rejects.toMatchObject({ code: 'IDEMPOTENCY_KEY_REUSED' });
+      expect(recitations.rows.size).toBe(1);
+      expect(outbox.events).toHaveLength(1);
+    });
+
     it('the same key with other content or for another student → 409 IDEMPOTENCY_KEY_REUSED', async () => {
       const { submit, recitations, outbox, student, sibling, teacherA } = await setup();
       await submit.execute(teacherA, student.id, submission());

@@ -60,6 +60,25 @@ describe('Recitation', () => {
     );
   });
 
+  it('accepts mistakes on the first word of `from` and the last word of `to`', () => {
+    const lastWordOf7840 = mushaf.wordCountOfAyah(mushaf.globalIndex({ surah: 78, ayah: 40 }));
+    const recitation = create({
+      mistakes: [mistake(78, 1, 1), mistake(78, 40, lastWordOf7840, 'PROMPTED')],
+    });
+    expect(recitation.toProps().mistakes).toEqual([
+      mistake(78, 1, 1),
+      mistake(78, 40, lastWordOf7840, 'PROMPTED'),
+    ]);
+  });
+
+  it('rejects a mistake on 113:4:1 for a range 112:1–113:3 crossing surahs', () => {
+    const range = { from: { surah: 112, ayah: 1 }, to: { surah: 113, ayah: 3 } };
+    expect(() => create({ range, mistakes: [mistake(113, 3, 1)] })).not.toThrow();
+    expect(() => create({ range, mistakes: [mistake(113, 4, 1)] })).toThrow(
+      expect.objectContaining({ code: 'MISTAKE_OUTSIDE_RANGE' }),
+    );
+  });
+
   it('rejects a mistake on a word the ayah does not have with INVALID_WORD', () => {
     // 78:1 has two words.
     for (const word of [0, 3]) {
@@ -105,6 +124,7 @@ describe('Recitation', () => {
       recordedBy: 't',
       recordedAt: clock.now(),
       updatedAt: clock.now(),
+      submissionHash: expect.stringMatching(/^[0-9a-f]{64}$/),
       range: NABA,
       fromGlobal: mushaf.globalIndex({ surah: 78, ayah: 1 }),
       toGlobal: mushaf.globalIndex({ surah: 78, ayah: 40 }),
@@ -201,6 +221,18 @@ describe('Recitation', () => {
         grade: 'REPEAT',
         note: null,
       });
+    });
+
+    it('keeps matching the original submission, not the corrected content', () => {
+      const original = content({ note: 'first', mistakes: [mistake(78, 2, 1)] });
+      const recitation = create(original);
+      const hash = recitation.toProps().submissionHash;
+      expect(hash).toMatch(/^[0-9a-f]{64}$/);
+      const corrected = content({ grade: 'REPEAT', mistakes: [] });
+      recitation.correct(corrected, mushaf, clock);
+      expect(recitation.toProps().submissionHash).toBe(hash);
+      expect(recitation.isSameSubmission('st', original, null, mushaf)).toBe(true);
+      expect(recitation.isSameSubmission('st', corrected, null, mushaf)).toBe(false);
     });
 
     it('changes nothing and returns null for the same content', () => {
