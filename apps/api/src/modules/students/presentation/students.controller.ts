@@ -27,7 +27,7 @@ import {
   CircleStudentsParamsDto,
   CreateStudentDto,
   type CreateStudentResponseDto,
-  type GuardianInviteDto,
+  type ReissuedGuardianInviteDto,
   MosqueStudentsParamsDto,
   MoveStudentDto,
   RenameStudentDto,
@@ -40,7 +40,7 @@ import {
 import {
   presentAddedGuardian,
   presentCreatedStudent,
-  presentInvite,
+  presentReissuedInvite,
   presentStudent,
   presentStudentView,
 } from './student.presenter';
@@ -144,8 +144,8 @@ export class StudentsController {
   async inviteGuardian(
     @CurrentActor() actor: Actor,
     @Param() params: StudentGuardianParamsDto,
-  ): Promise<GuardianInviteDto> {
-    return presentInvite(
+  ): Promise<ReissuedGuardianInviteDto> {
+    return presentReissuedInvite(
       await this.issueGuardianInvite.execute(actor, params.id, params.accountId),
     );
   }

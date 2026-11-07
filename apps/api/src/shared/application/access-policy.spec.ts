@@ -242,7 +242,7 @@ describe('AccessPolicy', () => {
     });
   });
 
-  describe('assertCanReissueInvite', () => {
+  describe('reissueInviteDecision', () => {
     const active = (accountId: string) => ({ accountId, hasPassword: true });
     const pending = (accountId: string) => ({ accountId, hasPassword: false });
 
@@ -253,40 +253,59 @@ describe('AccessPolicy', () => {
       });
     }
 
-    it('lets anyone allowed to invite reissue for an account without a password', async () => {
+    it('issues for a passwordless account confined to the mosque, to teacher or manager', async () => {
       for (const actor of [teacher, manager]) {
         await expect(
-          policy.assertCanReissueInvite(actor, pending('admin'), 'active'),
-        ).resolves.toBeUndefined();
+          policy.reissueInviteDecision(actor, pending('guardian'), 'active'),
+        ).resolves.toBe('issue');
+      }
+    });
+
+    it('withholds for a passwordless admin or account with roles elsewhere', async () => {
+      for (const target of ['admin', 'other-teacher', 'unknown']) {
+        await expect(
+          policy.reissueInviteDecision(manager, pending(target), 'active'),
+        ).resolves.toBe('withhold');
       }
     });
 
     it('lets the manager reset an active account whose roles all lie in the mosque', async () => {
       await expect(
-        policy.assertCanReissueInvite(manager, active('guardian'), 'active'),
-      ).resolves.toBeUndefined();
+        policy.reissueInviteDecision(manager, active('guardian'), 'active'),
+      ).resolves.toBe('issue');
       await expect(
-        policy.assertCanReissueInvite(manager, active('teacher'), 'active'),
-      ).resolves.toBeUndefined();
+        policy.reissueInviteDecision(manager, active('teacher'), 'active'),
+      ).resolves.toBe('issue');
     });
 
     it('never lets a non-manager (the teacher) reset an active account', async () => {
       await expectAlreadyActive(
-        policy.assertCanReissueInvite(teacher, active('guardian'), 'active'),
+        policy.reissueInviteDecision(teacher, active('guardian'), 'active'),
       );
     });
 
-    it('refuses the manager for an account with roles elsewhere or a platform admin', async () => {
-      await expectAlreadyActive(policy.assertCanReissueInvite(manager, active('admin'), 'active'));
+    it('refuses the manager for an active account with roles elsewhere or a platform admin', async () => {
+      await expectAlreadyActive(policy.reissueInviteDecision(manager, active('admin'), 'active'));
       await expectAlreadyActive(
-        policy.assertCanReissueInvite(manager, active('other-teacher'), 'active'),
+        policy.reissueInviteDecision(manager, active('other-teacher'), 'active'),
       );
     });
 
     it("refuses another mosque's manager", async () => {
       await expectAlreadyActive(
-        policy.assertCanReissueInvite(otherManager, active('guardian'), 'active'),
+        policy.reissueInviteDecision(otherManager, active('guardian'), 'active'),
       );
+    });
+  });
+
+  describe('mayInviteNewRoleHolder', () => {
+    it('allows an account whose existing roles all lie in the mosque (a new one has none)', async () => {
+      await expect(policy.mayInviteNewRoleHolder('guardian', 'active')).resolves.toBe(true);
+    });
+
+    it('refuses an admin or an account with roles in another mosque', async () => {
+      await expect(policy.mayInviteNewRoleHolder('admin', 'active')).resolves.toBe(false);
+      await expect(policy.mayInviteNewRoleHolder('other-teacher', 'active')).resolves.toBe(false);
     });
   });
 

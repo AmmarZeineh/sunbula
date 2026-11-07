@@ -1,11 +1,13 @@
-import type { IssuedInvite } from '../../identity';
+import type { IssuedInvite, WithheldInvite } from '../../identity';
 import type { CreatedStudent } from '../application/create-student.use-case';
+import type { InviteOutcome } from '../application/guardian-invite';
 import type { StudentView } from '../application/get-student.use-case';
 import type { Student } from '../domain/student';
 import type {
   AddGuardianResponseDto,
   CreateStudentResponseDto,
   GuardianInviteDto,
+  ReissuedGuardianInviteDto,
   StudentDetailDto,
   StudentDto,
   StudentHistoryViewDto,
@@ -50,12 +52,24 @@ export function presentInvite(invite: IssuedInvite): GuardianInviteDto {
 export function presentCreatedStudent(result: CreatedStudent): CreateStudentResponseDto {
   return {
     student: presentStudent(result.student),
-    invites: result.invites.map((g) =>
-      g.invite ? { phone: g.phone, invite: presentInvite(g.invite) } : { phone: g.phone },
-    ),
+    invites: result.invites.map((g) => ({ phone: g.phone, ...presentOutcome(g) })),
   };
 }
 
-export function presentAddedGuardian(result: { invite?: IssuedInvite }): AddGuardianResponseDto {
-  return result.invite ? { invite: presentInvite(result.invite) } : {};
+export function presentAddedGuardian(result: InviteOutcome): AddGuardianResponseDto {
+  return presentOutcome(result);
+}
+
+/** Explicit reissue: the invite, or `{ inviteWithheld: true }`. */
+export function presentReissuedInvite(
+  result: IssuedInvite | WithheldInvite,
+): ReissuedGuardianInviteDto {
+  return 'inviteWithheld' in result ? { inviteWithheld: true } : presentInvite(result);
+}
+
+/** `invite` / `inviteWithheld` are omitted entirely (not null) when not set. */
+function presentOutcome(result: InviteOutcome): AddGuardianResponseDto {
+  if (result.invite) return { invite: presentInvite(result.invite) };
+  if (result.inviteWithheld) return { inviteWithheld: true };
+  return {};
 }

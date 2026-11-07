@@ -18,6 +18,12 @@ export class InMemoryCircles implements CircleRepository {
     const stored = this.byId.get(id);
     return stored ? Circle.restore(stored.toProps()) : null;
   }
+  /** Records lock requests so tests can check that writes lock the circle. */
+  readonly lockedIds: string[] = [];
+  findByIdForUpdate(id: string): Promise<Circle | null> {
+    this.lockedIds.push(id);
+    return this.findById(id);
+  }
   async listByMosque(mosqueId: string, options: { includeArchived: boolean }): Promise<Circle[]> {
     return [...this.byId.values()]
       .filter((c) => c.mosqueId === mosqueId && (options.includeArchived || c.isActive))

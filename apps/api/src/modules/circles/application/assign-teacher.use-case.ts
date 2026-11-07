@@ -5,7 +5,7 @@ import type { Actor } from '../../../shared/application/actor';
 import { PhoneNumber } from '../../../shared/domain/phone-number';
 import { AccountByPhoneResolver } from '../../identity';
 import { CIRCLE_REPOSITORY, type CircleRepository } from './circle.repository.port';
-import type { CircleWithInvite } from './circle-with-invite';
+import { type CircleWithInvite, withTeacherInvite } from './circle-with-invite';
 import { loadCircleForManagerWrite } from './load-managed-circle';
 
 /** Moves the TEACHER role to another phone number; the old teacher's account stays. */
@@ -22,9 +22,11 @@ export class AssignTeacherUseCase {
     const phone = PhoneNumber.parse(teacherPhone);
     const circle = await loadCircleForManagerWrite(this.access, this.circles, actor, circleId);
     circle.assertActive();
-    const teacher = await this.accounts.resolve(phone, actor.accountId);
+    const teacher = await this.accounts.resolve(phone, actor.accountId, {
+      mayIssueInvite: (accountId) => this.access.mayInviteNewRoleHolder(accountId, circle.mosqueId),
+    });
     circle.assignTeacher(teacher.accountId);
     await this.circles.save(circle);
-    return teacher.invite ? { circle, invite: teacher.invite } : { circle };
+    return withTeacherInvite(circle, teacher);
   }
 }

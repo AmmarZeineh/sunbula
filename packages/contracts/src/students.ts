@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { issuedInviteSchema, phoneSchema } from './common';
+import { inviteWithheldSchema, issuedInviteSchema, phoneSchema } from './common';
 
 /** Trimmed, 1–120 characters (the API domain enforces the same rule). */
 export const studentNameSchema = z.string().trim().min(1).max(120);
@@ -77,10 +77,14 @@ export type StudentHistoryViewResponse = z.infer<typeof studentHistoryViewSchema
 export const getStudentResponseSchema = z.union([studentDetailSchema, studentHistoryViewSchema]);
 export type GetStudentResponse = z.infer<typeof getStudentResponseSchema>;
 
-/** One entry per distinct guardian number (E.164); `invite` only for an account without a password. */
+/**
+ * One entry per distinct guardian number (E.164); `invite` only for an account without a
+ * password, `inviteWithheld` instead when that account holds roles outside this mosque.
+ */
 export const guardianInviteSchema = z.object({
   phone: z.string(),
   invite: issuedInviteSchema.optional(),
+  inviteWithheld: inviteWithheldSchema.optional(),
 });
 export type GuardianInviteResponse = z.infer<typeof guardianInviteSchema>;
 
@@ -90,6 +94,12 @@ export const createStudentResponseSchema = z.object({
 });
 export type CreateStudentResponse = z.infer<typeof createStudentResponseSchema>;
 
-/** `invite` only when a new guardian account has no password yet; omitted when already a guardian. */
-export const addGuardianResponseSchema = z.object({ invite: issuedInviteSchema.optional() });
+/**
+ * `invite` only when the guardian account has no password yet (`inviteWithheld` instead when it
+ * holds roles outside this mosque); both omitted when the number already was a guardian.
+ */
+export const addGuardianResponseSchema = z.object({
+  invite: issuedInviteSchema.optional(),
+  inviteWithheld: inviteWithheldSchema.optional(),
+});
 export type AddGuardianResponse = z.infer<typeof addGuardianResponseSchema>;

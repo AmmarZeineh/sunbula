@@ -7,7 +7,7 @@ import { PhoneNumber } from '../../../shared/domain/phone-number';
 import { AccountByPhoneResolver } from '../../identity';
 import { Circle } from '../domain/circle';
 import { CIRCLE_REPOSITORY, type CircleRepository } from './circle.repository.port';
-import type { CircleWithInvite } from './circle-with-invite';
+import { type CircleWithInvite, withTeacherInvite } from './circle-with-invite';
 
 export interface CreateCircleCommand {
   name: string;
@@ -34,7 +34,9 @@ export class CreateCircleUseCase {
     await this.access.assertManagerOf(actor, mosqueId);
     await this.access.assertMosqueWritable(mosqueId);
     const phone = PhoneNumber.parse(command.teacherPhone);
-    const teacher = await this.accounts.resolve(phone, actor.accountId);
+    const teacher = await this.accounts.resolve(phone, actor.accountId, {
+      mayIssueInvite: (accountId) => this.access.mayInviteNewRoleHolder(accountId, mosqueId),
+    });
     const circle = Circle.create(
       {
         mosqueId,
@@ -45,6 +47,6 @@ export class CreateCircleUseCase {
       this.clock,
     );
     await this.circles.save(circle);
-    return teacher.invite ? { circle, invite: teacher.invite } : { circle };
+    return withTeacherInvite(circle, teacher);
   }
 }

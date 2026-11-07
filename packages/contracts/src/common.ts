@@ -11,3 +11,17 @@ export const issuedInviteSchema = z.object({
   message: z.string(),
 });
 export type IssuedInviteResponse = z.infer<typeof issuedInviteSchema>;
+
+/**
+ * Set instead of an invite when the account has no password but also holds roles outside the
+ * actor's mosque (or is a platform admin): the role is given, no code is handed out, and the
+ * account's existing invite stays valid.
+ */
+export const inviteWithheldSchema = z.literal(true);
+
+/** Explicit reissue endpoints: a fresh invite, or `{ inviteWithheld: true }`. */
+export const reissuedInviteResponseSchema = z.union([
+  issuedInviteSchema,
+  z.object({ inviteWithheld: inviteWithheldSchema }),
+]);
+export type ReissuedInviteResponse = z.infer<typeof reissuedInviteResponseSchema>;

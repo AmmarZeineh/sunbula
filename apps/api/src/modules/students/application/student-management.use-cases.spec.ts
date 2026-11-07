@@ -68,6 +68,13 @@ describe('student management use cases', () => {
     });
   });
 
+  it('locks the circle a student is placed in (create, move)', async () => {
+    const { move, circles, seedStudent, circleA, circleB, manager } = await setup();
+    const student = await seedStudent();
+    await move.execute(manager, student.id, circleB.id);
+    expect(circles.lockedIds).toEqual([circleA.id, circleB.id]);
+  });
+
   it('locks the student row on every write', async () => {
     const { rename, move, deactivate, students, seedStudent, circleB, manager } = await setup();
     const student = await seedStudent();

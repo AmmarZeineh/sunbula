@@ -8,9 +8,10 @@ import {
   CIRCLE_REPOSITORY,
   type CircleRepository,
 } from '../../circles/application/circle.repository.port';
-import { AccountByPhoneResolver, type IssuedInvite } from '../../identity';
+import { AccountByPhoneResolver } from '../../identity';
 import { Guardianship, parseGuardianPhones } from '../domain/guardianship';
 import { Student } from '../domain/student';
+import { type GuardianInvite, inviteOutcome } from './guardian-invite';
 import {
   GUARDIANSHIP_REPOSITORY,
   type GuardianshipRepository,
@@ -20,13 +21,6 @@ import { STUDENT_REPOSITORY, type StudentRepository } from './student.repository
 export interface CreateStudentCommand {
   fullName: string;
   guardianPhones: readonly string[];
-}
-
-export interface GuardianInvite {
-  /** E.164. */
-  phone: string;
-  /** Only when the guardian account has no password yet. */
-  invite?: IssuedInvite;
 }
 
 export interface CreatedStudent {
@@ -53,7 +47,8 @@ export class CreateStudentUseCase {
     command: CreateStudentCommand,
   ): Promise<CreatedStudent> {
     await this.access.assertCanTeach(actor, circleId);
-    const circle = await this.circles.findById(circleId);
+    // Locked so an archive running at the same time waits (or is seen archived after it commits).
+    const circle = await this.circles.findByIdForUpdate(circleId);
     if (!circle) throw circleNotFound();
     await this.access.assertMosqueWritable(circle.mosqueId);
 
@@ -62,17 +57,17 @@ export class CreateStudentUseCase {
     await this.students.save(student);
 
     const invites: GuardianInvite[] = [];
+    const mayIssueInvite = (accountId: string) =>
+      this.access.mayInviteNewRoleHolder(accountId, circle.mosqueId);
     for (const phone of phones) {
-      const guardian = await this.accounts.resolve(phone, actor.accountId);
+      const guardian = await this.accounts.resolve(phone, actor.accountId, { mayIssueInvite });
       await this.guardianships.save(
         Guardianship.add(
           { studentId: student.id, accountId: guardian.accountId, addedBy: actor.accountId },
           this.clock,
         ),
       );
-      invites.push(
-        guardian.invite ? { phone: phone.e164, invite: guardian.invite } : { phone: phone.e164 },
-      );
+      invites.push({ phone: phone.e164, ...inviteOutcome(guardian) });
     }
     return { student, invites };
   }

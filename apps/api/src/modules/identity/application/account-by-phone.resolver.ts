@@ -7,6 +7,19 @@ export interface ResolvedAccount {
   accountId: string;
   /** Only when the account has no password yet; an active account just gains the role. */
   invite?: IssuedInvite;
+  /**
+   * The account has no password, but the caller's `mayIssueInvite` refused a code: the role is
+   * given, no code is issued and the account's open invite stays valid.
+   */
+  inviteWithheld?: true;
+}
+
+export interface ResolveOptions {
+  /**
+   * Asked before issuing a code for a passwordless account, before the new role is attached.
+   * Omitted (platform admin assigning a manager): always issue.
+   */
+  mayIssueInvite?: (accountId: string) => Promise<boolean>;
 }
 
 /**
@@ -21,9 +34,16 @@ export class AccountByPhoneResolver {
     private readonly invites: IssueInviteService,
   ) {}
 
-  async resolve(phone: PhoneNumber, issuedBy: string): Promise<ResolvedAccount> {
+  async resolve(
+    phone: PhoneNumber,
+    issuedBy: string,
+    options: ResolveOptions = {},
+  ): Promise<ResolvedAccount> {
     const account = await this.accounts.upsertByPhone(phone);
     if (account.passwordHash !== null) return { accountId: account.id };
+    if (options.mayIssueInvite && !(await options.mayIssueInvite(account.id))) {
+      return { accountId: account.id, inviteWithheld: true };
+    }
     return { accountId: account.id, invite: await this.invites.issue(account.id, issuedBy) };
   }
 }

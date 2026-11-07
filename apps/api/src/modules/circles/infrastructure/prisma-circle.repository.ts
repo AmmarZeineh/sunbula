@@ -33,6 +33,14 @@ export class PrismaCircleRepository implements CircleRepository {
     return row ? toDomain(row) : null;
   }
 
+  async findByIdForUpdate(id: string): Promise<Circle | null> {
+    if (!isUuid(id)) return null;
+    const locked = await this.txHost.tx.$queryRaw<{ id: string }[]>`
+      SELECT "id" FROM "Circle" WHERE "id" = ${id}::uuid FOR UPDATE`;
+    // Read after the lock is granted, so the state is the one the previous writer committed.
+    return locked.length > 0 ? this.findById(id) : null;
+  }
+
   async listByMosque(mosqueId: string, options: { includeArchived: boolean }): Promise<Circle[]> {
     const rows = await this.txHost.tx.circle.findMany({
       where: { mosqueId, ...(options.includeArchived ? {} : { status: 'ACTIVE' as const }) },

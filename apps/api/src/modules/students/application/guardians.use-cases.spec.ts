@@ -91,6 +91,49 @@ describe('guardian use cases', () => {
     });
   });
 
+  describe('a passwordless guardian who holds roles in another mosque (unredeemed manager)', () => {
+    const PENDING = '+963944000077';
+
+    async function pendingManagerElsewhere(bed: Awaited<ReturnType<typeof setup>>) {
+      const account = bed.accounts.add(PhoneNumber.parse(PENDING));
+      await bed.addMosque('Elsewhere', account.id);
+      const original = await bed.issueInvite.issue(account.id, 'admin');
+      return { account, original };
+    }
+
+    it('creating a student with them withholds their code and keeps their open invite', async () => {
+      const bed = await setup();
+      const { account } = await pendingManagerElsewhere(bed);
+      const before = await bed.invites.findActiveByAccount(account.id);
+      const { student, invites } = await bed.create.execute(bed.teacherA, bed.circleA.id, {
+        fullName: 'Omar',
+        guardianPhones: [PENDING, '+963944000400'],
+      });
+      expect(invites).toEqual([
+        { phone: PENDING, inviteWithheld: true },
+        { phone: '+963944000400', invite: expect.objectContaining({ code: expect.any(String) }) },
+      ]);
+      expect(await bed.guardianships.findActive(student.id, account.id)).not.toBeNull();
+      expect((await bed.invites.findActiveByAccount(account.id))?.id).toBe(before?.id);
+    });
+
+    it('adding them as guardian, and reissuing their invite, are withheld too', async () => {
+      const bed = await setup();
+      const { account } = await pendingManagerElsewhere(bed);
+      const before = await bed.invites.findActiveByAccount(account.id);
+      const student = await bed.seedStudent();
+      await expect(bed.add.execute(bed.teacherA, student.id, PENDING)).resolves.toEqual({
+        inviteWithheld: true,
+      });
+      for (const actor of [bed.teacherA, bed.manager]) {
+        await expect(bed.invite.execute(actor, student.id, account.id)).resolves.toEqual({
+          inviteWithheld: true,
+        });
+      }
+      expect((await bed.invites.findActiveByAccount(account.id))?.id).toBe(before?.id);
+    });
+  });
+
   it('locks the student row on every guardian write', async () => {
     const { add, remove, invite, students, seedStudent, accountIdOf, teacherA } = await setup();
     const student = await seedStudent(['+963944000100']);
@@ -160,7 +203,8 @@ describe('guardian use cases', () => {
       const guardianId = await accountIdOf('+963944000100');
       const first = await invite.execute(teacherA, student.id, guardianId);
       const second = await invite.execute(teacherA, student.id, guardianId);
-      expect(second.code).not.toBe(first.code);
+      expect(second).toMatchObject({ code: expect.any(String) });
+      expect(second).not.toEqual(first);
       const open = [...invites.byId.values()].filter(
         (i) => i.accountId === guardianId && !i.revokedAt,
       );
@@ -182,7 +226,7 @@ describe('guardian use cases', () => {
         const { invite, seedStudent, manager, teacherB } = await setup();
         const student = await seedStudent([PHONE_OF_TEACHER_B]);
         const issued = await invite.execute(manager, student.id, teacherB.accountId);
-        expect(issued.code).toEqual(expect.any(String));
+        expect(issued).toMatchObject({ code: expect.any(String) });
       });
 
       it('refuses the manager for a teacher of another mosque or a platform admin', async () => {
