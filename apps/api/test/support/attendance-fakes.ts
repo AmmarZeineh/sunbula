@@ -4,6 +4,7 @@ import type {
 } from '../../src/modules/attendance/application/attendance-record.repository.port';
 import type {
   AttendanceRoster,
+  DatedRosterStudent,
   RosterStudent,
 } from '../../src/modules/attendance/application/attendance-roster.port';
 import type { SessionRepository } from '../../src/modules/attendance/application/session.repository.port';
@@ -11,13 +12,17 @@ import {
   AttendanceRecord,
   type AttendanceRecordProps,
 } from '../../src/modules/attendance/domain/attendance-record';
-import type { CircleEnrollment } from '../../src/modules/attendance/domain/circle-enrollment';
+import {
+  type CircleEnrollment,
+  enrollmentCovers,
+} from '../../src/modules/attendance/domain/circle-enrollment';
 import { Session, type SessionProps } from '../../src/modules/attendance/domain/session';
 import type {
   NotificationOutbox,
   OutboxEvent,
 } from '../../src/shared/application/notification-outbox.port';
 import type { RevisionRepository } from '../../src/shared/application/revision.repository.port';
+import type { LocalDate } from '../../src/shared/domain/local-date';
 import type { Revision } from '../../src/shared/domain/revision';
 import type { InMemoryStudents } from './student-fakes';
 
@@ -40,6 +45,12 @@ export class InMemorySessions implements SessionRepository {
   async findByCircleAndDate(circleId: string, date: string): Promise<Session | null> {
     const row = [...this.rows.values()].find((s) => s.circleId === circleId && s.date === date);
     return row ? Session.restore(row) : null;
+  }
+  async listByCircleBetween(circleId: string, from: string, to: string): Promise<Session[]> {
+    return [...this.rows.values()]
+      .filter((s) => s.circleId === circleId && s.date >= from && s.date <= to)
+      .sort((a, b) => a.date.localeCompare(b.date))
+      .map((row) => Session.restore(row));
   }
   async save(session: Session): Promise<void> {
     const row = session.toProps();
@@ -109,6 +120,21 @@ export class InMemoryRoster implements AttendanceRoster {
       .filter((s) => s.currentCircleId === circleId && s.status === 'ACTIVE')
       .sort(byId)
       .map((s) => ({ id: s.id, fullName: s.fullName }));
+  }
+  async studentsEnrolledOn(circleId: string, date: LocalDate): Promise<DatedRosterStudent[]> {
+    const ids = [...this.students.rows.keys()];
+    const covering = (await this.enrollmentsInCircle(circleId, ids)).filter((e) =>
+      enrollmentCovers(e, date),
+    );
+    return [...this.students.rows.values()]
+      .filter((s) => covering.some((e) => e.studentId === s.id))
+      .sort(byId)
+      .map((s) => ({
+        id: s.id,
+        fullName: s.fullName,
+        status: s.status,
+        currentMosqueId: s.currentMosqueId,
+      }));
   }
   async enrollmentsInCircle(
     circleId: string,

@@ -9,6 +9,8 @@ export interface SessionRepository {
   findByIdForUpdate(id: string): Promise<Session | null>;
   /** The circle's session on the local date (YYYY-MM-DD), if opened. */
   findByCircleAndDate(circleId: string, date: string): Promise<Session | null>;
+  /** The circle's sessions dated from `from` to `to` (YYYY-MM-DD, both included), oldest first. */
+  listByCircleBetween(circleId: string, from: string, to: string): Promise<Session[]>;
   /**
    * Inserts a new session. A second one for the same (circleId, date) violates a unique index;
    * callers lock the circle and look it up first.

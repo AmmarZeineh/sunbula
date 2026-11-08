@@ -26,3 +26,12 @@ export function studentNotInCircle(): DomainError {
 export function studentInactive(): DomainError {
   return new DomainError('STUDENT_INACTIVE', 'The student is deactivated', 'conflict');
 }
+
+/** A session list must start on or before its end and span at most `maxDays` days. */
+export function invalidDateRange(maxDays: number): DomainError {
+  return new DomainError(
+    'INVALID_DATE_RANGE',
+    `The range must start on or before its end and span at most ${maxDays} days`,
+    'validation',
+  );
+}

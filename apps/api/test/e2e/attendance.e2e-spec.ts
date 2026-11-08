@@ -548,4 +548,101 @@ describe('sessions and attendance', () => {
       'NOT_ALLOWED',
     );
   });
+
+  it("reads yesterday's sheet after the Damascus day rolled over and corrects it", async () => {
+    const { circleId, students } = await freshCircle(2);
+    const session = await openSession(circleId);
+    expectStatus(
+      await saveAttendance(session.id, [{ studentId: students[0]?.id, status: 'LATE' }]),
+      200,
+    );
+    clock.set(new Date('2026-11-05T05:00:00Z')); // 08:00 on Thursday in Damascus
+
+    const today = expectStatus(await as(teacherA).get(`/circles/${circleId}/sessions/today`), 200);
+    expect(today.body).toMatchObject({ date: '2026-11-05', session: null });
+    const sheet = expectStatus(
+      await as(teacherA).get(`/circles/${circleId}/sessions/2026-11-04`),
+      200,
+    );
+    expect(sheet.body).toEqual({
+      date: '2026-11-04',
+      scheduled: true,
+      session,
+      students: [
+        { id: students[0]?.id, fullName: 'Omar', status: 'LATE' },
+        { id: students[1]?.id, fullName: 'Omar' },
+      ],
+    });
+
+    expectStatus(
+      await saveAttendance(session.id, [
+        { studentId: students[0]?.id, status: 'PRESENT' },
+        { studentId: students[1]?.id, status: 'EXCUSED' },
+      ]),
+      200,
+    );
+    const corrected = expectStatus(
+      await as(managerA).get(`/circles/${circleId}/sessions/2026-11-04`),
+      200,
+    );
+    expect(corrected.body.students).toEqual([
+      { id: students[0]?.id, fullName: 'Omar', status: 'PRESENT' },
+      { id: students[1]?.id, fullName: 'Omar', status: 'EXCUSED' },
+    ]);
+    // A date with no session: the roster of that day, nothing recorded.
+    const missed = expectStatus(
+      await as(teacherA).get(`/circles/${circleId}/sessions/2026-10-28`),
+      200,
+    );
+    expect(missed.body).toEqual({
+      date: '2026-10-28',
+      scheduled: true,
+      session: null,
+      students: students.map((s) => ({ id: s.id, fullName: 'Omar' })),
+    });
+  });
+
+  it("lists a circle's sessions in a range of at most 31 days, oldest first", async () => {
+    const { circleId } = await freshCircle(0);
+    const wednesday = await openSession(circleId);
+    const earlier = await openSession(circleId, { date: '2026-10-28' });
+    const sunday = await openSession(circleId, { date: '2026-11-01' });
+    const list = (query: string, by = teacherA) =>
+      as(by).get(`/circles/${circleId}/sessions?${query}`);
+
+    const r = expectStatus(await list('from=2026-10-28&to=2026-11-04'), 200);
+    expect(r.body).toEqual([earlier, sunday, wednesday]);
+    const narrow = expectStatus(await list('from=2026-10-29&to=2026-11-03', managerA), 200);
+    expect(narrow.body).toEqual([sunday]);
+    expectStatus(await list('from=2026-10-05&to=2026-11-04'), 200);
+
+    await expectError(list('from=2026-10-04&to=2026-11-04'), 400, 'INVALID_DATE_RANGE');
+    await expectError(list('from=2026-11-04&to=2026-11-03'), 400, 'INVALID_DATE_RANGE');
+    await expectError(list('from=2026-02-30&to=2026-03-01'), 400, 'INVALID_DATE');
+    await expectError(list('from=2026-11-01'), 400, 'VALIDATION_FAILED');
+    await expectError(list('from=1/11/2026&to=2026-11-04'), 400, 'VALIDATION_FAILED');
+  });
+
+  it('reads an archived circle for its manager only; refuses outsiders; 404 for an unknown circle', async () => {
+    const { circleId } = await freshCircle(0);
+    const session = await openSession(circleId);
+    const sheetOf = (who: string, id = circleId) =>
+      as(who).get(`/circles/${id}/sessions/2026-11-04`);
+    const listOf = (who: string, id = circleId) =>
+      as(who).get(`/circles/${id}/sessions?from=2026-11-01&to=2026-11-04`);
+
+    for (const who of [teacherA2, teacherB, managerB, admin]) {
+      await expectError(sheetOf(who), 403, 'NOT_ALLOWED');
+      await expectError(listOf(who), 403, 'NOT_ALLOWED');
+    }
+    await expectError(sheetOf(managerA, UNKNOWN_ID), 404, 'CIRCLE_NOT_FOUND');
+    await expectError(listOf(managerA, UNKNOWN_ID), 404, 'CIRCLE_NOT_FOUND');
+    await expectError(sheetOf(managerA, 'not-a-uuid'), 400, 'VALIDATION_FAILED');
+
+    expectStatus(await as(managerA).post(`/circles/${circleId}/archive`), 200);
+    expect(expectStatus(await sheetOf(managerA), 200).body.session).toEqual(session);
+    expect(expectStatus(await listOf(managerA), 200).body).toEqual([session]);
+    await expectError(sheetOf(teacherA), 409, 'CIRCLE_ARCHIVED');
+    await expectError(listOf(teacherA), 409, 'CIRCLE_ARCHIVED');
+  });
 });

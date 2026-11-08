@@ -1,5 +1,5 @@
 import type { StudentAttendance } from '../application/attendance-record.repository.port';
-import type { TodaySession } from '../application/get-today-session.use-case';
+import type { SessionSheet } from '../application/session-sheet';
 import type { AttendanceRecord } from '../domain/attendance-record';
 import type { Session } from '../domain/session';
 import type {
@@ -14,12 +14,12 @@ export function presentSession(session: Session): SessionDto {
   return { ...props, openedAt: props.openedAt.toISOString() };
 }
 
-export function presentTodaySession(today: TodaySession): TodaySessionResponseDto {
+export function presentSessionSheet(sheet: SessionSheet): TodaySessionResponseDto {
   return {
-    date: today.date.iso,
-    scheduled: today.scheduled,
-    session: today.session && presentSession(today.session),
-    students: today.students,
+    date: sheet.date.iso,
+    scheduled: sheet.scheduled,
+    session: sheet.session && presentSession(sheet.session),
+    students: sheet.students,
   };
 }
 

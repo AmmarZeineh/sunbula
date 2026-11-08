@@ -35,10 +35,27 @@ export const sessionSchema = z.object({
 });
 export type SessionResponse = z.infer<typeof sessionSchema>;
 
+/** GET /circles/:id/sessions/:date: the circle and a local date (YYYY-MM-DD, Asia/Damascus). */
+export const circleSessionDateParamsSchema = z.object({ id: z.uuid(), date: localDateSchema });
+export type CircleSessionDateParams = z.infer<typeof circleSessionDateParamsSchema>;
+
 /**
- * GET /circles/:id/sessions/today: today's date (Asia/Damascus), whether the circle meets on
- * it, today's session if opened, and the circle's current students with their status when
- * recorded (absent from the object otherwise).
+ * GET /circles/:id/sessions?from=&to=: local dates (Asia/Damascus), both ends included; `from`
+ * on or before `to` and at most 31 days in all (400 INVALID_DATE_RANGE). The circle's opened
+ * sessions in the range, oldest first. The circle's teacher or its mosque's manager; the
+ * manager also reads an archived circle (its teacher gets 409 CIRCLE_ARCHIVED).
+ */
+export const circleSessionsQuerySchema = z.object({ from: localDateSchema, to: localDateSchema });
+export type CircleSessionsQuery = z.infer<typeof circleSessionsQuerySchema>;
+
+/**
+ * A circle's attendance sheet for one local date (Asia/Damascus): whether the circle meets on
+ * that weekday, the date's session if opened, and its students with their status when recorded
+ * (absent from the object otherwise).
+ * - GET /circles/:id/sessions/today: today's sheet; `students` are the circle's current ones.
+ * - GET /circles/:id/sessions/:date: any date's sheet (same access rule as the session list);
+ *   `students` were in the circle on that date and either have a record in its session or are
+ *   still active in the circle's mosque (whom PUT /sessions/:id/attendance accepts).
  */
 export const todaySessionResponseSchema = z.object({
   date: z.string(),

@@ -1,10 +1,13 @@
 import type { Clock } from '../../../shared/domain/clock';
 import { newId } from '../../../shared/domain/ids';
 import { LocalDate } from '../../../shared/domain/local-date';
-import { sessionDateOutOfRange } from './errors';
+import { invalidDateRange, sessionDateOutOfRange } from './errors';
 
 /** How many days back a session may still be opened (today itself is always allowed). */
 export const SESSION_BACKDATE_DAYS = 7;
+
+/** The most days (both ends included) one list of a circle's sessions may span. */
+export const SESSION_LIST_MAX_DAYS = 31;
 
 export type SessionKind = 'SCHEDULED' | 'EXTRA';
 
@@ -38,6 +41,13 @@ export function assertSessionDateAllowed(date: LocalDate, clock: Clock): void {
   const today = LocalDate.today(clock);
   if (date.isAfter(today) || date.isBefore(today.addDays(-SESSION_BACKDATE_DAYS))) {
     throw sessionDateOutOfRange();
+  }
+}
+
+/** 400 INVALID_DATE_RANGE unless `from` is on or before `to` and they span at most 31 days. */
+export function assertSessionListRange(from: LocalDate, to: LocalDate): void {
+  if (to.isBefore(from) || to.isAfter(from.addDays(SESSION_LIST_MAX_DAYS - 1))) {
+    throw invalidDateRange(SESSION_LIST_MAX_DAYS);
   }
 }
 

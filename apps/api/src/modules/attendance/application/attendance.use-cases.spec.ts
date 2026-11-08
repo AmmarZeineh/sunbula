@@ -10,7 +10,9 @@ import {
 import { FixedClock } from '../../../../test/support/fixed-clock';
 import { UNKNOWN_ID, studentsTestBed } from '../../../../test/support/students-test-bed';
 import type { Actor } from '../../../shared/application/actor';
+import { GetSessionSheetUseCase } from './get-session-sheet.use-case';
 import { GetTodaySessionUseCase } from './get-today-session.use-case';
+import { ListCircleSessionsUseCase } from './list-circle-sessions.use-case';
 import { ListStudentAttendanceUseCase } from './list-student-attendance.use-case';
 import { OpenSessionUseCase } from './open-session.use-case';
 import { SaveAttendanceUseCase } from './save-attendance.use-case';
@@ -65,6 +67,8 @@ async function setup() {
       bed.clock,
     ),
     list: new ListStudentAttendanceUseCase(bed.access, records),
+    sheet: new GetSessionSheetUseCase(bed.access, bed.circles, sessions, records, roster),
+    sessionList: new ListCircleSessionsUseCase(bed.access, sessions),
     later(hours: number) {
       bed.clock.set(new Date(bed.clock.now().getTime() + hours * 3_600_000));
     },
@@ -449,6 +453,170 @@ describe('attendance use cases', () => {
           save.execute(actor, session.id, [{ studentId: student.id, status: 'PRESENT' }]),
         ).rejects.toMatchObject({ code: 'NOT_ALLOWED' });
       }
+    });
+  });
+
+  describe('GetSessionSheetUseCase', () => {
+    it("shows yesterday's sheet after the Damascus day rolled over, with each recorded status", async () => {
+      const { open, save, sheet, teacherA, circleA, student, classmate, clock } = await setup();
+      const session = await open.execute(teacherA, circleA.id);
+      await save.execute(teacherA, session.id, [{ studentId: student.id, status: 'LATE' }]);
+      clock.set(new Date('2026-11-05T05:00:00Z')); // 08:00 on Thursday in Damascus
+
+      const result = await sheet.execute(teacherA, circleA.id, '2026-11-04');
+
+      expect(result.date.iso).toBe('2026-11-04');
+      expect(result.scheduled).toBe(true);
+      expect(result.session?.id).toBe(session.id);
+      expect(result.students).toEqual([
+        { id: student.id, fullName: 'Omar', status: 'LATE' },
+        { id: classmate.id, fullName: 'Omar' },
+      ]);
+    });
+
+    it('shows a date without a session: no session, the roster of that day, no statuses', async () => {
+      const { sheet, teacherA, circleA, student, classmate } = await setup();
+      const result = await sheet.execute(teacherA, circleA.id, '2026-11-03');
+      expect(result.scheduled).toBe(false);
+      expect(result.session).toBeNull();
+      expect(result.students).toEqual([
+        { id: student.id, fullName: 'Omar' },
+        { id: classmate.id, fullName: 'Omar' },
+      ]);
+    });
+
+    it('lists who was in the circle on the date and can still be recorded, or was recorded', async () => {
+      const {
+        open,
+        save,
+        sheet,
+        seedStudent,
+        teacherA,
+        circleA,
+        circleB,
+        student,
+        classmate,
+        students,
+        clock,
+      } = await setup();
+      const session = await open.execute(teacherA, circleA.id, '2026-11-03');
+      await save.execute(teacherA, session.id, [{ studentId: classmate.id, status: 'ABSENT' }]);
+      const third = await seedStudent(['+963944000102']); // joins on 2026-11-04
+      const fourth = await seedStudent(['+963944000103']);
+      clock.set(new Date('2026-11-05T05:00:00Z'));
+      // After the date: the student moves within the mosque (still recordable), the classmate
+      // and the fourth student are deactivated (only the classmate was recorded).
+      const moved = await students.findById(student.id);
+      moved?.moveTo({ id: circleB.id, mosqueId: circleB.mosqueId, isActive: true }, clock);
+      if (moved) await students.save(moved);
+      for (const id of [classmate.id, fourth.id]) {
+        const left = await students.findById(id);
+        left?.deactivate(clock);
+        if (left) await students.save(left);
+      }
+
+      const tuesday = await sheet.execute(teacherA, circleA.id, '2026-11-03');
+      expect(tuesday.students).toEqual([
+        { id: student.id, fullName: 'Omar' },
+        { id: classmate.id, fullName: 'Omar', status: 'ABSENT' },
+      ]);
+      const wednesday = await sheet.execute(teacherA, circleA.id, '2026-11-04');
+      expect(wednesday.students.map((s) => s.id)).toEqual([student.id, third.id]);
+    });
+
+    it('lets the manager read an archived circle; its teacher gets CIRCLE_ARCHIVED', async () => {
+      const { sheet, open, manager, teacherB, circleB, archive } = await setup();
+      const session = await open.execute(teacherB, circleB.id);
+      await archive(circleB); // circle B has no students
+      const result = await sheet.execute(manager, circleB.id, '2026-11-04');
+      expect(result.session?.id).toBe(session.id);
+      await expect(sheet.execute(teacherB, circleB.id, '2026-11-04')).rejects.toMatchObject({
+        code: 'CIRCLE_ARCHIVED',
+      });
+    });
+
+    it('forbids other teachers, managers and guardians; 404 and 400 INVALID_DATE', async () => {
+      const { sheet, manager, teacherB, otherManager, guardian, circleA } = await setup();
+      for (const actor of [teacherB, otherManager, guardian]) {
+        await expect(sheet.execute(actor, circleA.id, '2026-11-04')).rejects.toMatchObject({
+          code: 'NOT_ALLOWED',
+        });
+      }
+      await expect(sheet.execute(manager, UNKNOWN_ID, '2026-11-04')).rejects.toMatchObject({
+        code: 'CIRCLE_NOT_FOUND',
+      });
+      await expect(sheet.execute(manager, circleA.id, '2026-02-30')).rejects.toMatchObject({
+        code: 'INVALID_DATE',
+      });
+    });
+  });
+
+  describe('ListCircleSessionsUseCase', () => {
+    it("lists the circle's sessions in the range, both ends included, oldest first", async () => {
+      const { open, sessionList, teacherA, teacherB, manager, circleA, circleB } = await setup();
+      const wed = await open.execute(teacherA, circleA.id);
+      const sun = await open.execute(teacherA, circleA.id, '2026-11-01');
+      await open.execute(teacherA, circleA.id, '2026-10-31');
+      await open.execute(teacherB, circleB.id, '2026-11-02');
+
+      for (const actor of [teacherA, manager]) {
+        const listed = await sessionList.execute(actor, circleA.id, '2026-11-01', '2026-11-04');
+        expect(listed.map((s) => s.id)).toEqual([sun.id, wed.id]);
+      }
+      expect(await sessionList.execute(teacherA, circleA.id, '2026-11-05', '2026-11-05')).toEqual(
+        [],
+      );
+    });
+
+    it('allows at most 31 days; a reversed or longer range → 400 INVALID_DATE_RANGE', async () => {
+      const { sessionList, teacherA, circleA } = await setup();
+      await expect(
+        sessionList.execute(teacherA, circleA.id, '2026-10-05', '2026-11-04'),
+      ).resolves.toEqual([]);
+      for (const [from, to] of [
+        ['2026-10-04', '2026-11-04'],
+        ['2026-11-04', '2026-11-03'],
+      ] as const) {
+        await expect(sessionList.execute(teacherA, circleA.id, from, to)).rejects.toMatchObject({
+          code: 'INVALID_DATE_RANGE',
+          kind: 'validation',
+        });
+      }
+      await expect(
+        sessionList.execute(teacherA, circleA.id, '2026-11-31', '2026-12-01'),
+      ).rejects.toMatchObject({ code: 'INVALID_DATE' });
+    });
+
+    it('uses the read rule: archived circles for the manager only, outsiders refused', async () => {
+      const {
+        sessionList,
+        open,
+        archive,
+        manager,
+        teacherB,
+        guardian,
+        otherManager,
+        circleA,
+        circleB,
+      } = await setup();
+      const session = await open.execute(teacherB, circleB.id);
+      await archive(circleB); // circle B has no students
+      expect(
+        (await sessionList.execute(manager, circleB.id, '2026-11-04', '2026-11-04')).map(
+          (s) => s.id,
+        ),
+      ).toEqual([session.id]);
+      await expect(
+        sessionList.execute(teacherB, circleB.id, '2026-11-04', '2026-11-04'),
+      ).rejects.toMatchObject({ code: 'CIRCLE_ARCHIVED' });
+      for (const actor of [teacherB, guardian, otherManager]) {
+        await expect(
+          sessionList.execute(actor, circleA.id, '2026-11-01', '2026-11-04'),
+        ).rejects.toMatchObject({ code: 'NOT_ALLOWED' });
+      }
+      await expect(
+        sessionList.execute(manager, UNKNOWN_ID, '2026-11-01', '2026-11-04'),
+      ).rejects.toMatchObject({ code: 'CIRCLE_NOT_FOUND' });
     });
   });
 

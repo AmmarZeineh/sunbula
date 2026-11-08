@@ -3,31 +3,24 @@ import { AccessPolicy } from '../../../shared/application/access-policy';
 import type { Actor } from '../../../shared/application/actor';
 import { circleNotFound } from '../../../shared/domain/circle-errors';
 import { CLOCK, type Clock } from '../../../shared/domain/clock';
-import type { AttendanceStatus } from '../../../shared/domain/labels.ar';
 import { LocalDate } from '../../../shared/domain/local-date';
 import {
   CIRCLE_REPOSITORY,
   type CircleRepository,
 } from '../../circles/application/circle.repository.port';
-import { type Session, isScheduledOn } from '../domain/session';
+import { isScheduledOn } from '../domain/session';
 import {
   ATTENDANCE_RECORD_REPOSITORY,
   type AttendanceRecordRepository,
 } from './attendance-record.repository.port';
 import { ATTENDANCE_ROSTER, type AttendanceRoster } from './attendance-roster.port';
+import { type SessionSheet, withStatuses } from './session-sheet';
 import { SESSION_REPOSITORY, type SessionRepository } from './session.repository.port';
 
-export interface TodaySession {
-  /** Today in Asia/Damascus. */
-  date: LocalDate;
-  /** Today's weekday is one of the circle's schedule days. */
-  scheduled: boolean;
-  session: Session | null;
-  /** The circle's current students; `status` only when recorded in today's session. */
-  students: { id: string; fullName: string; status?: AttendanceStatus }[];
-}
-
-/** The circle's teacher or its mosque's manager; a read, so allowed in a deactivated mosque. */
+/**
+ * Today's sheet (Asia/Damascus): today's session if opened, and the circle's current students.
+ * The circle's teacher or its mosque's manager; a read, so allowed in a deactivated mosque.
+ */
 @Injectable()
 export class GetTodaySessionUseCase {
   constructor(
@@ -39,7 +32,7 @@ export class GetTodaySessionUseCase {
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
-  async execute(actor: Actor, circleId: string): Promise<TodaySession> {
+  async execute(actor: Actor, circleId: string): Promise<SessionSheet> {
     await this.access.assertCanTeach(actor, circleId);
     const circle = await this.circles.findById(circleId);
     if (!circle) throw circleNotFound();
@@ -47,10 +40,7 @@ export class GetTodaySessionUseCase {
     const session = await this.sessions.findByCircleAndDate(circle.id, today.iso);
     const records = session ? await this.records.listBySession(session.id) : [];
     const statusOf = new Map(records.map((record) => [record.studentId, record.status]));
-    const students = (await this.roster.currentStudents(circle.id)).map((student) => {
-      const status = statusOf.get(student.id);
-      return status === undefined ? { ...student } : { ...student, status };
-    });
+    const students = withStatuses(await this.roster.currentStudents(circle.id), statusOf);
     return { date: today, scheduled: isScheduledOn(circle.scheduleDays, today), session, students };
   }
 }

@@ -2,7 +2,12 @@ import { Injectable } from '@nestjs/common';
 import { TransactionHost } from '@nestjs-cls/transactional';
 import type { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
 import { validate as isUuid } from 'uuid';
-import type { AttendanceRoster, RosterStudent } from '../application/attendance-roster.port';
+import type { LocalDate } from '../../../shared/domain/local-date';
+import type {
+  AttendanceRoster,
+  DatedRosterStudent,
+  RosterStudent,
+} from '../application/attendance-roster.port';
 import type { CircleEnrollment } from '../domain/circle-enrollment';
 
 /** Reads the students module's Student and Enrollment tables; never writes them. */
@@ -16,6 +21,24 @@ export class PrismaAttendanceRoster implements AttendanceRoster {
       where: { currentCircleId: circleId, status: 'ACTIVE' },
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
       select: { id: true, fullName: true },
+    });
+  }
+
+  async studentsEnrolledOn(circleId: string, date: LocalDate): Promise<DatedRosterStudent[]> {
+    if (!isUuid(circleId)) return [];
+    // Covers the date: started before the next local day began, not ended before this one did.
+    return this.txHost.tx.student.findMany({
+      where: {
+        enrollments: {
+          some: {
+            circleId,
+            startedAt: { lt: date.addDays(1).startInstant() },
+            OR: [{ endedAt: null }, { endedAt: { gte: date.startInstant() } }],
+          },
+        },
+      },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      select: { id: true, fullName: true, status: true, currentMosqueId: true },
     });
   }
 

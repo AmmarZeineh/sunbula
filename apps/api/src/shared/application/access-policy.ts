@@ -96,6 +96,19 @@ export class AccessPolicy {
   }
 
   /**
+   * Reads of a circle's sessions and attendance sheets: the rule of assertCanTeach, except that
+   * the manager of the circle's mosque may also read an archived circle (its last teacher gets
+   * 409 CIRCLE_ARCHIVED, checked after authorization). Allowed in a deactivated mosque.
+   */
+  async assertCanReadCircle(actor: Actor, circleId: string): Promise<void> {
+    const circle = await this.read.circle(circleId);
+    if (circle === null) throw circleNotFound();
+    const isManager = await this.isManager(actor, circle.mosqueId);
+    if (!isManager && circle.teacherAccountId !== actor.accountId) throw notAllowed();
+    if (circle.status === 'ARCHIVED' && !isManager) throw circleArchived();
+  }
+
+  /**
    * The actor may see the student: an active guardian, the manager of the student's current
    * mosque, the teacher of their current circle, or the manager of any mosque in their
    * enrollment history (an old mosque still sees the student it taught). 404 STUDENT_NOT_FOUND
