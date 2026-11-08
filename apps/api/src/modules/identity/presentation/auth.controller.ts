@@ -8,9 +8,14 @@ import { RedeemInviteUseCase } from '../application/redeem-invite.use-case';
 import { RefreshUseCase } from '../application/refresh.use-case';
 import { AuthThrottlerGuard } from './auth-throttler.guard';
 import { LoginDto, LogoutDto, RedeemInviteDto, RefreshDto, TokenPairDto } from './auth.dto';
+import { PhoneThrottlerGuard } from './phone-throttler.guard';
 
+/**
+ * Login and redeem guess a secret, so each is throttled per client IP and per phone. Refresh and
+ * logout present a 256-bit random token that cannot be guessed: they are not throttled, so the
+ * apps' periodic refreshes never starve behind a shared address (a proxy, carrier NAT).
+ */
 @Public()
-@UseGuards(AuthThrottlerGuard)
 @ApiTags('auth')
 @Controller('auth')
 export class AuthController {
@@ -22,6 +27,7 @@ export class AuthController {
   ) {}
 
   @Post('redeem')
+  @UseGuards(AuthThrottlerGuard, PhoneThrottlerGuard)
   @ApiResponseBody(HttpStatus.OK, TokenPairDto)
   @HttpCode(HttpStatus.OK)
   redeemRoute(@Body() body: RedeemInviteDto): Promise<TokenPairDto> {
@@ -29,6 +35,7 @@ export class AuthController {
   }
 
   @Post('login')
+  @UseGuards(AuthThrottlerGuard, PhoneThrottlerGuard)
   @ApiResponseBody(HttpStatus.OK, TokenPairDto)
   @HttpCode(HttpStatus.OK)
   loginRoute(@Body() body: LoginDto): Promise<TokenPairDto> {

@@ -1,23 +1,21 @@
-import { Injectable, type ExecutionContext } from '@nestjs/common';
-import { ThrottlerGuard } from '@nestjs/throttler';
-import { DomainError } from '../../../shared/domain/domain-error';
+import { Injectable } from '@nestjs/common';
+import type { AuthenticatedRequest } from '../../../shared/presentation/auth.guard';
+import {
+  ScopedThrottlerGuard,
+  THROTTLER,
+} from '../../../shared/presentation/scoped-throttler.guard';
 
-/** One request budget per IP shared by every /auth/* route (not one per route). */
+/**
+ * One budget per client IP shared by POST /auth/login and /auth/redeem (AUTH_THROTTLE_LIMIT a
+ * minute). The client IP is the socket address, or the X-Forwarded-For entry TRUST_PROXY points
+ * at when the API runs behind proxies.
+ */
 @Injectable()
-export class AuthThrottlerGuard extends ThrottlerGuard {
-  protected override generateKey(
-    _context: ExecutionContext,
-    tracker: string,
-    name: string,
-  ): string {
-    return `auth:${name}:${tracker}`;
-  }
+export class AuthThrottlerGuard extends ScopedThrottlerGuard {
+  protected readonly throttler = THROTTLER.auth;
+  protected readonly scope = 'auth-ip';
 
-  protected override throwThrottlingException(): Promise<void> {
-    throw new DomainError(
-      'TOO_MANY_REQUESTS',
-      'Too many requests, try again later',
-      'rate_limited',
-    );
+  protected trackerOf(req: AuthenticatedRequest): Promise<string> {
+    return this.getTracker(req);
   }
 }

@@ -6,6 +6,12 @@ const schema = z.object({
   INVITE_PEPPER: z.string().min(16),
   APP_DOWNLOAD_URL: z.url(),
   AUTH_THROTTLE_LIMIT: z.coerce.number().int().positive().default(10),
+  AUTH_PHONE_THROTTLE_LIMIT: z.coerce.number().int().positive().default(5),
+  /** `true`, `false` or the number of proxy hops in front of the API (Express `trust proxy`). */
+  TRUST_PROXY: z
+    .string()
+    .regex(/^(true|false|\d+)$/, 'Expected true, false or a number of proxy hops')
+    .default('false'),
   /** The Firebase service account key (JSON). Unset or empty: pushes are only logged. */
   FIREBASE_SERVICE_ACCOUNT_JSON: z.string().optional(),
   /** `false` stops the periodic outbox dispatch (tests drive OutboxDispatcher.tick directly). */
@@ -16,14 +22,33 @@ export interface AppConfig {
   readonly jwtSecret: string;
   readonly invitePepper: string;
   readonly appDownloadUrl: string;
-  /** Requests per minute per IP across all /auth/* routes. */
+  /**
+   * Requests per minute per client IP across POST /auth/login and /auth/redeem (refresh and
+   * logout are not throttled); also the per-account budget of transfer code redeems.
+   */
   readonly authThrottleLimit: number;
+  /**
+   * Requests per minute per phone number across POST /auth/login and /auth/redeem, and per
+   * account for POST /me/password.
+   */
+  readonly authPhoneThrottleLimit: number;
+  /**
+   * Express `trust proxy`: false (default) uses the socket address as the client IP; a number of
+   * hops or true reads it from X-Forwarded-For, as set by the proxies in front of the API.
+   */
+  readonly trustProxy: boolean | number;
   /** The Firebase service account key (JSON), or null to log pushes instead of sending them. */
   readonly firebaseServiceAccountJson: string | null;
   /** Whether this instance dispatches the notification outbox every 10 seconds. */
   readonly outboxDispatchEnabled: boolean;
   /** NODE_ENV is `production`. */
   readonly isProduction: boolean;
+}
+
+function parseTrustProxy(raw: string): boolean | number {
+  if (raw === 'true') return true;
+  if (raw === 'false') return false;
+  return Number(raw);
 }
 
 /** Parses and validates the environment; throws at startup when anything is missing or invalid. */
@@ -38,6 +63,8 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     invitePepper: c.INVITE_PEPPER,
     appDownloadUrl: c.APP_DOWNLOAD_URL,
     authThrottleLimit: c.AUTH_THROTTLE_LIMIT,
+    authPhoneThrottleLimit: c.AUTH_PHONE_THROTTLE_LIMIT,
+    trustProxy: parseTrustProxy(c.TRUST_PROXY),
     firebaseServiceAccountJson: c.FIREBASE_SERVICE_ACCOUNT_JSON || null,
     outboxDispatchEnabled: c.OUTBOX_DISPATCH_ENABLED === 'true',
     isProduction: c.NODE_ENV === 'production',
