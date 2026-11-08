@@ -1,5 +1,6 @@
 jest.mock('@nestjs-cls/transactional', () => ({ Transactional: () => () => undefined }));
 
+import { InMemoryRevisions } from '../../../../test/support/attendance-fakes';
 import { FixedClock } from '../../../../test/support/fixed-clock';
 import { UNKNOWN_ID, studentsTestBed } from '../../../../test/support/students-test-bed';
 import { DeactivateStudentUseCase } from './deactivate-student.use-case';
@@ -7,18 +8,29 @@ import { GetStudentUseCase } from './get-student.use-case';
 import { ListCircleStudentsUseCase } from './list-circle-students.use-case';
 import { ListMosqueStudentsUseCase } from './list-mosque-students.use-case';
 import { MoveStudentUseCase } from './move-student.use-case';
+import { ReactivateStudentUseCase } from './reactivate-student.use-case';
 import { RenameStudentUseCase } from './rename-student.use-case';
 
 async function setup() {
   const bed = await studentsTestBed();
+  const revisions = new InMemoryRevisions();
   return {
     ...bed,
+    revisions,
     get: new GetStudentUseCase(bed.access, bed.students, bed.guardianships),
     listCircle: new ListCircleStudentsUseCase(bed.access, bed.students),
     listMosque: new ListMosqueStudentsUseCase(bed.access, bed.students),
     rename: new RenameStudentUseCase(bed.access, bed.students),
     move: new MoveStudentUseCase(bed.access, bed.students, bed.circles, bed.clock),
     deactivate: new DeactivateStudentUseCase(bed.access, bed.students, bed.clock),
+    reactivate: new ReactivateStudentUseCase(
+      bed.access,
+      bed.students,
+      bed.guardianships,
+      bed.circles,
+      revisions,
+      bed.clock,
+    ),
   };
 }
 
@@ -79,12 +91,14 @@ describe('student management use cases', () => {
   });
 
   it('locks the student row on every write', async () => {
-    const { rename, move, deactivate, students, seedStudent, circleB, manager } = await setup();
+    const { rename, move, deactivate, reactivate, students, seedStudent, circleB, manager } =
+      await setup();
     const student = await seedStudent();
     await rename.execute(manager, student.id, 'Ali');
     await move.execute(manager, student.id, circleB.id);
     await deactivate.execute(manager, student.id);
-    expect(students.lockedIds).toEqual([student.id, student.id, student.id]);
+    await reactivate.execute(manager, student.id, circleB.id);
+    expect(students.lockedIds).toEqual([student.id, student.id, student.id, student.id]);
   });
 
   describe('lists', () => {
@@ -239,6 +253,103 @@ describe('student management use cases', () => {
       const { deactivate, manager } = await setup();
       await expect(deactivate.execute(manager, UNKNOWN_ID)).rejects.toMatchObject({
         code: 'STUDENT_NOT_FOUND',
+      });
+    });
+  });
+
+  describe('ReactivateStudentUseCase', () => {
+    async function inactiveSetup() {
+      const bed = await setup();
+      const student = await bed.seedStudent(['+963944000100']);
+      await bed.deactivate.execute(bed.manager, student.id);
+      return { ...bed, student };
+    }
+
+    it('opens an enrollment in the circle, records the change and returns the detail', async () => {
+      const { access, students, guardianships, circles, revisions, student, circleB, manager } =
+        await inactiveSetup();
+      const later = new FixedClock(new Date('2026-11-20T08:00:00Z'));
+      const reactivate = new ReactivateStudentUseCase(
+        access,
+        students,
+        guardianships,
+        circles,
+        revisions,
+        later,
+      );
+      const detail = await reactivate.execute(manager, student.id, circleB.id);
+
+      expect(detail.student.toProps()).toMatchObject({
+        status: 'ACTIVE',
+        currentCircleId: circleB.id,
+      });
+      expect(detail.guardians.map((g) => g.phone)).toEqual(['+963944000100']);
+      const stored = await students.findById(student.id);
+      expect(stored?.toProps()).toMatchObject({ status: 'ACTIVE', currentCircleId: circleB.id });
+      expect(students.enrollmentsOf(student.id)).toEqual([
+        expect.objectContaining({ endedAt: expect.any(Date) }),
+        expect.objectContaining({ circleId: circleB.id, startedAt: later.now(), endedAt: null }),
+      ]);
+      expect(revisions.rows).toEqual([
+        {
+          id: expect.any(String),
+          entityType: 'STUDENT',
+          entityId: student.id,
+          editedBy: manager.accountId,
+          editedAt: later.now(),
+          before: { status: 'INACTIVE', currentCircleId: null },
+          after: { status: 'ACTIVE', currentCircleId: circleB.id },
+        },
+      ]);
+      expect(circles.lockedIds.at(-1)).toBe(circleB.id);
+    });
+
+    it('is for the manager of its last mosque only', async () => {
+      const bed = await inactiveSetup();
+      const guardian = { accountId: await bed.accountIdOf('+963944000100') };
+      for (const actor of [bed.teacherA, bed.otherManager, guardian]) {
+        await expect(
+          bed.reactivate.execute(actor, bed.student.id, bed.circleA.id),
+        ).rejects.toMatchObject({ code: 'NOT_ALLOWED' });
+      }
+      expect(bed.revisions.rows).toEqual([]);
+    });
+
+    it('refuses an active student with 409 STUDENT_ALREADY_ACTIVE, before the circle', async () => {
+      const { reactivate, circles, revisions, seedStudent, circleB, manager } = await setup();
+      const student = await seedStudent();
+      const locked = circles.lockedIds.length;
+      await expect(reactivate.execute(manager, student.id, circleB.id)).rejects.toMatchObject({
+        code: 'STUDENT_ALREADY_ACTIVE',
+        kind: 'conflict',
+      });
+      expect(circles.lockedIds).toHaveLength(locked);
+      expect(revisions.rows).toEqual([]);
+    });
+
+    it('refuses a circle of another mosque (400), an archived (409) or unknown (404) circle', async () => {
+      const { reactivate, student, otherCircle, circleB, manager, archive } = await inactiveSetup();
+      await expect(reactivate.execute(manager, student.id, otherCircle.id)).rejects.toMatchObject({
+        code: 'CIRCLE_NOT_IN_MOSQUE',
+        kind: 'validation',
+      });
+      await expect(reactivate.execute(manager, student.id, UNKNOWN_ID)).rejects.toMatchObject({
+        code: 'CIRCLE_NOT_FOUND',
+      });
+      await archive(circleB);
+      await expect(reactivate.execute(manager, student.id, circleB.id)).rejects.toMatchObject({
+        code: 'CIRCLE_ARCHIVED',
+      });
+    });
+
+    it('is refused while the mosque is deactivated and for an unknown student', async () => {
+      const { reactivate, student, circleA, manager, deactivateMosque } = await inactiveSetup();
+      await expect(reactivate.execute(manager, UNKNOWN_ID, circleA.id)).rejects.toMatchObject({
+        code: 'STUDENT_NOT_FOUND',
+      });
+      await deactivateMosque();
+      await expect(reactivate.execute(manager, student.id, circleA.id)).rejects.toMatchObject({
+        code: 'MOSQUE_DEACTIVATED',
       });
     });
   });

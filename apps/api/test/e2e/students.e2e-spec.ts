@@ -749,6 +749,94 @@ describe('students and guardians', () => {
     expect(renamed.body.error.code).toBe('STUDENT_INACTIVE');
   });
 
+  describe('reactivate', () => {
+    async function deactivated() {
+      const made = await studentWithGuardian();
+      await as(managerA.accessToken).post(`/students/${made.student.id}/deactivate`).expect(200);
+      return made;
+    }
+
+    it('puts a deactivated student back in a circle, with its guardians and a Revision row', async () => {
+      const { student, guardianToken, guardianPhone } = await deactivated();
+      const r = await as(managerA.accessToken)
+        .post(`/students/${student.id}/reactivate`, { circleId: circleA2 })
+        .expect(200);
+      expect(r.body).toEqual({
+        ...student,
+        view: 'current',
+        status: 'ACTIVE',
+        currentCircleId: circleA2,
+        currentMosqueId: mosqueA,
+        guardians: [expect.objectContaining({ phone: guardianPhone })],
+      });
+      const enrollments = await t.prisma.enrollment.findMany({
+        where: { studentId: student.id },
+        orderBy: { startedAt: 'asc' },
+      });
+      expect(enrollments.map((e) => [e.circleId, e.endedAt === null])).toEqual([
+        [circleA1, false],
+        [circleA2, true],
+      ]);
+      const revisions = await t.prisma.revision.findMany({ where: { entityId: student.id } });
+      expect(revisions).toEqual([
+        expect.objectContaining({
+          entityType: 'STUDENT',
+          editedBy: managerA.accountId,
+          before: { status: 'INACTIVE', currentCircleId: null },
+          after: { status: 'ACTIVE', currentCircleId: circleA2 },
+        }),
+      ]);
+      await as(teacherA2.accessToken).get(`/students/${student.id}`).expect(200);
+      await as(guardianToken).get(`/students/${student.id}`).expect(200);
+    });
+
+    it('is for the manager of its last mosque only', async () => {
+      const { student, guardianToken } = await deactivated();
+      for (const token of [
+        teacherA1.accessToken,
+        managerB.accessToken,
+        guardianToken,
+        admin.accessToken,
+      ]) {
+        const r = await as(token)
+          .post(`/students/${student.id}/reactivate`, { circleId: circleA1 })
+          .expect(403);
+        expect(r.body.error.code).toBe('NOT_ALLOWED');
+      }
+    });
+
+    it('refuses an active student (409), a circle of another mosque (400), an unknown circle (404)', async () => {
+      const { student: active } = await addStudent(teacherA1, circleA1);
+      const again = await as(managerA.accessToken)
+        .post(`/students/${active.id}/reactivate`, { circleId: circleA2 })
+        .expect(409);
+      expect(again.body.error.code).toBe('STUDENT_ALREADY_ACTIVE');
+
+      const { student } = await deactivated();
+      const elsewhere = await as(managerA.accessToken)
+        .post(`/students/${student.id}/reactivate`, { circleId: circleB1 })
+        .expect(400);
+      expect(elsewhere.body.error.code).toBe('CIRCLE_NOT_IN_MOSQUE');
+      const unknown = await as(managerA.accessToken)
+        .post(`/students/${student.id}/reactivate`, { circleId: UNKNOWN_ID })
+        .expect(404);
+      expect(unknown.body.error.code).toBe('CIRCLE_NOT_FOUND');
+      await as(managerA.accessToken)
+        .post(`/students/${student.id}/reactivate`, { circleId: 'nope' })
+        .expect(400);
+    });
+
+    it('refuses an archived circle with 409 CIRCLE_ARCHIVED', async () => {
+      const spare = await createCircle(managerA, mosqueA, teacherA2.phone);
+      const { student } = await deactivated();
+      await as(managerA.accessToken).post(`/circles/${spare}/archive`).expect(200);
+      const r = await as(managerA.accessToken)
+        .post(`/students/${student.id}/reactivate`, { circleId: spare })
+        .expect(409);
+      expect(r.body.error.code).toBe('CIRCLE_ARCHIVED');
+    });
+  });
+
   it('lists mosque students to its manager only', async () => {
     const { student } = await addStudent(teacherA1, circleA1);
     const r = await as(managerA.accessToken).get(`/mosques/${mosqueA}/students`).expect(200);
@@ -842,6 +930,8 @@ describe('students and guardians', () => {
       () => as(managerC.accessToken).patch(`/students/${student.id}`, { fullName: 'X' }),
       () => as(managerC.accessToken).post(`/students/${student.id}/move`, { circleId: circleC2 }),
       () => as(managerC.accessToken).post(`/students/${student.id}/deactivate`),
+      () =>
+        as(managerC.accessToken).post(`/students/${student.id}/reactivate`, { circleId: circleC2 }),
       () =>
         as(managerC.accessToken).post(`/students/${student.id}/guardians`, {
           phone: newPhone(),

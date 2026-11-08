@@ -14,6 +14,7 @@ import { IssueGuardianInviteUseCase } from './application/issue-guardian-invite.
 import { ListCircleStudentsUseCase } from './application/list-circle-students.use-case';
 import { ListMosqueStudentsUseCase } from './application/list-mosque-students.use-case';
 import { MoveStudentUseCase } from './application/move-student.use-case';
+import { ReactivateStudentUseCase } from './application/reactivate-student.use-case';
 import { RedeemTransferUseCase } from './application/redeem-transfer.use-case';
 import { RemoveGuardianUseCase } from './application/remove-guardian.use-case';
 import { RenameStudentUseCase } from './application/rename-student.use-case';
@@ -48,6 +49,7 @@ import { TransfersController } from './presentation/transfers.controller';
     RenameStudentUseCase,
     MoveStudentUseCase,
     DeactivateStudentUseCase,
+    ReactivateStudentUseCase,
     AddGuardianUseCase,
     RemoveGuardianUseCase,
     IssueGuardianInviteUseCase,

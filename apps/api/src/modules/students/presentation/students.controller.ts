@@ -25,6 +25,7 @@ import { IssueGuardianInviteUseCase } from '../application/issue-guardian-invite
 import { ListCircleStudentsUseCase } from '../application/list-circle-students.use-case';
 import { ListMosqueStudentsUseCase } from '../application/list-mosque-students.use-case';
 import { MoveStudentUseCase } from '../application/move-student.use-case';
+import { ReactivateStudentUseCase } from '../application/reactivate-student.use-case';
 import { RemoveGuardianUseCase } from '../application/remove-guardian.use-case';
 import { RenameStudentUseCase } from '../application/rename-student.use-case';
 import {
@@ -35,6 +36,7 @@ import {
   CreateStudentResponseDto,
   MosqueStudentsParamsDto,
   MoveStudentDto,
+  ReactivateStudentDto,
   type ReissuedGuardianInviteDto,
   RenameStudentDto,
   StudentDetailDto,
@@ -48,6 +50,7 @@ import {
   presentCreatedStudent,
   presentReissuedInvite,
   presentStudent,
+  presentStudentDetail,
   presentStudentView,
 } from './student.presenter';
 
@@ -64,6 +67,7 @@ export class StudentsController {
     private readonly renameStudent: RenameStudentUseCase,
     private readonly moveStudent: MoveStudentUseCase,
     private readonly deactivateStudent: DeactivateStudentUseCase,
+    private readonly reactivateStudent: ReactivateStudentUseCase,
     private readonly addGuardian: AddGuardianUseCase,
     private readonly removeGuardian: RemoveGuardianUseCase,
     private readonly issueGuardianInvite: IssueGuardianInviteUseCase,
@@ -146,6 +150,20 @@ export class StudentsController {
     @Param() params: StudentIdParamsDto,
   ): Promise<StudentDto> {
     return presentStudent(await this.deactivateStudent.execute(actor, params.id));
+  }
+
+  /** A deactivated student, back in an active circle of its last mosque (manager only). */
+  @Post('students/:id/reactivate')
+  @ApiResponseBody(HttpStatus.OK, StudentDetailDto)
+  @HttpCode(HttpStatus.OK)
+  async reactivate(
+    @CurrentActor() actor: Actor,
+    @Param() params: StudentIdParamsDto,
+    @Body() body: ReactivateStudentDto,
+  ): Promise<StudentDetailDto> {
+    return presentStudentDetail(
+      await this.reactivateStudent.execute(actor, params.id, body.circleId),
+    );
   }
 
   @Post('students/:id/guardians')

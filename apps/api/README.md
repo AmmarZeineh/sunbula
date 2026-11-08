@@ -149,3 +149,7 @@ out or hit a deadlock; nothing was written, so the request may simply be retried
   request answers 200 with the first student. Invite codes are shown only once, so the retry
   lists the guardian numbers without codes; reissue a code per guardian if the first response was
   lost.
+- A deactivated student keeps its last mosque. That mosque's manager brings it back with
+  `POST /students/:id/reactivate` (a circle of the same mosque; recorded as a STUDENT revision),
+  or releases it to another mosque with a transfer code, whose redeem reactivates it. Guardians
+  cannot release a deactivated student.

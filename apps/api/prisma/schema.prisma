@@ -279,11 +279,12 @@ model AttendanceRecord {
 enum RevisionEntityType {
   RECITATION
   ATTENDANCE
+  STUDENT
 }
 
-/// One correction of a recitation or attendance record: who, when, and the corrected fields
-/// before and after. entityId names a row of the entityType's table (no FK: polymorphic).
-/// Append-only.
+/// One change of a record: a correction of a recitation or attendance record, or a student's
+/// reactivation (status and circle). Who, when, and the changed fields before and after.
+/// entityId names a row of the entityType's table (no FK: polymorphic). Append-only.
 model Revision {
   id         String             @id @db.Uuid
   entityType RevisionEntityType

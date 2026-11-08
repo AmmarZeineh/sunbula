@@ -19,10 +19,12 @@ export interface CreatedTransferCode {
 }
 
 /**
- * An active guardian, or the manager of the student's current mosque, releases an ACTIVE
- * student: a fresh 7-day code the receiving mosque's manager redeems (handing it over is the
- * family's consent). Older open codes stop working. The manager's request is a write of the
- * mosque (409 MOSQUE_DEACTIVATED); a guardian may release a child from a deactivated mosque.
+ * An active guardian, or the manager of the student's current mosque, releases the student: a
+ * fresh 7-day code the receiving mosque's manager redeems (handing it over is the family's
+ * consent). Older open codes stop working. The manager's request is a write of the mosque (409
+ * MOSQUE_DEACTIVATED); a guardian may release a child from a deactivated mosque. A deactivated
+ * student is released only by the manager of its last mosque (a guardian gets 409
+ * STUDENT_INACTIVE); redeeming the code reactivates it in the receiving mosque.
  */
 @Injectable()
 export class CreateTransferCodeUseCase {
@@ -39,8 +41,13 @@ export class CreateTransferCodeUseCase {
     // Every write to a student's codes holds the student's lock (see RedeemTransferUseCase).
     const student = await lockStudent(this.students, studentId);
     const role = await this.access.transferReleaseRole(actor, student.id);
-    if (role === 'manager') await this.access.assertMosqueWritable(student.currentMosqueId);
-    student.assertActive();
+    // A manager who is also a guardian is asked as a guardian; for a deactivated student only
+    // the manager rule counts.
+    const asManager =
+      role === 'manager' ||
+      (!student.isActive && (await this.access.isManagerOf(actor, student.currentMosqueId)));
+    if (asManager) await this.access.assertMosqueWritable(student.currentMosqueId);
+    else student.assertActive();
 
     await this.transferCodes.revokeOpenForStudent(student.id, this.clock.now());
     const { plain, hash } = InviteCode.generate(this.settings.codePepper);

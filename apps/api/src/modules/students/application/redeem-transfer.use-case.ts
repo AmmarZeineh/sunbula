@@ -26,15 +26,16 @@ export interface RedeemTransferCommand {
 
 /**
  * The manager of the receiving mosque enrolls a released student in one of its active circles
- * with the family's transfer code: the old enrollment ends, a new one opens, the student's
- * current mosque and circle change; guardians stay. The old mosque keeps its history (see
- * AccessPolicy.studentViewScope / canViewRecord).
+ * with the family's transfer code: the old enrollment ends (a deactivated student has none and
+ * becomes ACTIVE again), a new one opens, the student's current mosque and circle change;
+ * guardians stay. The old mosque keeps its history (see AccessPolicy.studentViewScope /
+ * canViewRecord).
  *
  * Errors, in order: 404/403 for the target mosque, 409 MOSQUE_DEACTIVATED, 400
  * INVALID_TRANSFER_CODE, 409 TRANSFER_CODE_REVOKED / _USED / _EXPIRED, 404 CIRCLE_NOT_FOUND,
- * 409 STUDENT_INACTIVE, 400 SAME_MOSQUE, 400 CIRCLE_NOT_IN_MOSQUE, 409 CIRCLE_ARCHIVED. Any
- * error rolls the transaction back, so the code stays usable. Wrong codes are throttled per
- * account at the route.
+ * 400 SAME_MOSQUE, 400 CIRCLE_NOT_IN_MOSQUE, 409 CIRCLE_ARCHIVED. Any error rolls the
+ * transaction back, so the code stays usable. Wrong codes are throttled per account at the
+ * route.
  */
 @Injectable()
 export class RedeemTransferUseCase {

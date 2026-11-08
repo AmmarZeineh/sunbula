@@ -5,9 +5,14 @@ export function studentInactive(): DomainError {
   return new DomainError('STUDENT_INACTIVE', 'The student is deactivated', 'conflict');
 }
 
+/** A reactivation of a student who is already active. */
+export function studentAlreadyActive(): DomainError {
+  return new DomainError('STUDENT_ALREADY_ACTIVE', 'The student is already active', 'conflict');
+}
+
 /**
- * A move named a circle outside the student's mosque (that is a transfer), or a transfer
- * named a circle outside the target mosque.
+ * A move or reactivation named a circle outside the student's mosque (that is a transfer), or
+ * a transfer named a circle outside the target mosque.
  */
 export function circleNotInMosque(): DomainError {
   return new DomainError(
@@ -17,11 +22,11 @@ export function circleNotInMosque(): DomainError {
   );
 }
 
-/** A transfer into the student's current mosque (that is a move). */
+/** A transfer into the student's current mosque (that is a move, or a reactivation). */
 export function sameMosque(): DomainError {
   return new DomainError(
     'SAME_MOSQUE',
-    'The student already belongs to this mosque; move them instead',
+    'The student already belongs to this mosque; move or reactivate them instead',
     'validation',
   );
 }

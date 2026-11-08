@@ -1,7 +1,7 @@
 import type { IssuedInvite, WithheldInvite } from '../../identity';
 import type { CreatedStudent } from '../application/create-student.use-case';
 import type { InviteOutcome } from '../application/guardian-invite';
-import type { StudentView } from '../application/get-student.use-case';
+import type { StudentDetail, StudentView } from '../application/get-student.use-case';
 import type { Student } from '../domain/student';
 import type { IssuedInviteDto } from '../../../shared/presentation/invite.dto';
 import type {
@@ -34,10 +34,14 @@ export function presentStudentView(view: StudentView): StudentDetailDto | Studen
       status: view.student.status,
     };
   }
+  return presentStudentDetail(view);
+}
+
+export function presentStudentDetail(detail: StudentDetail): StudentDetailDto {
   return {
-    ...presentStudent(view.student),
+    ...presentStudent(detail.student),
     view: 'current',
-    guardians: view.guardians.map((g) => ({
+    guardians: detail.guardians.map((g) => ({
       accountId: g.accountId,
       phone: g.phone,
       name: g.fullName,

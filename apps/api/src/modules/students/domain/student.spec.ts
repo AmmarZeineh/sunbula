@@ -142,12 +142,81 @@ describe('Student', () => {
       ).toThrow(expect.objectContaining({ code: 'CIRCLE_ARCHIVED', kind: 'conflict' }));
     });
 
-    it('refuses a deactivated student with 409 STUDENT_INACTIVE', () => {
+    it('reactivates a deactivated student into the target circle, with no enrollment to end', () => {
       const student = newStudent();
       student.deactivate(clock);
-      expect(() => student.transferTo('mosque-2', away, clock)).toThrow(
-        expect.objectContaining({ code: 'STUDENT_INACTIVE', kind: 'conflict' }),
+      const before = student.enrollmentChanges().length;
+      const later = new FixedClock(new Date('2026-11-20T08:00:00Z'));
+      student.transferTo('mosque-2', away, later);
+
+      expect(student.toProps()).toMatchObject({
+        status: 'ACTIVE',
+        currentCircleId: 'circle-x',
+        currentMosqueId: 'mosque-2',
+      });
+      const added = student
+        .enrollmentChanges()
+        .slice(before)
+        .map((e) => e.toProps());
+      expect(added).toEqual([
+        expect.objectContaining({
+          circleId: 'circle-x',
+          mosqueId: 'mosque-2',
+          startedAt: later.now(),
+          endedAt: null,
+        }),
+      ]);
+    });
+  });
+
+  describe('reactivateInto', () => {
+    function inactiveStudent(): Student {
+      const student = newStudent();
+      student.deactivate(clock);
+      return student;
+    }
+
+    it('opens an enrollment in a circle of its last mosque and makes it ACTIVE', () => {
+      const student = inactiveStudent();
+      const before = student.enrollmentChanges().length;
+      const later = new FixedClock(new Date('2026-11-20T08:00:00Z'));
+      student.reactivateInto(sibling, later);
+
+      expect(student.toProps()).toMatchObject({
+        status: 'ACTIVE',
+        currentCircleId: 'circle-b',
+        currentMosqueId: 'mosque-1',
+      });
+      expect(student.openEnrollment?.toProps()).toMatchObject({
+        circleId: 'circle-b',
+        mosqueId: 'mosque-1',
+        startedAt: later.now(),
+        endedAt: null,
+      });
+      expect(student.enrollmentChanges().slice(before)).toEqual([student.openEnrollment]);
+      const restored = Student.restore(
+        student.toProps(),
+        student.openEnrollment?.toProps() ?? null,
       );
+      expect(restored.isActive).toBe(true);
+    });
+
+    it('refuses an active student with 409 STUDENT_ALREADY_ACTIVE', () => {
+      const active = expect.objectContaining({ code: 'STUDENT_ALREADY_ACTIVE', kind: 'conflict' });
+      expect(() => newStudent().reactivateInto(sibling, clock)).toThrow(active);
+      expect(() => newStudent().assertInactive()).toThrow(active);
+    });
+
+    it('refuses a circle of another mosque (400) and an archived circle (409)', () => {
+      expect(() =>
+        inactiveStudent().reactivateInto(
+          { id: 'circle-x', mosqueId: 'mosque-2', isActive: true },
+          clock,
+        ),
+      ).toThrow(expect.objectContaining({ code: 'CIRCLE_NOT_IN_MOSQUE', kind: 'validation' }));
+      expect(() =>
+        inactiveStudent().reactivateInto({ ...sibling, isActive: false }, clock),
+      ).toThrow(expect.objectContaining({ code: 'CIRCLE_ARCHIVED', kind: 'conflict' }));
     });
   });
 
