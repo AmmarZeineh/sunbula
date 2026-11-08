@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>سنبلة: الأهل</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@500;600;700&family=Readex+Pro:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --night:#0B3B2E;      /* mosque green, deep */
+    --emerald:#136B4C;    /* actions */
+    --leaf:#E2EEE7;       /* tints */
+    --ivory:#F5F7F2;      /* cool ivory ground, not cream */
+    --gold:#C29A4B;       /* illumination gold */
+    --gold-pale:#EADBB8;
+    --ink:#10231B;
+    --mute:#5F6F67;
+    --rule:#DCE4DF;
+    --rose:#B23A36;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{background:#E9EEEA;color:var(--ink);font-family:"Readex Pro",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1200px;margin:0 auto;padding:40px 16px 80px}
+  .intro{max-width:760px;margin-bottom:30px}
+  .intro h1{font-family:"Reem Kufi",sans-serif;font-weight:600;font-size:28px;color:var(--night);margin:0 0 10px;line-height:1.4}
+  .intro p{font-size:15px;line-height:1.85;color:var(--mute);margin:0 0 6px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:26px}
+  .opt{cursor:pointer;border-radius:26px;padding:16px 10px 22px;border:2px solid transparent;transition:border-color .15s,background .15s}
+  .opt:hover{background:rgba(255,255,255,.55)}
+  .opt.selected{border-color:var(--emerald);background:#fff}
+  .opt h2{font-family:"Reem Kufi",sans-serif;font-weight:600;font-size:19px;color:var(--night);margin:0 0 4px;padding:0 8px}
+  .opt .desc{font-size:13.5px;line-height:1.8;color:var(--mute);margin:0 0 16px;padding:0 8px;min-height:74px}
+
+  /* phone */
+  .phone{width:334px;margin:0 auto;border-radius:46px;padding:9px;background:#151a17;box-shadow:0 40px 70px -35px rgba(11,59,46,.55)}
+  .screen{border-radius:38px;overflow:hidden;background:var(--ivory);height:690px;position:relative;display:flex;flex-direction:column}
+
+  /* header: the one bold element — illuminated green band with an arch edge */
+  .hdr{position:relative;background:var(--night);color:var(--ivory);padding:10px 22px 34px;
+       clip-path:ellipse(120% 100% at 50% 0%)}
+  .hdr::before{content:"";position:absolute;inset:0;opacity:.13;
+       background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'%3E%3Cg fill='none' stroke='%23C29A4B' stroke-width='1'%3E%3Crect x='12' y='12' width='20' height='20'/%3E%3Crect x='12' y='12' width='20' height='20' transform='rotate(45 22 22)'/%3E%3Ccircle cx='22' cy='22' r='4'/%3E%3C/g%3E%3C/svg%3E");}
+  .hdr > *{position:relative}
+  .stat{display:flex;justify-content:space-between;font-size:11.5px;opacity:.75;height:28px;align-items:center}
+  .hdr .row1{display:flex;justify-content:space-between;align-items:flex-start;margin-top:8px}
+  .circle-name{font-family:"Reem Kufi",sans-serif;font-weight:600;font-size:24px;line-height:1.3}
+  .date{font-size:12.5px;opacity:.72;margin-top:2px}
+  .icon-btn{width:36px;height:36px;border-radius:12px;border:1px solid rgba(234,219,184,.35);display:grid;place-items:center}
+  .icon-btn svg{width:18px;height:18px;stroke:var(--gold-pale)}
+  .offline{display:inline-flex;align-items:center;gap:7px;margin-top:12px;font-size:11.5px;color:var(--gold-pale);border:1px solid rgba(194,154,75,.55);border-radius:999px;padding:4px 11px 4px 12px}
+  .offline svg{width:13px;height:13px;stroke:var(--gold)}
+  .steps{display:flex;gap:8px;margin-top:16px}
+  .step{flex:1;border-radius:12px;padding:8px 12px;font-size:12px;background:rgba(245,247,242,.08);color:rgba(245,247,242,.75);display:flex;justify-content:space-between;align-items:center}
+  .step b{font-weight:500}
+  .step.cur{background:var(--ivory);color:var(--night)}
+  .step.cur span{color:var(--emerald);font-weight:600}
+  .step .ok{color:var(--gold)}
+
+  /* next up */
+  .next{margin:-14px 16px 0;position:relative;z-index:2;background:#fff;border-radius:20px;padding:14px 16px;
+        box-shadow:0 18px 30px -22px rgba(11,59,46,.6);border:1px solid var(--rule);display:flex;align-items:center;gap:12px}
+  .mono{width:44px;height:44px;flex:none;display:grid;place-items:center;font-family:"Reem Kufi",sans-serif;font-weight:600;font-size:16px;color:var(--night);
+        background:var(--leaf);border-radius:14px;position:relative}
+  .mono.gold{background:var(--night);color:var(--gold-pale)}
+  .next .who{flex:1;min-width:0}
+  .next .lbl{font-size:11.5px;color:var(--mute)}
+  .next .nm{font-size:16px;font-weight:500;margin-top:1px}
+  .next .last{font-size:11.5px;color:var(--mute);margin-top:2px}
+  .go{background:var(--emerald);color:#fff;border-radius:14px;padding:11px 14px;font-size:13px;font-weight:500;white-space:nowrap}
+
+  .sec{padding:18px 20px 6px;display:flex;justify-content:space-between;font-size:12.5px;color:var(--mute)}
+  .sec b{color:var(--ink);font-weight:500}
+  .list{padding:0 16px}
+  .it{display:flex;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid var(--rule)}
+  .it:last-child{border-bottom:0}
+  .it .mono{width:38px;height:38px;border-radius:12px;font-size:14px}
+  .it .who{flex:1}
+  .it .nm{font-size:14px;font-weight:500}
+  .it .sub{font-size:11.5px;color:var(--mute);margin-top:1px}
+  .grade{font-size:12px;font-weight:500;color:var(--night);display:flex;align-items:center;gap:5px}
+  .grade svg{width:14px;height:14px;fill:var(--gold)}
+  .small-go{font-size:12px;color:var(--emerald);font-weight:500;border:1px solid var(--emerald);border-radius:10px;padding:6px 11px}
+
+  /* NAV A: floating dock */
+  .dock{position:absolute;left:50%;transform:translateX(-50%);bottom:18px;background:var(--night);border-radius:24px;padding:7px;display:flex;gap:4px;
+        box-shadow:0 18px 36px -14px rgba(11,59,46,.75)}
+  .dock .t{display:flex;align-items:center;gap:7px;padding:10px 14px;border-radius:18px;color:rgba(245,247,242,.6);font-size:12.5px}
+  .dock .t svg{width:20px;height:20px;stroke:currentColor}
+  .dock .t.on{background:var(--gold);color:var(--night);font-weight:600}
+
+  /* NAV B: arch bar */
+  .arch{margin-top:auto;position:relative;background:#fff;border-top:1px solid var(--rule);height:78px;display:flex;justify-content:space-around;align-items:flex-start;padding-top:12px}
+  .arch .t{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--mute);width:80px}
+  .arch .t svg{width:22px;height:22px;stroke:currentColor}
+  .arch .center{position:relative;top:-30px;color:var(--night);font-weight:600}
+  .arch .center .bubble{width:64px;height:72px;border-radius:32px 32px 18px 18px;background:var(--night);display:grid;place-items:center;
+        box-shadow:0 0 0 5px #fff,0 0 0 6px var(--gold-pale),0 14px 24px -10px rgba(11,59,46,.7)}
+  .arch .center .bubble svg{stroke:var(--gold);width:26px;height:26px}
+
+  /* NAV C: no bar, one action */
+  .action{margin-top:auto;padding:12px 16px 22px;background:linear-gradient(to top,var(--ivory) 70%,rgba(245,247,242,0))}
+  .action .btn{display:flex;justify-content:center;align-items:center;gap:8px;background:var(--night);color:var(--ivory);border-radius:18px;padding:15px;font-size:14px;font-weight:500}
+  .action .btn svg{width:17px;height:17px;stroke:var(--gold)}
+  .action .hint{text-align:center;font-size:11px;color:var(--mute);margin-top:8px}
+
+  .foot{margin-top:34px;text-align:center;color:var(--mute);font-size:14.5px;line-height:1.8}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head><body><link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&display=swap" rel="stylesheet">
+<style>
+  .intro,.opt h2,.opt .desc,.foot,.note h3,.note p{direction:ltr;text-align:left}
+  :root{--forget:#B23A36;--forget-soft:#F6E3E0;--tash:#9A6B12;--tash-soft:#F6ECD6}
+  .screen{height:690px}
+  .back{width:34px;height:34px;border-radius:11px;border:1px solid rgba(234,219,184,.35);display:grid;place-items:center;color:var(--gold-pale);font-size:15px}
+  .hello{font-size:12.5px;opacity:.75;margin-top:6px}
+  .kid{display:flex;gap:12px;align-items:flex-start;padding:14px 4px;border-bottom:1px solid var(--rule)}
+  .kid:last-child{border-bottom:0}
+  .kid .mono{width:46px;height:46px;border-radius:15px;font-size:16px}
+  .kid .who{flex:1;min-width:0}
+  .kid .nm{font-size:15px;font-weight:500}
+  .kid .sub{font-size:11.5px;color:var(--mute);margin-top:1px}
+  .today{width:100%;box-sizing:border-box;margin-top:8px;font-size:12px;border-radius:12px;padding:8px 10px;display:flex;justify-content:space-between;gap:8px}
+  .today.ok{background:var(--leaf);color:var(--night)}
+  .today.abs{background:#F6E3E0;color:var(--rose)}
+  .today.none{background:var(--ivory);color:var(--mute);border:1px dashed var(--rule)}
+  .today b{font-weight:500}
+  .chev{color:var(--mute);font-size:16px;padding-top:12px}
+  .featured{margin:-18px 16px 0;position:relative;z-index:2;background:#fff;border-radius:22px;padding:14px 16px;box-shadow:0 18px 30px -22px rgba(11,59,46,.6);border:1px solid var(--rule)}
+  .featured .lb{font-size:11.5px;color:var(--mute);display:flex;justify-content:space-between}
+  .featured .rg{font-family:"Reem Kufi",sans-serif;font-weight:600;font-size:19px;color:var(--night);margin-top:4px}
+  .featured .row{display:flex;justify-content:space-between;align-items:center;margin-top:6px}
+  .gpill{display:inline-flex;align-items:center;gap:6px;background:var(--night);color:var(--gold-pale);border-radius:999px;padding:4px 12px;font-size:12.5px;font-weight:500}
+  .gpill svg{width:13px;height:13px;fill:var(--gold)}
+  .mis{font-size:11.5px;color:var(--mute)}
+  .tnote{margin-top:10px;background:var(--ivory);border-radius:14px;padding:10px 12px;font-size:12.5px;line-height:1.75;color:var(--ink);border-inline-start:3px solid var(--gold)}
+  .tnote small{display:block;color:var(--mute);font-size:11px;margin-bottom:2px}
+  .viewp{margin-top:10px;text-align:center;border:1.5px solid var(--emerald);color:var(--emerald);border-radius:14px;padding:10px;font-size:13px;font-weight:500}
+  .mini{display:flex;gap:8px;padding:12px 16px 0}
+  .mini > div{flex:1;background:#fff;border:1px solid var(--rule);border-radius:16px;padding:10px 12px}
+  .mini b{display:block;font-family:"Reem Kufi",sans-serif;font-size:20px;color:var(--night)}
+  .mini span{font-size:11px;color:var(--mute)}
+  .bar{height:6px;border-radius:9px;background:var(--leaf);margin-top:6px;overflow:hidden;display:flex}
+  .bar i{display:block;height:100%}
+  .hatch{background:repeating-linear-gradient(-45deg,var(--gold) 0 2px,var(--gold-pale) 2px 5px)}
+  .dots{display:flex;gap:4px;margin-top:9px}
+  .dots i{width:12px;height:12px;border-radius:4px;background:var(--emerald)}
+  .dots i.a{background:var(--rose)} .dots i.l{background:var(--gold)}
+  .grade{font-size:12px;font-weight:500;color:var(--night);display:flex;align-items:center;gap:5px;white-space:nowrap}
+  .grade svg{width:14px;height:14px;fill:var(--gold)}
+
+  /* read-only page */
+  .rhdr{position:relative;background:var(--night);color:var(--ivory);padding:10px 20px 26px;clip-path:ellipse(130% 100% at 50% 0%)}
+  .rhdr::before{content:"";position:absolute;inset:0;opacity:.13;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'%3E%3Cg fill='none' stroke='%23C29A4B' stroke-width='1'%3E%3Crect x='12' y='12' width='20' height='20'/%3E%3Crect x='12' y='12' width='20' height='20' transform='rotate(45 22 22)'/%3E%3Ccircle cx='22' cy='22' r='4'/%3E%3C/g%3E%3C/svg%3E")}
+  .rhdr > *{position:relative}
+  .rrow{display:flex;justify-content:space-between;align-items:center;margin-top:4px}
+  .rname{font-family:"Reem Kufi",sans-serif;font-weight:600;font-size:19px}
+  .rsub{font-size:12px;opacity:.75;margin-top:1px}
+  .pagehd{display:flex;justify-content:space-between;padding:12px 22px 6px;font-size:11.5px;color:var(--mute)}
+  .pagehd b{color:var(--night);font-weight:500}
+  .mushaf{margin:0 14px;padding:5px;border-radius:8px;border:1.5px solid var(--gold);background:#fff}
+  .mushaf-in{border:1px solid var(--gold-pale);border-radius:4px;padding:8px 10px 10px}
+  .sname{text-align:center;font-family:"Amiri Quran",serif;font-size:15px;color:var(--night);border:1px solid var(--gold-pale);background:var(--leaf);border-radius:999px;padding:0 0 4px;margin-bottom:2px}
+  .basm{text-align:center;font-family:"Amiri Quran",serif;font-size:14px;line-height:2;color:var(--ink)}
+  .ln{font-family:"Amiri Quran",serif;font-size:11.6px;line-height:2.3;white-space:nowrap;text-align:justify;text-align-last:justify;color:var(--ink)}
+  .ln span{border-radius:3px}
+  .an{font-family:"Amiri Quran",serif;color:var(--gold);font-size:1.05em;margin:0 1px}
+  .mk-forget{background:var(--forget-soft);box-shadow:inset 0 -2px 0 var(--forget);padding:0 2px}
+  .mk-tashkeel{background:var(--tash-soft);box-shadow:inset 0 -2px 0 var(--tash);padding:0 2px}
+  .legend{display:flex;gap:6px;justify-content:center;margin:10px 0 0}
+  .legend span{font-size:11.5px;border-radius:999px;padding:3px 10px}
+  .pager{margin-top:auto;padding:10px 16px 20px;display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:var(--mute)}
+  .pager .pg{border:1px solid var(--rule);background:#fff;border-radius:12px;padding:9px 14px;color:var(--night)}
+  .pager .pg.off{opacity:.4}
+
+  /* lock screen */
+  .lock{background:linear-gradient(170deg,#123F31 0%,#0B2B22 60%,#081F19 100%);height:100%;color:#fff;padding:18px 14px;position:relative}
+  .lock::before{content:"";position:absolute;inset:0;opacity:.09;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'%3E%3Cg fill='none' stroke='%23C29A4B' stroke-width='1'%3E%3Crect x='12' y='12' width='20' height='20'/%3E%3Crect x='12' y='12' width='20' height='20' transform='rotate(45 22 22)'/%3E%3Ccircle cx='22' cy='22' r='4'/%3E%3C/g%3E%3C/svg%3E")}
+  .lock > *{position:relative}
+  .clock{text-align:center;font-size:62px;font-weight:300;margin-top:40px;letter-spacing:1px}
+  .ldate{text-align:center;font-size:14px;opacity:.8}
+  .push{margin-top:14px;background:rgba(245,247,242,.92);color:var(--ink);border-radius:20px;padding:11px 13px;display:flex;gap:10px}
+  .push:first-of-type{margin-top:80px}
+  .push .ic{width:34px;height:34px;flex:none;border-radius:9px;background:var(--night);display:grid;place-items:center}
+  .push .ic svg{width:18px;height:18px;stroke:var(--gold)}
+  .push .tx{flex:1;font-size:12.5px;line-height:1.6}
+  .push .tx b{display:flex;justify-content:space-between;font-weight:600;font-size:13px}
+  .push .tx b span{font-weight:400;color:var(--mute);font-size:11px}
+  .note{max-width:900px;margin:36px auto 0;background:#fff;border-radius:22px;padding:20px 24px;border:1px solid var(--rule)}
+  .note h3{font-family:"Reem Kufi",sans-serif;font-weight:600;font-size:18px;color:var(--night);margin:0 0 8px}
+  .note p{font-size:14px;line-height:1.85;color:var(--mute);margin:0 0 8px}
+</style>
+
+<div class="wrap">
+  <div class="intro">
+    <h1>Parents</h1>
+    <p>Set 4. Parents only look, they never change anything. A parent with several children picks a child first; a parent with one child skips the first screen and lands on the child's page.</p>
+  </div>
+  <div class="grid">
+
+  <!-- A: children -->
+  <div class="opt" data-choice="children" onclick="toggleSelect(this)">
+    <h2>My children</h2>
+    <p class="desc">One row per child, each with what happened today: recited (with grade), absent, or no class today. Tapping a child opens their page.</p>
+    <div class="phone"><div class="screen">
+      <div class="hdr" style="padding-bottom:40px">
+        <div class="stat"><span>9:41</span><span>100%</span></div>
+        <div class="row1"><div><div class="circle-name">أبنائي</div><div class="date">الثلاثاء، ١٠ نوفمبر</div></div></div>
+      </div>
+      <div class="list" style="margin-top:6px">
+        <div class="kid"><div class="mono" style="background:var(--night);color:var(--gold-pale)">عم</div><div class="who"><div class="nm">عمر يوسف</div><div class="sub">حلقة الفجر، مسجد الإيمان</div>
+          <div class="today ok"><span>سمّع اليوم <b>النبإ ١ إلى ٤٠</b></span><b>جيد جدًا</b></div></div><div class="chev">‹</div></div>
+        <div class="kid"><div class="mono">سا</div><div class="who"><div class="nm">سارة يوسف</div><div class="sub">حلقة العصر، مسجد الإيمان</div>
+          <div class="today abs"><span>غابت اليوم</span><b>حلقة العصر</b></div></div><div class="chev">‹</div></div>
+        <div class="kid"><div class="mono">حس</div><div class="who"><div class="nm">حسن يوسف</div><div class="sub">حلقة الفجر، مسجد الإيمان</div>
+          <div class="today none"><span>آخر تسميع: الملك ١ إلى ١٢</span><span>السبت</span></div></div><div class="chev">‹</div></div>
+      </div>
+      <div class="arch">
+        <div class="t"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.7"><path d="M4 5h11a3 3 0 0 1 3 3v11H7a3 3 0 0 1-3-3z"/><path d="M8 9h6M8 13h6"/></svg>التسميعات</div>
+        <div class="t center"><div class="bubble"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.7"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><circle cx="17" cy="9.5" r="2.4"/><path d="M15.5 14.2a4.5 4.5 0 0 1 5.5 4.3"/></svg></div>أبنائي</div>
+        <div class="t"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.7"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>حسابي</div>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- B: child home -->
+  <div class="opt" data-choice="child" onclick="toggleSelect(this)">
+    <h2>A child's page</h2>
+    <p class="desc">Today's recitation first, lifted: the portion, the grade, the teacher's note, and a button to see the page with the mistakes. Below it, progress and this month's attendance, then earlier recitations.</p>
+    <div class="phone"><div class="screen">
+      <div class="hdr" style="padding-bottom:40px">
+        <div class="stat"><span>9:41</span><span>100%</span></div>
+        <div class="row1"><div><div class="circle-name">عمر يوسف</div><div class="date">حلقة الفجر، الأستاذ أحمد</div></div><div class="back">→</div></div>
+      </div>
+      <div class="featured">
+        <div class="lb"><span>تسميع اليوم</span><span>الثلاثاء ١٠ نوفمبر</span></div>
+        <div class="rg">النبإ ١ إلى ٤٠</div>
+        <div class="row"><span class="gpill"><svg viewBox="0 0 24 24"><path d="M12 2l2.6 6.4L21 9l-5 4.4L17.5 20 12 16.6 6.5 20 8 13.4 3 9l6.4-.6z"/></svg>جيد جدًا</span><span class="mis">صفحتان، ٣ أخطاء</span></div>
+        <div class="tnote"><small>ملاحظة الأستاذ</small>أحسن عمر اليوم، يحتاج مراجعة الآيات ٦ إلى ١١ قبل التسميع القادم.</div>
+        <div class="viewp">عرض الصفحة والأخطاء</div>
+      </div>
+      <div class="mini">
+        <div><b>٥١</b><span>صفحة محفوظة</span><div class="bar"><i style="width:4.6%;background:var(--emerald)"></i><i class="hatch" style="width:3.8%"></i></div></div>
+        <div><b>٧ من ٨</b><span>حضور هذا الشهر</span><div class="dots"><i></i><i></i><i class="l"></i><i></i><i class="a"></i><i></i><i></i><i></i></div></div>
+      </div>
+      <div class="sec"><b>تسميعات سابقة</b><span>الكل</span></div>
+      <div class="list">
+        <div class="it"><div class="who"><div class="nm">المجادلة ١ إلى ٦</div><div class="sub">السبت ٧ نوفمبر</div></div><div class="grade" style="color:var(--rose)">يُعاد</div></div>
+      </div>
+      <div class="arch">
+        <div class="t"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.7"><path d="M4 5h11a3 3 0 0 1 3 3v11H7a3 3 0 0 1-3-3z"/><path d="M8 9h6M8 13h6"/></svg>التسميعات</div>
+        <div class="t center"><div class="bubble"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.7"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><circle cx="17" cy="9.5" r="2.4"/><path d="M15.5 14.2a4.5 4.5 0 0 1 5.5 4.3"/></svg></div>أبنائي</div>
+        <div class="t"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.7"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>حسابي</div>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- C: page with mistakes -->
+  <div class="opt" data-choice="page" onclick="toggleSelect(this)">
+    <h2>The page with the mistakes</h2>
+    <p class="desc">The same mushaf page the teacher marked, read-only. A key under the page names each color. When the recitation covered more than one page, the parent moves between them at the bottom.</p>
+    <div class="phone"><div class="screen">
+      <div class="rhdr">
+        <div class="stat"><span>9:41</span><span>100%</span></div>
+        <div class="rrow"><div><div class="rname">تسميع عمر</div><div class="rsub">الثلاثاء ١٠ نوفمبر، جيد جدًا</div></div><div class="back">→</div></div>
+      </div>
+      <div class="pagehd"><b>سورة النبإ</b><span>صفحة ٥٨٢، الجزء ٣٠</span></div>
+      <div class="mushaf"><div class="mushaf-in"><div class="sname">سورة النبإ</div><div class="basm">بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ</div><div class="ln"><span>عَمَّ</span> <span>يَتَسَآءَلُونَ</span><span class="an">۝١</span> <span>عَنِ</span> <span class="mk-forget">ٱلنَّبَإِ</span> <span>ٱلۡعَظِيمِ</span><span class="an">۝٢</span> <span>ٱلَّذِي</span> <span>هُمۡ</span> <span>فِيهِ</span> <span>مُخۡتَلِفُونَ</span><span class="an">۝٣</span></div><div class="ln"><span>كـَلَّا</span> <span>سَيَعۡلَمُونَ</span><span class="an">۝٤</span> <span>ثُمَّ</span> <span>كـَلَّا</span> <span>سَيَعۡلَمُونَ</span><span class="an">۝٥</span> <span>أَلَمۡ</span> <span>نَجۡعَلِ</span> <span>ٱلۡأَرۡضَ</span> <span class="mk-tashkeel">مِهَٰدٗا</span><span class="an">۝٦</span></div><div class="ln"><span>وَٱلۡجِبَالَ</span> <span>أَوۡتَادٗا</span><span class="an">۝٧</span> <span>وَخَلَقۡنَٰكُمۡ</span> <span>أَزۡوَٰجٗا</span><span class="an">۝٨</span> <span>وَجَعَلۡنَا</span> <span>نَوۡمَكُمۡ</span> <span>سُبَاتٗا</span><span class="an">۝٩</span></div><div class="ln"><span>وَجَعَلۡنَا</span> <span>ٱلَّيۡلَ</span> <span>لِبَاسٗا</span><span class="an">۝١٠</span> <span>وَجَعَلۡنَا</span> <span>ٱلنَّهَارَ</span> <span>مَعَاشٗا</span><span class="an">۝١١</span> <span>وَبَنَيۡنَا</span></div><div class="ln"><span>فَوۡقَكُمۡ</span> <span>سَبۡعٗا</span> <span>شِدَادٗا</span><span class="an">۝١٢</span> <span>وَجَعَلۡنَا</span> <span>سِرَاجٗا</span> <span>وَهَّاجٗا</span><span class="an">۝١٣</span> <span>وَأَنزَلۡنَا</span></div><div class="ln"><span>مِنَ</span> <span>ٱلۡمُعۡصِرَٰتِ</span> <span>مَآءٗ</span> <span>ثَجَّاجٗا</span><span class="an">۝١٤</span> <span>لِّنُخۡرِجَ</span> <span>بِهِۦ</span> <span>حَبّٗا</span> <span>وَنَبَاتٗا</span><span class="an">۝١٥</span> <span>وَجَنَّٰتٍ</span></div><div class="ln"><span>أَلۡفَافًا</span><span class="an">۝١٦</span> <span>إِنَّ</span> <span>يَوۡمَ</span> <span>ٱلۡفَصۡلِ</span> <span>كَانَ</span> <span>مِيقَٰتٗا</span><span class="an">۝١٧</span> <span>يَوۡمَ</span> <span>يُنفَخُ</span> <span>فِي</span> <span>ٱلصُّورِ</span></div><div class="ln"><span>فَتَأۡتُونَ</span> <span>أَفۡوَاجٗا</span><span class="an">۝١٨</span> <span>وَفُتِحَتِ</span> <span>ٱلسَّمَآءُ</span> <span>فَكَانَتۡ</span> <span>أَبۡوَٰبٗا</span><span class="an">۝١٩</span> <span>وَسُيِّرَتِ</span></div><div class="ln"><span>ٱلۡجِبَالُ</span> <span>فَكَانَتۡ</span> <span>سَرَابًا</span><span class="an">۝٢٠</span> <span>إِنَّ</span> <span>جَهَنَّمَ</span> <span>كَانَتۡ</span> <span>مِرۡصَادٗا</span><span class="an">۝٢١</span> <span>لِّلطَّٰغِينَ</span></div><div class="ln"><span>مَـَٔابٗا</span><span class="an">۝٢٢</span> <span>لَّٰبِثِينَ</span> <span>فِيهَآ</span> <span>أَحۡقَابٗا</span><span class="an">۝٢٣</span> <span>لَّا</span> <span>يَذُوقُونَ</span> <span>فِيهَا</span> <span>بَرۡدٗا</span> <span>وَلَا</span> <span>شَرَابًا</span><span class="an">۝٢٤</span></div><div class="ln"><span>إِلَّا</span> <span>حَمِيمٗا</span> <span>وَغَسَّاقٗا</span><span class="an">۝٢٥</span> <span>جَزَآءٗ</span> <span>وِفَاقًا</span><span class="an">۝٢٦</span> <span>إِنَّهُمۡ</span> <span>كَانُواْ</span></div></div></div>
+      <div class="legend"><span style="background:var(--forget-soft);color:var(--forget)">نسيان ١</span><span style="background:var(--tash-soft);color:var(--tash)">تشكيل ١</span></div>
+      <div class="pager"><span class="pg off">السابقة</span><span>صفحة ١ من ٢</span><span class="pg">التالية</span></div>
+    </div></div>
+  </div>
+
+  <!-- D: notifications -->
+  <div class="opt" data-choice="push" onclick="toggleSelect(this)">
+    <h2>Notifications</h2>
+    <p class="desc">The two notifications the spec asks for. The recitation one opens today's recitation; the absence one opens the child's page. The text is what I propose, tell me if you want different wording.</p>
+    <div class="phone"><div class="screen">
+      <div class="lock">
+        <div class="clock">٤:٢٠</div>
+        <div class="ldate">الثلاثاء ١٠ نوفمبر</div>
+        <div class="push"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.7"><path d="M5 21V11a7 7 0 0 1 14 0v10M9 21v-5a3 3 0 0 1 6 0v5"/></svg></div><div class="tx"><b>سنبلة<span>الآن</span></b>سمّع عمر اليوم النبإ ١ إلى ٤٠، التقدير: جيد جدًا</div></div>
+        <div class="push"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.7"><path d="M5 21V11a7 7 0 0 1 14 0v10M9 21v-5a3 3 0 0 1 6 0v5"/></svg></div><div class="tx"><b>سنبلة<span>منذ ساعة</span></b>غابت سارة اليوم عن حلقة العصر</div></div>
+      </div>
+    </div></div>
+  </div>
+  </div>
+
+  <div class="note">
+    <h3>Two things to decide</h3>
+    <p><b>The parent's tab bar.</b> The spec leaves it to me in the same pattern, with "أبنائي" in the middle. I put "التسميعات" on the right (every recent recitation of all your children, newest first) and "حسابي" on the left.</p>
+    <p><b>Gender in the Arabic text.</b> The app would say "سمّعت / غابت" for girls and "سمّع / غاب" for boys. That needs each student's gender, which the system doesn't store today. Either we add it (a small change when a student is added), or the text stays neutral, for example "تسميع جديد لعمر".</p>
+  </div>
+  <p class="foot">Approve this set, or tell me what to change, and answer the two points above.</p>
+</div>
+</body>
+</html>
