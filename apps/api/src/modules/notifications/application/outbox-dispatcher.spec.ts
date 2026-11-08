@@ -81,7 +81,7 @@ describe('OutboxDispatcher', () => {
         tokens: ['m-phone', 'm-tablet', 'f-phone'],
         message: {
           title: 'عمر',
-          body: 'سمّع عمر اليوم النبإ ١ إلى ٤٠، التقدير: جيد جداً',
+          body: 'سمّع عمر اليوم النبإ ١ إلى ٤٠، التقدير: جيد جدًا',
           data: { type: 'RECITATION_RECORDED', studentId: STUDENT, recitationId: RECITATION },
         },
       },
@@ -120,7 +120,7 @@ describe('OutboxDispatcher', () => {
     await dispatcher.tick();
 
     expect(sender.sent.map((s) => s.message.body)).toEqual([
-      'سمّعت مريم يوم ٤ نوفمبر النبإ ١ إلى ٤٠، التقدير: جيد جداً',
+      'سمّعت مريم يوم ٤ نوفمبر النبإ ١ إلى ٤٠، التقدير: جيد جدًا',
       'غابت مريم يوم ٤ نوفمبر عن الفجر',
     ]);
   });
@@ -135,7 +135,7 @@ describe('OutboxDispatcher', () => {
     await dispatcher.tick();
 
     expect(sender.sent.map(({ message: { title, body } }) => ({ title, body }))).toEqual([
-      { title: 'تسميع جديد لـ عمر', body: 'النبإ ١ إلى ٤٠، التقدير: جيد جداً' },
+      { title: 'تسميع جديد لـ عمر', body: 'النبإ ١ إلى ٤٠، التقدير: جيد جدًا' },
       { title: 'عمر', body: 'سُجّل غياب عمر عن الفجر' },
     ]);
   });

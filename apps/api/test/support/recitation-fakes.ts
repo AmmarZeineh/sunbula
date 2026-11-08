@@ -8,7 +8,10 @@ import type {
   PastPlacement,
   PlacementHistory,
 } from '../../src/modules/recitation/application/placement-history.port';
-import type { SessionCircleLookup } from '../../src/modules/recitation/application/session-circle-lookup.port';
+import type {
+  SessionCircleLookup,
+  SessionRef,
+} from '../../src/modules/recitation/application/session-circle-lookup.port';
 import { Recitation, type RecitationProps } from '../../src/modules/recitation/domain/recitation';
 import type { AyahRange } from '../../src/modules/quran';
 import type { InMemorySessions } from './attendance-fakes';
@@ -90,18 +93,19 @@ export class InMemoryRecitations implements RecitationRepository {
 }
 
 /**
- * SessionCircleLookup over a plain map of session id → circle id, and the rows of an optional
- * sessions store (the one late recitations open sessions in).
+ * SessionCircleLookup over a plain map of session id → circle and date, and the rows of an
+ * optional sessions store (the one late recitations open sessions in).
  */
 export class InMemorySessionCircles implements SessionCircleLookup {
-  readonly circleOfSession = new Map<string, string>();
+  readonly knownSessions = new Map<string, SessionRef>();
 
   constructor(private readonly sessions?: InMemorySessions) {}
 
-  async circleOf(sessionId: string): Promise<string | null> {
-    return (
-      this.circleOfSession.get(sessionId) ?? this.sessions?.rows.get(sessionId)?.circleId ?? null
-    );
+  async sessionRef(sessionId: string): Promise<SessionRef | null> {
+    const known = this.knownSessions.get(sessionId);
+    if (known) return known;
+    const row = this.sessions?.rows.get(sessionId);
+    return row ? { circleId: row.circleId, date: row.date } : null;
   }
   async sessionOn(circleId: string, date: string): Promise<string | null> {
     return (await this.sessions?.findByCircleAndDate(circleId, date))?.id ?? null;

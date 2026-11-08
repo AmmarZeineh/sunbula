@@ -5,7 +5,7 @@ export type AttendanceStatus = 'PRESENT' | 'ABSENT' | 'LATE' | 'EXCUSED';
 
 export const GRADE_LABEL_AR: Record<Grade, string> = {
   EXCELLENT: 'ممتاز',
-  VERY_GOOD: 'جيد جداً',
+  VERY_GOOD: 'جيد جدًا',
   GOOD: 'جيد',
   REPEAT: 'يُعاد',
 };

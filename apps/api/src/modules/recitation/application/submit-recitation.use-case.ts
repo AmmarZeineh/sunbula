@@ -142,9 +142,8 @@ export class SubmitRecitationUseCase {
     if (existing) return this.replay(existing, placement.studentId, input, placement.sessionId);
 
     const { sessionId, circleId } = placement;
-    if (input.sessionId != null && (await this.sessions.circleOf(input.sessionId)) !== circleId) {
-      throw sessionNotInCircle();
-    }
+    const named = input.sessionId == null ? null : await this.sessions.sessionRef(input.sessionId);
+    if (input.sessionId != null && named?.circleId !== circleId) throw sessionNotInCircle();
     const recitation = Recitation.create(
       {
         idempotencyKey: input.idempotencyKey,
@@ -172,7 +171,8 @@ export class SubmitRecitationUseCase {
         from: { ...recitation.range.from },
         to: { ...recitation.range.to },
         grade: recitation.grade,
-        date: input.sessionDate ?? LocalDate.ofInstant(recitation.recordedAt).iso,
+        // The class's day: the session named by date or id, else the day it was recorded.
+        date: input.sessionDate ?? named?.date ?? LocalDate.ofInstant(recitation.recordedAt).iso,
       },
     });
     return { view: viewOf(this.mushaf, recitation), created: true };
