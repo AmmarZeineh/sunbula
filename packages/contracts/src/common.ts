@@ -18,7 +18,8 @@ export type IssuedInviteResponse = z.infer<typeof issuedInviteSchema>;
 /**
  * Set instead of an invite when the account has no password but also holds roles outside the
  * actor's mosque (or is a platform admin): the role is given, no code is handed out, and the
- * account's existing invite stays valid.
+ * account's existing invite stays valid. The platform admin can still issue one
+ * (POST /admin/accounts/:accountId/invite).
  */
 export const inviteWithheldSchema = z.literal(true);
 

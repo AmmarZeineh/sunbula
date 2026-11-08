@@ -135,6 +135,19 @@ describe('AccessPolicy', () => {
     await expectNotAllowed(policy.assertPlatformAdmin(someone));
   });
 
+  describe('assertAdminMayInvite', () => {
+    it.each(['someone', 'manager', 'teacher', 'guardian', 'unknown'])(
+      'allows any account that is not a platform admin (%s)',
+      async (accountId) => {
+        await expect(policy.assertAdminMayInvite(accountId)).resolves.toBeUndefined();
+      },
+    );
+
+    it('refuses a platform admin account with NOT_ALLOWED', async () => {
+      await expectNotAllowed(policy.assertAdminMayInvite('admin'));
+    });
+  });
+
   describe('assertManagerOf', () => {
     it('lets the current manager pass, also while the mosque is deactivated (reads)', async () => {
       await expect(policy.assertManagerOf(manager, 'active')).resolves.toBeUndefined();

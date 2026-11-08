@@ -11,3 +11,7 @@ export function accountAlreadyActive(): DomainError {
     'conflict',
   );
 }
+
+export function accountNotFound(): DomainError {
+  return new DomainError('ACCOUNT_NOT_FOUND', 'Account not found', 'not_found');
+}

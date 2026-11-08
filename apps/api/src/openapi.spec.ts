@@ -18,6 +18,7 @@ const REF_PREFIX = '#/components/schemas/';
 const ROUTES = [
   'DELETE /api/v1/me/devices/{token}',
   'DELETE /api/v1/students/{id}/guardians/{accountId}',
+  'GET /api/v1/admin/accounts',
   'GET /api/v1/admin/mosques',
   'GET /api/v1/circles/{circleId}/students',
   'GET /api/v1/circles/{id}/sessions/today',
@@ -37,6 +38,7 @@ const ROUTES = [
   'PATCH /api/v1/circles/{id}',
   'PATCH /api/v1/me',
   'PATCH /api/v1/students/{id}',
+  'POST /api/v1/admin/accounts/{accountId}/invite',
   'POST /api/v1/admin/mosques',
   'POST /api/v1/admin/mosques/{id}/deactivate',
   'POST /api/v1/admin/mosques/{id}/manager/invite',

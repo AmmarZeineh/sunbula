@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { Transactional } from '@nestjs-cls/transactional';
+import { accountNotFound } from '../../../shared/domain/account-errors';
 import { CLOCK, type Clock } from '../../../shared/domain/clock';
-import { DomainError } from '../../../shared/domain/domain-error';
 import { PhoneNumber } from '../../../shared/domain/phone-number';
 import { Invite } from '../domain/invite';
 import { ACCOUNT_REPOSITORY, type AccountRepository } from './account.repository.port';
@@ -46,7 +46,7 @@ export class IssueInviteService {
   async issue(targetAccountId: string, issuedBy: string): Promise<IssuedInvite> {
     // Locked: a concurrent redeem or issue for this account waits for this one.
     const account = await this.accounts.findByIdForUpdate(targetAccountId);
-    if (!account) throw new DomainError('ACCOUNT_NOT_FOUND', 'Account not found', 'not_found');
+    if (!account) throw accountNotFound();
 
     await this.invites.revokeAllForAccount(account.id, this.clock.now());
     const { invite, plainCode } = Invite.issue(
