@@ -1,0 +1,417 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Account {
+  id              String            @id @db.Uuid
+  phone           String            @unique
+  /// Display name; null for accounts created before names existed.
+  fullName        String?
+  passwordHash    String?
+  isPlatformAdmin Boolean           @default(false)
+  createdAt       DateTime          @default(now()) @db.Timestamptz(3)
+  invites         Invite[]
+  refreshTokens   RefreshToken[]
+  managedMosques  Mosque[]
+  taughtCircles   Circle[]
+  guardianships   StudentGuardian[]
+  deviceTokens    DeviceToken[]
+}
+
+model Invite {
+  id             String    @id @db.Uuid
+  accountId      String    @db.Uuid
+  account        Account   @relation(fields: [accountId], references: [id])
+  codeHash       String    @unique
+  expiresAt      DateTime  @db.Timestamptz(3)
+  failedAttempts Int       @default(0)
+  usedAt         DateTime? @db.Timestamptz(3)
+  revokedAt      DateTime? @db.Timestamptz(3)
+  issuedBy       String    @db.Uuid
+  createdAt      DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@index([accountId])
+}
+
+model RefreshToken {
+  id        String    @id @db.Uuid
+  accountId String    @db.Uuid
+  account   Account   @relation(fields: [accountId], references: [id])
+  family    String    @db.Uuid
+  tokenHash String    @unique
+  expiresAt DateTime  @db.Timestamptz(3)
+  rotatedAt DateTime? @db.Timestamptz(3)
+  revokedAt DateTime? @db.Timestamptz(3)
+
+  @@index([accountId])
+  @@index([family])
+}
+
+enum MosqueStatus {
+  ACTIVE
+  DEACTIVATED
+}
+
+model Mosque {
+  id               String              @id @db.Uuid
+  name             String
+  status           MosqueStatus        @default(ACTIVE)
+  managerAccountId String              @db.Uuid
+  manager          Account             @relation(fields: [managerAccountId], references: [id])
+  createdAt        DateTime            @db.Timestamptz(3)
+  deactivatedAt    DateTime?           @db.Timestamptz(3)
+  circles          Circle[]
+  currentStudents  Student[]
+  enrollments      Enrollment[]
+  paperHistory     PaperHistoryEntry[]
+  sessions         Session[]
+  attendance       AttendanceRecord[]
+  recitations      Recitation[]
+
+  @@index([managerAccountId])
+}
+
+enum CircleStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+model Circle {
+  id               String       @id @db.Uuid
+  mosqueId         String       @db.Uuid
+  mosque           Mosque       @relation(fields: [mosqueId], references: [id])
+  name             String
+  teacherAccountId String       @db.Uuid
+  teacher          Account      @relation(fields: [teacherAccountId], references: [id])
+  /// Weekdays the circle meets, 0=Sunday..6=Saturday, distinct and ascending.
+  scheduleDays     Int[]
+  status           CircleStatus @default(ACTIVE)
+  createdAt        DateTime     @db.Timestamptz(3)
+  archivedAt       DateTime?    @db.Timestamptz(3)
+  currentStudents  Student[]
+  enrollments      Enrollment[]
+  sessions         Session[]
+  recitations      Recitation[]
+
+  @@index([mosqueId])
+  @@index([teacherAccountId])
+}
+
+enum StudentStatus {
+  ACTIVE
+  INACTIVE
+}
+
+/// A student has no account; guardians follow them. Never deleted: deactivated instead.
+/// An INACTIVE student keeps currentMosqueId (their last mosque) and has no currentCircleId.
+model Student {
+  id              String              @id @db.Uuid
+  fullName        String
+  status          StudentStatus       @default(ACTIVE)
+  currentCircleId String?             @db.Uuid
+  currentCircle   Circle?             @relation(fields: [currentCircleId], references: [id], onDelete: Restrict)
+  currentMosqueId String?             @db.Uuid
+  currentMosque   Mosque?             @relation(fields: [currentMosqueId], references: [id], onDelete: Restrict)
+  createdAt       DateTime            @db.Timestamptz(3)
+  guardians       StudentGuardian[]
+  enrollments     Enrollment[]
+  transferCodes   TransferCode[]
+  paperHistory    PaperHistoryEntry[]
+  attendance      AttendanceRecord[]
+  recitations     Recitation[]
+  creationKey     StudentCreationKey?
+
+  @@index([currentCircleId])
+  @@index([currentMosqueId])
+}
+
+/// The client's idempotency key of the request that created a student (optional on
+/// POST /circles/:circleId/students), with the fingerprint a retry is compared against.
+model StudentCreationKey {
+  idempotencyKey String   @id @db.Uuid
+  studentId      String   @unique @db.Uuid
+  student        Student  @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  submissionHash String
+  createdAt      DateTime @db.Timestamptz(3)
+}
+
+/// Removing a guardian sets removedAt; re-adding creates a new row.
+/// The migration adds a partial unique index on (studentId, accountId) WHERE "removedAt" IS NULL
+/// (Prisma cannot express it), so one account has at most one active guardianship per student.
+model StudentGuardian {
+  id        String    @id @db.Uuid
+  studentId String    @db.Uuid
+  student   Student   @relation(fields: [studentId], references: [id])
+  accountId String    @db.Uuid
+  account   Account   @relation(fields: [accountId], references: [id])
+  /// The account that added this guardian (like Invite.issuedBy, no FK).
+  addedBy   String    @db.Uuid
+  addedAt   DateTime  @db.Timestamptz(3)
+  removedAt DateTime? @db.Timestamptz(3)
+
+  @@index([studentId])
+  @@index([accountId])
+}
+
+/// One row per stay in a circle. The migration adds a partial unique index on (studentId)
+/// WHERE "endedAt" IS NULL (Prisma cannot express it): at most one open enrollment per student.
+model Enrollment {
+  id        String    @id @db.Uuid
+  studentId String    @db.Uuid
+  student   Student   @relation(fields: [studentId], references: [id])
+  circleId  String    @db.Uuid
+  circle    Circle    @relation(fields: [circleId], references: [id])
+  mosqueId  String    @db.Uuid
+  mosque    Mosque    @relation(fields: [mosqueId], references: [id])
+  startedAt DateTime  @db.Timestamptz(3)
+  endedAt   DateTime? @db.Timestamptz(3)
+
+  @@index([studentId])
+  @@index([circleId])
+  @@index([mosqueId])
+}
+
+/// A family's consent to move a student to another mosque. Only the hash of the code is stored
+/// (InviteCode format); single use, 7 days. A newer code sets revokedAt on the open older ones.
+model TransferCode {
+  id        String    @id @db.Uuid
+  studentId String    @db.Uuid
+  student   Student   @relation(fields: [studentId], references: [id])
+  codeHash  String    @unique
+  expiresAt DateTime  @db.Timestamptz(3)
+  usedAt    DateTime? @db.Timestamptz(3)
+  revokedAt DateTime? @db.Timestamptz(3)
+  /// Who revoked it: the creator of a newer code, or the manager who deactivated the student
+  /// (no FK). Null while open, and for codes revoked before this column existed.
+  revokedBy String?   @db.Uuid
+  /// The guardian or manager who created the code (like Invite.issuedBy, no FK).
+  createdBy String    @db.Uuid
+  createdAt DateTime  @db.Timestamptz(3)
+
+  @@index([studentId])
+}
+
+enum PaperHistoryKind {
+  JUZ
+  SURAH
+}
+
+/// Memorization a student did before the app, copied from the paper sheet: a whole juz or
+/// surah. Revoking sets revokedAt; nothing is deleted. mosqueId is the student's mosque when
+/// the entry was made. The migration adds a partial unique index on (studentId, kind, number)
+/// WHERE "revokedAt" IS NULL (Prisma cannot express it): one active entry per juz or surah.
+model PaperHistoryEntry {
+  id        String           @id @db.Uuid
+  studentId String           @db.Uuid
+  student   Student          @relation(fields: [studentId], references: [id])
+  mosqueId  String           @db.Uuid
+  mosque    Mosque           @relation(fields: [mosqueId], references: [id])
+  kind      PaperHistoryKind
+  number    Int
+  /// The teacher or manager who entered it (like Invite.issuedBy, no FK).
+  enteredBy String           @db.Uuid
+  enteredAt DateTime         @db.Timestamptz(3)
+  revokedAt DateTime?        @db.Timestamptz(3)
+  revokedBy String?          @db.Uuid
+
+  @@index([studentId])
+  @@index([mosqueId])
+}
+
+enum SessionKind {
+  SCHEDULED
+  EXTRA
+}
+
+/// One meeting of a circle on a local (Asia/Damascus) calendar date; at most one per circle and
+/// date, so opening it again returns the same row. SCHEDULED when the date's weekday is one of
+/// the circle's scheduleDays, EXTRA otherwise. mosqueId is the circle's mosque. Never deleted.
+model Session {
+  id          String             @id @db.Uuid
+  circleId    String             @db.Uuid
+  circle      Circle             @relation(fields: [circleId], references: [id])
+  mosqueId    String             @db.Uuid
+  mosque      Mosque             @relation(fields: [mosqueId], references: [id])
+  /// YYYY-MM-DD in Asia/Damascus.
+  date        String
+  kind        SessionKind
+  /// The teacher or manager who opened it (like Invite.issuedBy, no FK).
+  openedBy    String             @db.Uuid
+  openedAt    DateTime           @db.Timestamptz(3)
+  attendance  AttendanceRecord[]
+  recitations Recitation[]
+
+  @@unique([circleId, date])
+  @@index([mosqueId])
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  LATE
+  EXCUSED
+}
+
+/// A student's attendance at one session. mosqueId is the session's (circle's) mosque, what
+/// canViewRecord scopes by. recordedBy/recordedAt are the first save; a correction changes
+/// status and updatedAt and writes a Revision. Never deleted.
+model AttendanceRecord {
+  id         String           @id @db.Uuid
+  sessionId  String           @db.Uuid
+  session    Session          @relation(fields: [sessionId], references: [id])
+  studentId  String           @db.Uuid
+  student    Student          @relation(fields: [studentId], references: [id])
+  mosqueId   String           @db.Uuid
+  mosque     Mosque           @relation(fields: [mosqueId], references: [id])
+  status     AttendanceStatus
+  /// The teacher or manager who first recorded it (like Invite.issuedBy, no FK).
+  recordedBy String           @db.Uuid
+  recordedAt DateTime         @db.Timestamptz(3)
+  updatedAt  DateTime         @db.Timestamptz(3)
+
+  @@unique([sessionId, studentId])
+  @@index([studentId])
+  @@index([mosqueId])
+}
+
+enum RevisionEntityType {
+  RECITATION
+  ATTENDANCE
+  STUDENT
+}
+
+/// One change of a record: a correction of a recitation or attendance record, or a student's
+/// reactivation (status and circle). Who, when, and the changed fields before and after.
+/// entityId names a row of the entityType's table (no FK: polymorphic). Append-only.
+model Revision {
+  id         String             @id @db.Uuid
+  entityType RevisionEntityType
+  entityId   String             @db.Uuid
+  editedBy   String             @db.Uuid
+  editedAt   DateTime           @db.Timestamptz(3)
+  before     Json
+  after      Json
+
+  @@index([entityType, entityId])
+}
+
+enum Grade {
+  EXCELLENT
+  VERY_GOOD
+  GOOD
+  REPEAT
+}
+
+enum MistakeType {
+  FORGOT
+  DIACRITICS
+  PRONUNCIATION
+  HESITATION
+  TAJWEED
+  PROMPTED
+}
+
+/// A student's recitation of an ayah range, graded. circleId and mosqueId are the student's
+/// placement when it was recorded (mosqueId is what canViewRecord scopes by). fromGlobal and
+/// toGlobal are the range ends as global ayah indexes (1..6236). recordedBy/recordedAt are the
+/// first save; a correction replaces range, grade, note and mistakes, sets updatedAt and
+/// writes a Revision. Never deleted.
+model Recitation {
+  id             String    @id @db.Uuid
+  /// Chosen by the client per submission, so a retried request returns the first recitation.
+  idempotencyKey String    @unique @db.Uuid
+  /// SHA-256 (hex) of the creating request's canonical content (student, session, range, grade,
+  /// trimmed note, mistakes in mushaf order); a retry with the key must match it. Never updated.
+  submissionHash String
+  studentId      String    @db.Uuid
+  student        Student   @relation(fields: [studentId], references: [id])
+  circleId       String    @db.Uuid
+  circle         Circle    @relation(fields: [circleId], references: [id])
+  mosqueId       String    @db.Uuid
+  mosque         Mosque    @relation(fields: [mosqueId], references: [id])
+  sessionId      String?   @db.Uuid
+  session        Session?  @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  /// The teacher or manager who recorded it (like Invite.issuedBy, no FK).
+  recordedBy     String    @db.Uuid
+  recordedAt     DateTime  @db.Timestamptz(3)
+  updatedAt      DateTime  @db.Timestamptz(3)
+  fromSurah      Int
+  fromAyah       Int
+  toSurah        Int
+  toAyah         Int
+  fromGlobal     Int
+  toGlobal       Int
+  grade          Grade
+  note           String?
+  mistakes       Mistake[]
+
+  @@index([studentId, recordedAt(sort: Desc), id(sort: Desc)])
+  @@index([mosqueId])
+  @@index([circleId])
+  @@index([sessionId])
+}
+
+/// A mistake on one word of a recitation: a mushaf reference (word = 1-based position in the
+/// ayah), never word text. At most one per word. Part of its recitation: a correction
+/// replaces the recitation's mistakes, and the Revision keeps the previous ones.
+model Mistake {
+  id           String      @id @db.Uuid
+  recitationId String      @db.Uuid
+  recitation   Recitation  @relation(fields: [recitationId], references: [id])
+  surah        Int
+  ayah         Int
+  word         Int
+  type         MistakeType
+
+  @@unique([recitationId, surah, ayah, word])
+}
+
+enum DevicePlatform {
+  ANDROID
+  IOS
+}
+
+/// A push token of one of the account's app installs. Registering a token another account had
+/// moves it to the registering account. Not a business record: deleted when the user signs out
+/// of the device or FCM reports the token unregistered.
+model DeviceToken {
+  id         String         @id @db.Uuid
+  accountId  String         @db.Uuid
+  account    Account        @relation(fields: [accountId], references: [id])
+  token      String         @unique
+  platform   DevicePlatform
+  lastSeenAt DateTime       @db.Timestamptz(3)
+
+  @@index([accountId])
+}
+
+enum OutboxEventType {
+  RECITATION_RECORDED
+  ABSENCE_RECORDED
+}
+
+/// An event for the guardians' push notifications, written in the transaction of the business
+/// write that caused it. A dispatcher claims unsent rows by stamping claimToken (its claim) and
+/// claimedUntil (the claim's lease: afterwards the row is claimable again, so a crashed
+/// dispatcher's rows are not lost); it records the outcome only while the claim is still its own.
+/// Sent: sentAt. Failed: attempts + 1, lastError, and no new claim before nextAttemptAt
+/// (exponential backoff). Given up at 10 attempts, or at once for an error a retry cannot fix.
+model OutboxEvent {
+  id            String          @id @db.Uuid
+  type          OutboxEventType
+  payload       Json
+  createdAt     DateTime        @db.Timestamptz(3)
+  sentAt        DateTime?       @db.Timestamptz(3)
+  attempts      Int             @default(0)
+  lastError     String?
+  claimToken    String?         @db.Uuid
+  claimedUntil  DateTime?       @db.Timestamptz(3)
+  nextAttemptAt DateTime?       @db.Timestamptz(3)
+
+  @@index([sentAt, createdAt])
+}

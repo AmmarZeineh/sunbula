@@ -1,6 +1,8 @@
 node_modules
-dist-tmp
+dist
+!packages/quran-data/dist/
 .env
 .superpowers/
 packages/quran-data/sources/
 coverage
+.DS_Store

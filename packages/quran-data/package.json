@@ -1,0 +1,18 @@
+{
+  "name": "quran-data",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "build": "tsx src/build.ts",
+    "test": "jest",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@swc/core": "^1.13.0",
+    "@swc/jest": "^0.2.39",
+    "@types/jest": "^30.0.0",
+    "@types/node": "^22.0.0",
+    "jest": "^30.0.0",
+    "tsx": "^4.20.0"
+  }
+}
