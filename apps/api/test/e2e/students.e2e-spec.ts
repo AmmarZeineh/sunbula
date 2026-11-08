@@ -531,14 +531,30 @@ describe('students and guardians', () => {
         .expect(200);
     });
 
-    it('lets the manager reset a guardian confined to the mosque, never the teacher', async () => {
+    it('refuses the teacher and the manager, even for a guardian confined to the mosque', async () => {
       const { student, guardianPhone } = await studentWithGuardian();
       const guardianId = await accountIdOf(guardianPhone);
       const path = `/students/${student.id}/guardians/${guardianId}/invite`;
-      const byTeacher = await as(teacherA1.accessToken).post(path).expect(409);
-      expect(byTeacher.body.error.code).toBe('ACCOUNT_ALREADY_ACTIVE');
-      const byManager = await as(managerA.accessToken).post(path).expect(201);
-      expect(byManager.body.code).toEqual(expect.any(String));
+      const before = await t.prisma.invite.count({ where: { accountId: guardianId } });
+      for (const by of [teacherA1, managerA]) {
+        const r = await as(by.accessToken).post(path).expect(409);
+        expect(r.body.error.code).toBe('ACCOUNT_ALREADY_ACTIVE');
+      }
+      expect(await t.prisma.invite.count({ where: { accountId: guardianId } })).toBe(before);
+    });
+
+    it('refuses a manager who adds an account with a password and no roles to take it over', async () => {
+      const former = await seedLoggedIn(t, newPhone());
+      const { student: dummy } = await addStudent(managerB, circleB1, [former.phone]);
+      const r = await as(managerB.accessToken)
+        .post(`/students/${dummy.id}/guardians/${former.accountId}/invite`)
+        .expect(409);
+      expect(r.body.error.code).toBe('ACCOUNT_ALREADY_ACTIVE');
+      expect(await t.prisma.invite.count({ where: { accountId: former.accountId } })).toBe(0);
+      await http()
+        .post('/api/v1/auth/login')
+        .send({ phone: former.phone, password: former.password })
+        .expect(200);
     });
 
     it('refuses the manager for a guardian who also teaches in another mosque', async () => {

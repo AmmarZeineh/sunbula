@@ -281,11 +281,21 @@ describe('guardian use cases', () => {
         ).rejects.toMatchObject(alreadyActive);
       });
 
-      it('lets the manager reset a guardian whose roles all lie in the mosque', async () => {
+      it('refuses the manager too, even for a guardian whose roles all lie in the mosque', async () => {
         const { invite, seedStudent, manager, teacherB } = await setup();
         const student = await seedStudent([PHONE_OF_TEACHER_B]);
-        const issued = await invite.execute(manager, student.id, teacherB.accountId);
-        expect(issued).toMatchObject({ code: expect.any(String) });
+        await expect(invite.execute(manager, student.id, teacherB.accountId)).rejects.toMatchObject(
+          alreadyActive,
+        );
+      });
+
+      it('refuses the manager for an account with a password and no other role (takeover)', async () => {
+        const { invite, accounts, seedStudent, manager } = await setup();
+        const former = accounts.add(PhoneNumber.parse('+963944000501'), 'hashed:pw');
+        const dummy = await seedStudent(['+963944000501'], manager);
+        await expect(invite.execute(manager, dummy.id, former.id)).rejects.toMatchObject(
+          alreadyActive,
+        );
       });
 
       it('refuses the manager for a teacher of another mosque or a platform admin', async () => {

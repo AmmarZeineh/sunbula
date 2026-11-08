@@ -42,9 +42,10 @@ describe('FindAccountByPhoneUseCase', () => {
     const { accounts, admin, useCase } = setup();
     accounts.add(PhoneNumber.parse('+963944123457'), 'hashed:pw');
 
-    await expect(useCase.execute({ accountId: admin.id }, '+963944123457')).resolves.toMatchObject(
-      { hasPassword: true, fullName: null },
-    );
+    await expect(useCase.execute({ accountId: admin.id }, '+963944123457')).resolves.toMatchObject({
+      hasPassword: true,
+      fullName: null,
+    });
   });
 
   it('answers ACCOUNT_NOT_FOUND when nobody has the number', async () => {

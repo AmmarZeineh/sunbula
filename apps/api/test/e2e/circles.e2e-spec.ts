@@ -306,14 +306,22 @@ describe('circles (manager)', () => {
     await as(managerB).post(`/circles/${circle.id}/teacher/invite`).expect(403);
   });
 
-  it('resets a teacher with a password only when all their roles lie in the mosque', async () => {
+  it('never resets a teacher with a password: the admin route is the only reset', async () => {
     const confined = await seedLoggedIn(t, '+963944400040');
     const own = await createCircle(managerA, mosqueA.id, {
       name: 'Confined teacher',
       teacherPhone: confined.phone,
       scheduleDays: [2],
     });
-    await as(managerA).post(`/circles/${own.circle.id}/teacher/invite`).expect(201);
+    const takeover = await as(managerA)
+      .post(`/circles/${own.circle.id}/teacher/invite`)
+      .expect(409);
+    expect(takeover.body.error.code).toBe('ACCOUNT_ALREADY_ACTIVE');
+    expect(await t.prisma.invite.count({ where: { accountId: confined.accountId } })).toBe(0);
+    await http()
+      .post('/api/v1/auth/login')
+      .send({ phone: confined.phone, password: confined.password })
+      .expect(200);
 
     const twoMosques = await seedLoggedIn(t, '+963944400041');
     const here = await createCircle(managerA, mosqueA.id, {

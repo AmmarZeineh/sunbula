@@ -164,13 +164,11 @@ describe('circle management use cases', () => {
   describe('teacher invite for a teacher who already has a password (an account reset)', () => {
     const alreadyActive = { code: 'ACCOUNT_ALREADY_ACTIVE', kind: 'conflict' };
 
-    it('is allowed when all of the teacher roles lie in the mosque', async () => {
+    it('is refused even when all of the teacher roles lie in the mosque (admin only)', async () => {
       const { invite, accounts, manager, seedCircle } = setup();
       accounts.add(PhoneNumber.parse('+963944000020'), 'hashed:pw');
       const circle = await seedCircle('Mine', '+963944000020');
-      await expect(invite.execute(manager, circle.id)).resolves.toMatchObject({
-        code: expect.any(String),
-      });
+      await expect(invite.execute(manager, circle.id)).rejects.toMatchObject(alreadyActive);
     });
 
     it('is refused for a teacher who also teaches in another mosque, or a platform admin', async () => {

@@ -183,29 +183,22 @@ export class AccessPolicy {
   }
 
   /**
-   * Called after the caller's own authorization, before reissuing an invite for an account
-   * that holds a role in `mosqueId`:
+   * Called after the caller's own authorization, before a mosque-level reissue (manager or
+   * teacher route) of an invite for an account that holds a role in `mosqueId`:
    * - no password yet: `issue` when mayInviteNewRoleHolder allows it, else `withhold`;
-   * - has a password: reissuing is a reset, so only the mosque's manager may, and only for an
-   *   account confined to the mosque; 409 ACCOUNT_ALREADY_ACTIVE otherwise.
+   * - has a password: 409 ACCOUNT_ALREADY_ACTIVE for everyone. A code would let its holder set
+   *   a new password, so resets go only through the platform admin
+   *   (POST /admin/accounts/:accountId/invite, AdminIssueInviteUseCase).
    */
   async reissueInviteDecision(
     actor: Actor,
     target: InviteTarget,
     mosqueId: string,
   ): Promise<InviteDecision> {
-    if (!target.hasPassword) {
-      return (await this.mayInviteNewRoleHolder(actor, target.accountId, mosqueId))
-        ? 'issue'
-        : 'withhold';
-    }
-    if (
-      (await this.isManager(actor, mosqueId)) &&
-      (await this.read.accountRolesConfinedToMosque(target.accountId, mosqueId))
-    ) {
-      return 'issue';
-    }
-    throw accountAlreadyActive();
+    if (target.hasPassword) throw accountAlreadyActive();
+    return (await this.mayInviteNewRoleHolder(actor, target.accountId, mosqueId))
+      ? 'issue'
+      : 'withhold';
   }
 
   private async hasCurrentAccess(

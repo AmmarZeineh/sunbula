@@ -12,10 +12,10 @@ import { CIRCLE_REPOSITORY, type CircleRepository } from './circle.repository.po
 import { loadCircleForManagerWrite } from './load-managed-circle';
 
 /**
- * Reissues the current teacher's invite (first login or lost access); older codes stop working.
- * When the teacher's roles do not all lie in this mosque, no code is handed out: withheld for a
- * passwordless account (its open invite stays valid), 409 ACCOUNT_ALREADY_ACTIVE for one with a
- * password (a reset).
+ * Reissues the invite of the current teacher who has not set a password yet (first login); older
+ * codes stop working. 409 ACCOUNT_ALREADY_ACTIVE for a teacher with a password: only the
+ * platform admin resets passwords. When the teacher's roles do not all lie in this mosque, the
+ * code is withheld (its open invite stays valid).
  */
 @Injectable()
 export class IssueTeacherInviteUseCase {
