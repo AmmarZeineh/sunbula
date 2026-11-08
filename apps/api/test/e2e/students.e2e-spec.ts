@@ -228,7 +228,12 @@ describe('students and guardians', () => {
         guardians: [{ phone: phone.replace('+963', '0'), name: 'Guardian 1' }],
       }).expect(200);
 
-      expect(retry.body).toEqual({ student: first.body.student, invites: [{ phone }] });
+      expect(first.body).toMatchObject({ replayed: false, invites: [{ phone }] });
+      expect(retry.body).toEqual({
+        replayed: true,
+        student: first.body.student,
+        invites: [{ phone }],
+      });
       expect(await t.prisma.student.count({ where: { fullName: 'Retried' } })).toBe(1);
       // The first response's code still works: the retry revoked nothing.
       await redeem(phone, (first.body as CreatedBody).invites[0]?.invite);

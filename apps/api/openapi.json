@@ -541,8 +541,14 @@
         ],
         "type": "object"
       },
-      "CreateStudentResponseDto": {
+      "CreatedStudentResponseDto": {
         "properties": {
+          "replayed": {
+            "enum": [
+              false
+            ],
+            "type": "boolean"
+          },
           "student": {
             "$ref": "#/components/schemas/StudentDto"
           },
@@ -571,6 +577,7 @@
           }
         },
         "required": [
+          "replayed",
           "student",
           "invites"
         ],
@@ -1375,6 +1382,39 @@
         },
         "required": [
           "fullName"
+        ],
+        "type": "object"
+      },
+      "ReplayedStudentResponseDto": {
+        "properties": {
+          "replayed": {
+            "enum": [
+              true
+            ],
+            "type": "boolean"
+          },
+          "student": {
+            "$ref": "#/components/schemas/StudentDto"
+          },
+          "invites": {
+            "items": {
+              "properties": {
+                "phone": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "phone"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "replayed",
+          "student",
+          "invites"
         ],
         "type": "object"
       },
@@ -3019,21 +3059,21 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CreateStudentResponseDto"
+                  "$ref": "#/components/schemas/ReplayedStudentResponseDto"
                 }
               }
             },
-            "description": "A retry with the same idempotencyKey: the first student, no invite codes."
+            "description": "A retry with the same idempotencyKey (`replayed: true`): the first student, and only the guardian numbers, since invite codes are shown once."
           },
           "201": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CreateStudentResponseDto"
+                  "$ref": "#/components/schemas/CreatedStudentResponseDto"
                 }
               }
             },
-            "description": "Created."
+            "description": "Created (`replayed: false`)."
           },
           "default": {
             "$ref": "#/components/responses/Error"

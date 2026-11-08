@@ -6,8 +6,9 @@ import type { Student } from '../domain/student';
 import type { IssuedInviteDto } from '../../../shared/presentation/invite.dto';
 import type {
   AddGuardianResponseDto,
-  CreateStudentResponseDto,
+  CreatedStudentResponseDto,
   ReissuedGuardianInviteDto,
+  ReplayedStudentResponseDto,
   StudentDetailDto,
   StudentDto,
   StudentHistoryViewDto,
@@ -59,10 +60,24 @@ export function presentInvite(invite: IssuedInvite): IssuedInviteDto {
   };
 }
 
-/** `invite` is omitted entirely (not null) when no invite was issued. */
-export function presentCreatedStudent(result: CreatedStudent): CreateStudentResponseDto {
+/**
+ * A new student (`replayed: false`; `invite` is omitted entirely, not null, when no invite was
+ * issued), or a replay (`replayed: true`) listing only the guardian numbers.
+ */
+export function presentCreatedStudent(
+  result: CreatedStudent,
+): CreatedStudentResponseDto | ReplayedStudentResponseDto {
+  const student = presentStudent(result.student);
+  if (!result.created) {
+    return {
+      replayed: true,
+      student,
+      invites: result.guardianPhones.map((phone) => ({ phone })),
+    };
+  }
   return {
-    student: presentStudent(result.student),
+    replayed: false,
+    student,
     invites: result.invites.map((g) => ({ phone: g.phone, ...presentOutcome(g) })),
   };
 }

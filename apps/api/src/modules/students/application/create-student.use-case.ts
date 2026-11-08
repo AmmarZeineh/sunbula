@@ -39,12 +39,24 @@ export interface CreateStudentCommand {
   idempotencyKey?: string;
 }
 
-export interface CreatedStudent {
+/** A new student, with what each distinct guardian number got (request order). */
+export interface NewStudent {
+  created: true;
   student: Student;
   invites: GuardianInvite[];
-  /** False when the key named a student an earlier request created (a retry). */
-  created: boolean;
 }
+
+/**
+ * The key named a student an earlier request created (a retry): that student, and the guardian
+ * numbers only (E.164, request order), since invite codes are shown once.
+ */
+export interface ReplayedStudent {
+  created: false;
+  student: Student;
+  guardianPhones: string[];
+}
+
+export type CreatedStudent = NewStudent | ReplayedStudent;
 
 const byE164 = (a: ParsedGuardian, b: ParsedGuardian) =>
   a.phone.e164 < b.phone.e164 ? -1 : a.phone.e164 > b.phone.e164 ? 1 : 0;
@@ -58,8 +70,8 @@ const byE164 = (a: ParsedGuardian, b: ParsedGuardian) =>
  * Idempotent per optional `idempotencyKey`, like recitations: a retry of the same request (same
  * circle, name and guardians, numbers in any format) returns the first student and writes
  * nothing; the key with anything else is 409 IDEMPOTENCY_KEY_REUSED. Invite codes are stored
- * hashed and shown once, so a retry lists the guardian numbers without codes (reissue them per
- * guardian). Runs under the circle's row lock, so a retry waits for the first request and finds
+ * hashed and shown once, so a retry (a ReplayedStudent) lists only the guardian numbers (reissue
+ * codes per guardian). Runs under the circle's row lock, so a retry waits for the first request and finds
  * its key; a key raced from another circle loses on the primary key, rolls back and is answered
  * from the winner's row.
  */
@@ -144,7 +156,7 @@ export class CreateStudentUseCase {
         createdAt: this.clock.now(),
       });
     }
-    return { student, invites, created: true };
+    return { created: true, student, invites };
   }
 
   /** The student the key names, if this request repeats the one that created it. */
@@ -152,7 +164,7 @@ export class CreateStudentUseCase {
     existing: StudentCreationKey,
     circleId: string,
     command: CreateStudentCommand,
-  ): Promise<CreatedStudent> {
+  ): Promise<ReplayedStudent> {
     const guardians = parseGuardians(command.guardians);
     if (existing.submissionHash !== fingerprintOf(circleId, command, guardians)) {
       throw idempotencyKeyReused();
@@ -160,9 +172,9 @@ export class CreateStudentUseCase {
     const student = await this.students.findById(existing.studentId);
     if (!student) throw studentNotFound();
     return {
-      student,
-      invites: guardians.map((person) => ({ phone: person.phone.e164 })),
       created: false,
+      student,
+      guardianPhones: guardians.map((person) => person.phone.e164),
     };
   }
 }

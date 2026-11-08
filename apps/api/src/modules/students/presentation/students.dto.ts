@@ -3,11 +3,12 @@ import {
   addGuardianResponseSchema,
   circleStudentsParamsSchema,
   createStudentRequestSchema,
-  createStudentResponseSchema,
+  createdStudentResponseSchema,
   moveStudentRequestSchema,
   mosqueStudentsParamsSchema,
   reactivateStudentRequestSchema,
   renameStudentRequestSchema,
+  replayedStudentResponseSchema,
   type ReissuedInviteResponse,
   studentDetailSchema,
   studentGuardianParamsSchema,
@@ -29,6 +30,7 @@ export class AddGuardianDto extends createZodDto(addGuardianRequestSchema) {}
 export class StudentDto extends createZodDto(studentSchema) {}
 export class StudentDetailDto extends createZodDto(studentDetailSchema) {}
 export class StudentHistoryViewDto extends createZodDto(studentHistoryViewSchema) {}
-export class CreateStudentResponseDto extends createZodDto(createStudentResponseSchema) {}
+export class CreatedStudentResponseDto extends createZodDto(createdStudentResponseSchema) {}
+export class ReplayedStudentResponseDto extends createZodDto(replayedStudentResponseSchema) {}
 export class AddGuardianResponseDto extends createZodDto(addGuardianResponseSchema) {}
 export type ReissuedGuardianInviteDto = ReissuedInviteResponse;
