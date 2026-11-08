@@ -126,9 +126,17 @@ point-in-time recovery), keep them off the database host, and test a restore.
 `docker compose --profile app up --build` (from the repository root) starts Postgres, runs
 `migrate` (`prisma migrate deploy`, then exits) and then `api` on http://localhost:3000. `api`
 reads `apps/api/.env.example` for development defaults, then `apps/api/.env` when it exists
-(its values win); `DATABASE_URL` always points at the compose Postgres. `docker compose --profile
-app down` stops it and keeps the `pgdata` volume. `docker compose up -d postgres` alone still
-starts only the database.
+(its values win); `DATABASE_URL` always points at the compose Postgres. These defaults are for
+the local stack only: production sets real secrets through the host's environment or secret
+store, never the `.env.example` values. `docker compose --profile app down` stops it and keeps
+the database volume. `docker compose up -d postgres` alone still starts only the database.
+
+- The compose project is named `sunbula-platform`, so the database volume is now
+  `sunbula-platform_pgdata` (it was `sunbula_pgdata`); data in an older volume is not
+  carried over.
+- When `FIREBASE_SERVICE_ACCOUNT_JSON` is set, the local stack sends real push notifications for
+  the outbox rows in its database. Set `OUTBOX_DISPATCH_ENABLED=false` in `apps/api/.env` to stop
+  it.
 
 ## Scripts
 

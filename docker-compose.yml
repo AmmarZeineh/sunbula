@@ -1,3 +1,6 @@
+# Project name keeps this stack apart from other compose projects named "sunbula".
+name: sunbula-platform
+
 services:
   postgres:
     image: postgres:16-alpine
@@ -33,7 +36,9 @@ services:
   api:
     profiles: [app]
     image: sunbula-api
-    # .env.example supplies development defaults; apps/api/.env overrides them when present.
+    # LOCAL stack only: .env.example supplies development defaults; apps/api/.env overrides them
+    # when present. Production sets real secrets through the host, never .env.example values.
+    # Health: the image's HEALTHCHECK polls GET /api/v1/health.
     env_file:
       - path: apps/api/.env.example
       - path: apps/api/.env
