@@ -24,6 +24,9 @@ import {
 
 export { UNKNOWN_ID } from './circles-test-bed';
 
+/** The platform admin of every students test bed (holds no other role). */
+export const PLATFORM_ADMIN: Actor = { accountId: 'platform-admin' };
+
 /** The result of a create that must have made a new student (not a replay). */
 export function asNew(result: CreatedStudent): NewStudent {
   if (!result.created) throw new Error('expected a new student, got a replay');
@@ -35,6 +38,7 @@ export function asNew(result: CreatedStudent): NewStudent {
  * circles `circleA` (teacher `teacherA`) and `circleB` (teacher `teacherB`); `otherMosque`
  * (manager `otherManager`) has `otherCircle` (teacher `otherTeacher`). Teachers have passwords.
  * `deactivate` revokes into `transferCodes`, the store the transfer use cases should share.
+ * `admin` is a platform admin.
  */
 export async function studentsTestBed() {
   const bed = circlesTestBed();
@@ -42,7 +46,7 @@ export async function studentsTestBed() {
   const guardianships = new InMemoryGuardianships(bed.accounts, students, bed.mosques);
   const access = new AccessPolicy(
     new FakeAccessRead(
-      [],
+      [PLATFORM_ADMIN.accountId],
       bed.mosques,
       (id) => bed.circles.access(id),
       studentAccessLookup(students, guardianships),
@@ -137,6 +141,7 @@ export async function studentsTestBed() {
     transferCodes,
     revisions,
     deactivate,
+    admin: PLATFORM_ADMIN,
     circleA: a.circle,
     circleB: b.circle,
     otherCircle: other.circle,

@@ -3,6 +3,7 @@ jest.mock('@nestjs-cls/transactional', () => ({ Transactional: () => () => undef
 import { UNKNOWN_ID, studentsTestBed } from '../../../../test/support/students-test-bed';
 import { CreateTransferCodeUseCase } from './create-transfer-code.use-case';
 import { RedeemTransferUseCase } from './redeem-transfer.use-case';
+import { TransferCodeIssuer } from './transfer-code-issuer';
 
 const settings = { codePepper: 'transfer-pepper' };
 const GUARDIAN_PHONE = '+963944000100';
@@ -15,9 +16,7 @@ async function setup() {
   const createCode = new CreateTransferCodeUseCase(
     bed.access,
     bed.students,
-    transferCodes,
-    settings,
-    bed.clock,
+    new TransferCodeIssuer(transferCodes, settings, bed.clock),
   );
   const redeem = new RedeemTransferUseCase(
     bed.access,
@@ -38,7 +37,7 @@ async function setup() {
     transfer,
     redeem,
     createCode,
-    newCode: async () => (await createCode.execute(guardian, student.id)).code,
+    newCode: async () => (await createCode.execute(bed.manager, student.id)).code,
   };
 }
 

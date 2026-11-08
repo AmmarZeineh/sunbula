@@ -442,7 +442,7 @@ describe('sessions and attendance', () => {
     // Thursday 12:00 Damascus, 15.5h after the record: transferred to mosque B.
     clock.set(new Date('2026-11-05T09:00:00Z'));
     const code = expectStatus(
-      await as(student?.guardian ?? '').post(`/students/${studentId}/transfer-codes`),
+      await as(managerA).post(`/students/${studentId}/transfer-codes`),
       201,
     );
     expectStatus(
@@ -492,7 +492,7 @@ describe('sessions and attendance', () => {
     // Transferred to mosque B on Thursday, then recorded there.
     clock.set(new Date('2026-11-05T09:00:00Z'));
     const code = expectStatus(
-      await as(guardian).post(`/students/${studentId}/transfer-codes`),
+      await as(managerA).post(`/students/${studentId}/transfer-codes`),
       201,
     );
     expectStatus(
