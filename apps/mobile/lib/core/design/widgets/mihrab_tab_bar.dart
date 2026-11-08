@@ -1,0 +1,244 @@
+import 'package:flutter/material.dart';
+
+import '../tokens.dart';
+
+/// One destination in a [MihrabTabBar].
+@immutable
+class MihrabTab {
+  const MihrabTab({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+}
+
+/// The app's bottom bar: white, with the role's home raised in the middle as
+/// a deep-green arch (a mihrab) ringed in white and pale gold.
+///
+/// [tabs] run from the right in right-to-left. The tab at [centerIndex] is
+/// drawn as the raised bubble; [currentIndex] is the selected tab.
+///
+/// The bubble rises [overhang] points above the bar, and the widget's height
+/// includes that band. Use it as `Scaffold.bottomNavigationBar` with
+/// `extendBody: true` so content shows through beside the bubble; taps there
+/// pass through to the content.
+class MihrabTabBar extends StatelessWidget {
+  const MihrabTabBar({
+    super.key,
+    required this.tabs,
+    required this.centerIndex,
+    required this.currentIndex,
+    required this.onTap,
+  }) : assert(centerIndex >= 0 && centerIndex < tabs.length),
+       assert(currentIndex >= 0 && currentIndex < tabs.length);
+
+  final List<MihrabTab> tabs;
+  final int centerIndex;
+  final int currentIndex;
+  final ValueChanged<int> onTap;
+
+  /// Height of the white bar, above the bottom safe area.
+  static const double barHeight = 78;
+
+  /// How far the bubble and its rings reach above the bar.
+  static const double overhang = _bubbleRise + _outerRing;
+
+  static const double _tabWidth = 80;
+  static const double _tabTop = 12;
+  static const double _bubbleWidth = 64;
+  static const double _bubbleHeight = 72;
+  static const double _bubbleRise = 18;
+  static const double _innerRing = 5;
+  static const double _outerRing = 6;
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.3,
+      child: SizedBox(
+        height: overhang + barHeight + bottomInset,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            const Positioned.fill(
+              top: overhang,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: SunbulaColors.surface,
+                  border: Border(top: BorderSide(color: SunbulaColors.rule)),
+                ),
+              ),
+            ),
+            Positioned.fill(
+              bottom: bottomInset,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceAround,
+                children: [
+                  for (var i = 0; i < tabs.length; i++)
+                    SizedBox(
+                      width: _tabWidth,
+                      child: i == centerIndex
+                          ? _CenterTab(
+                              tab: tabs[i],
+                              selected: i == currentIndex,
+                              onTap: () => onTap(i),
+                            )
+                          : _SideTab(
+                              tab: tabs[i],
+                              selected: i == currentIndex,
+                              onTap: () => onTap(i),
+                            ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+Color _tabColor(bool selected) =>
+    selected ? SunbulaColors.night : SunbulaColors.mute;
+
+TextStyle _labelStyle(bool selected) => SunbulaType.tab.copyWith(
+  color: _tabColor(selected),
+  fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+);
+
+class _TabButton extends StatelessWidget {
+  const _TabButton({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    required this.child,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      container: true,
+      button: true,
+      selected: selected,
+      label: label,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: child,
+      ),
+    );
+  }
+}
+
+class _SideTab extends StatelessWidget {
+  const _SideTab({
+    required this.tab,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final MihrabTab tab;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        // The band above the bar belongs to the content behind it.
+        const SizedBox(height: MihrabTabBar.overhang),
+        Expanded(
+          child: _TabButton(
+            label: tab.label,
+            selected: selected,
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.only(top: MihrabTabBar._tabTop),
+              child: Column(
+                children: [
+                  Icon(tab.icon, size: 22, color: _tabColor(selected)),
+                  const SizedBox(height: SunbulaSpace.xs),
+                  Text(
+                    tab.label,
+                    style: _labelStyle(selected),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _CenterTab extends StatelessWidget {
+  const _CenterTab({
+    required this.tab,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final MihrabTab tab;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return _TabButton(
+      label: tab.label,
+      selected: selected,
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.only(top: MihrabTabBar._outerRing),
+        child: Column(
+          children: [
+            Container(
+              width: MihrabTabBar._bubbleWidth,
+              height: MihrabTabBar._bubbleHeight,
+              decoration: const BoxDecoration(
+                color: SunbulaColors.night,
+                borderRadius: BorderRadius.vertical(
+                  top: Radius.circular(MihrabTabBar._bubbleWidth / 2),
+                  bottom: Radius.circular(18),
+                ),
+                // Painted first to last: the drop shadow, then the pale-gold
+                // ring, then the white ring just around the bubble.
+                boxShadow: [
+                  SunbulaShadows.bubble,
+                  BoxShadow(
+                    color: SunbulaColors.goldPale,
+                    spreadRadius: MihrabTabBar._outerRing,
+                  ),
+                  BoxShadow(
+                    color: SunbulaColors.surface,
+                    spreadRadius: MihrabTabBar._innerRing,
+                  ),
+                ],
+              ),
+              child: Icon(tab.icon, size: 26, color: SunbulaColors.gold),
+            ),
+            const SizedBox(height: SunbulaSpace.xs),
+            Text(
+              tab.label,
+              style: _labelStyle(selected),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

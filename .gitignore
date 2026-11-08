@@ -6,3 +6,7 @@ dist
 packages/quran-data/sources/
 coverage
 .DS_Store
+
+# Flutter (apps/mobile; platform-specific ignores live in apps/mobile/.gitignore)
+.dart_tool/
+apps/mobile/build/
