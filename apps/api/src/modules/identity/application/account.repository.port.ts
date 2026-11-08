@@ -10,7 +10,10 @@ export interface AccountRepository {
   findByIds(ids: readonly string[]): Promise<Account[]>;
   /** Like findById, but locks the account row until the surrounding transaction ends. */
   findByIdForUpdate(id: string): Promise<Account | null>;
-  /** Returns the existing account for the phone, or creates one with a null password. */
+  /**
+   * Returns the existing account for the phone, or creates one with a null password. Safe
+   * against a concurrent creation of the same phone: both callers get the one account.
+   */
   upsertByPhone(phone: PhoneNumber): Promise<Account>;
   save(account: Account): Promise<void>;
 }

@@ -55,13 +55,19 @@ export class PrismaAccountRepository implements AccountRepository {
     return rows.map(toDomain);
   }
 
+  /**
+   * INSERT … ON CONFLICT ("phone") DO NOTHING, then a read. Atomic: a concurrent transaction
+   * inserting the same new phone makes this insert wait until it ends; once it commits, the
+   * insert does nothing and the read (a fresh snapshot under READ COMMITTED) returns its row.
+   * Prisma's upsert reads first and inserts after, so the loser of that race got P2002.
+   */
   async upsertByPhone(phone: PhoneNumber): Promise<Account> {
-    const row = await this.txHost.tx.account.upsert({
-      where: { phone: phone.e164 },
-      create: { id: newId(), phone: phone.e164 },
-      update: {},
+    const tx = this.txHost.tx;
+    await tx.account.createMany({
+      data: [{ id: newId(), phone: phone.e164 }],
+      skipDuplicates: true,
     });
-    return toDomain(row);
+    return toDomain(await tx.account.findUniqueOrThrow({ where: { phone: phone.e164 } }));
   }
 
   async save(account: Account): Promise<void> {
