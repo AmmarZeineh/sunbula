@@ -1,3 +1,5 @@
+import { TransactionHost } from '@nestjs-cls/transactional';
+import type { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
 import { FixedClock } from '../support/fixed-clock';
 import { PhoneNumber } from '../../src/shared/domain/phone-number';
 import {
@@ -32,6 +34,42 @@ describe('identity repositories', () => {
     expect(a.passwordHash).toBeNull();
     expect(await t.prisma.account.count({ where: { phone: '+963944123456' } })).toBe(1);
   });
+
+  it('upsertByPhone waits for a concurrent insert of the same new phone and returns that account', async () => {
+    const txHost = t.app.get<TransactionHost<TransactionalAdapterPrisma>>(TransactionHost);
+    const phone = PhoneNumber.parse('0944 123 470');
+    let release = (): void => undefined;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    let firstId: string | null = null;
+    // The first transaction inserts the phone and stays open, so its row is not committed yet.
+    const first = txHost.withTransaction(async () => {
+      firstId = (await accounts.upsertByPhone(phone)).id;
+      await held;
+    });
+    await until(async () => firstId !== null);
+    const second = txHost.withTransaction(() => accounts.upsertByPhone(phone));
+    // The second one blocks on the phone's unique index until the first commits.
+    await until(async () => (await lockWaits()) > 0);
+    release();
+    await first;
+    expect((await second).id).toBe(firstId);
+    expect(await t.prisma.account.count({ where: { phone: phone.e164 } })).toBe(1);
+  });
+
+  async function lockWaits(): Promise<number> {
+    const rows = await t.prisma.$queryRaw<{ waiting: bigint }[]>`
+      SELECT count(*) AS "waiting" FROM pg_stat_activity
+      WHERE datname = current_database() AND wait_event_type = 'Lock'`;
+    return Number(rows[0]?.waiting ?? 0);
+  }
+
+  async function until(condition: () => Promise<boolean>): Promise<void> {
+    for (let attempt = 0; attempt < 200; attempt++) {
+      if (await condition()) return;
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    throw new Error('condition not reached');
+  }
 
   it('saves the password hash and finds by phone and id', async () => {
     const acc = await accounts.upsertByPhone(PhoneNumber.parse('0944 123 457'));

@@ -260,8 +260,7 @@ describe('students and guardians', () => {
 
     it('lets exactly one of two circles win a raced key', async () => {
       const key = newKey();
-      // An existing account, so the two requests only race on the key.
-      const guardians = named([teacherA2.phone]);
+      const guardians = named([newPhone()]);
       const body = { fullName: 'Raced', guardians, idempotencyKey: key };
       const results = await Promise.all([
         create(circleA1, body, managerA),
@@ -280,6 +279,24 @@ describe('students and guardians', () => {
       }).expect(400);
       expect(r.body.error.code).toBe('VALIDATION_FAILED');
     });
+  });
+
+  it('attaches one new guardian number to two students created at the same time', async () => {
+    const phone = newPhone();
+    const results = await Promise.all([
+      as(teacherA1.accessToken).post(`/circles/${circleA1}/students`, {
+        fullName: 'Twin 1',
+        guardians: named([phone]),
+      }),
+      as(teacherA2.accessToken).post(`/circles/${circleA2}/students`, {
+        fullName: 'Twin 2',
+        guardians: named([phone]),
+      }),
+    ]);
+    expect(results.map((r) => r.status)).toEqual([201, 201]);
+    expect(await t.prisma.account.count({ where: { phone } })).toBe(1);
+    const accountId = await accountIdOf(phone);
+    expect(await t.prisma.studentGuardian.count({ where: { accountId, removedAt: null } })).toBe(2);
   });
 
   it('teacher of circle X cannot add student to circle Y', async () => {
