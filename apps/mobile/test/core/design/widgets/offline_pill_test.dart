@@ -35,7 +35,7 @@ void main() {
         goldenSubject,
         matchesGoldenFile('$_goldens/offline_pill_${scaleTag(scale)}.png'),
       );
-    });
+    }, tags: 'golden');
   }
 
   Future<void> pumpPill(

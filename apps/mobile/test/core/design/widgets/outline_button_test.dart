@@ -38,7 +38,7 @@ void main() {
         goldenSubject,
         matchesGoldenFile('$_goldens/outline_button_${scaleTag(scale)}.png'),
       );
-    });
+    }, tags: 'golden');
   }
 
   testWidgets('calls onPressed when tapped', (tester) async {

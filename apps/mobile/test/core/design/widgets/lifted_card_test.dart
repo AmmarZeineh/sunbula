@@ -60,7 +60,7 @@ void main() {
         goldenSubject,
         matchesGoldenFile('$_goldens/lifted_card_${scaleTag(scale)}.png'),
       );
-    });
+    }, tags: 'golden');
   }
 
   Future<void> pumpOverlap(WidgetTester tester, VoidCallback onCardTap) {
