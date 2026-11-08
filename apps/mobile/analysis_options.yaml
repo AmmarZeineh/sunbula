@@ -1,6 +1,9 @@
 include: package:flutter_lints/flutter.yaml
 
 analyzer:
+  # Generated code (tool/generate_api.sh); it is not ours to lint.
+  exclude:
+    - packages/sunbula_api/**
   language:
     strict-casts: true
     strict-inference: true

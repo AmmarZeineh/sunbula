@@ -62,23 +62,41 @@ List<Violation> checkFeatureFile(String path, String source) {
   }
   final lines = source.split('\n');
   for (var i = 0; i < lines.length; i++) {
-    for (final raw in _rawStyles) {
-      if (lines[i].contains(raw)) {
-        violations.add(
-          Violation(
-            path,
-            i + 1,
-            'uses `$raw`; use SunbulaColors and SunbulaType from '
-            'core/design instead',
-          ),
-        );
-      }
+    final code = _withoutLineComment(lines[i]);
+    for (final match in _rawStyle.allMatches(code)) {
+      violations.add(
+        Violation(
+          path,
+          i + 1,
+          'uses `${match.group(0)}`; use SunbulaColors and SunbulaType from '
+          'core/design instead',
+        ),
+      );
     }
   }
   return violations;
 }
 
-const List<String> _rawStyles = ['Color(0x', 'TextStyle('];
+/// A raw color or text style built in feature code, matched as a whole name
+/// (so `DefaultTextStyle(` and `SunbulaColors.x` pass, `ui.Color(` does not):
+/// - `TextStyle(`;
+/// - `Color(`, `Color.from(`, `Color.fromARGB(`, `Color.fromRGBO(`;
+/// - `Colors.<name>` and `CupertinoColors.<name>`, except `Colors.transparent`.
+final RegExp _rawStyle = RegExp(
+  r'(?<![\w$])(?:'
+  r'TextStyle\('
+  r'|Color(?:\.from\w*)?\('
+  r'|Colors\.(?!transparent\b)\w+'
+  r'|CupertinoColors\.\w+'
+  r')',
+);
+
+/// [line] without a trailing `//` comment (doc comments included). A `//`
+/// inside a string literal also ends the scan, which can only hide a match.
+String _withoutLineComment(String line) {
+  final start = line.indexOf('//');
+  return start < 0 ? line : line.substring(0, start);
+}
 
 /// The layer segment after `lib/features/<feature>/`, or null.
 String? _layerOf(String path) {

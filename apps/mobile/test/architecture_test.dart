@@ -117,5 +117,80 @@ const c = SunbulaColors.night;
         hasLength(1),
       );
     });
+
+    List<int> flaggedLines(String source) => [
+      for (final v in checkFeatureFile(
+        'lib/features/manager/presentation/home.dart',
+        source,
+      ))
+        v.line,
+    ];
+
+    test('Material and Cupertino palette colors are raw colors', () {
+      expect(
+        flaggedLines('''
+final a = Colors.white;
+final b = Colors.black54;
+final c = material.Colors.red.shade100;
+final d = CupertinoColors.systemRed;
+'''),
+        [1, 2, 3, 4],
+      );
+    });
+
+    test('Colors.transparent is allowed', () {
+      expect(flaggedLines('final a = Colors.transparent;'), isEmpty);
+    });
+
+    test('Color constructors of every form are raw colors', () {
+      expect(
+        flaggedLines('''
+final a = Color.fromARGB(255, 0, 0, 0);
+final b = Color.fromRGBO(0, 0, 0, 1);
+final c = Color.from(alpha: 1, red: 0, green: 0, blue: 0);
+final d = ui.Color(0xFF000000);
+'''),
+        [1, 2, 3, 4],
+      );
+    });
+
+    test('DefaultTextStyle and AnimatedDefaultTextStyle use tokens', () {
+      expect(
+        flaggedLines('''
+DefaultTextStyle(style: SunbulaType.body, child: child);
+AnimatedDefaultTextStyle(style: SunbulaType.body, duration: d, child: c);
+final s = SunbulaType.body.copyWith(color: SunbulaColors.mute);
+final t = myColors.white;
+'''),
+        isEmpty,
+      );
+    });
+
+    test('a qualified TextStyle is still a raw text style', () {
+      expect(flaggedLines('final s = painting.TextStyle(fontSize: 12);'), [1]);
+    });
+
+    test('comments may name raw styles', () {
+      expect(
+        flaggedLines('''
+// Never write TextStyle( or Colors.white here.
+/// Unlike Color(0xFF000000), tokens follow the theme.
+final c = SunbulaColors.night; // not Colors.black
+'''),
+        isEmpty,
+      );
+    });
+
+    test('each raw style on a line is reported', () {
+      final violations = checkFeatureFile(
+        'lib/features/manager/presentation/home.dart',
+        'final s = TextStyle(color: Colors.white);',
+      );
+
+      expect(
+        [for (final v in violations) v.message],
+        [contains('`TextStyle(`'), contains('`Colors.white`')],
+      );
+    });
   });
 }
