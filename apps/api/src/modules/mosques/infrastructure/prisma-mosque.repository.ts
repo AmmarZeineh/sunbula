@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { TransactionHost } from '@nestjs-cls/transactional';
 import type { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
 import type { Mosque as MosqueRow } from '@prisma/client';
+import { validate as isUuid } from 'uuid';
 import type { MosqueRepository } from '../application/mosque.repository.port';
 import { Mosque } from '../domain/mosque';
 
@@ -26,6 +27,14 @@ export class PrismaMosqueRepository implements MosqueRepository {
   async findById(id: string): Promise<Mosque | null> {
     const row = await this.txHost.tx.mosque.findUnique({ where: { id } });
     return row ? toDomain(row) : null;
+  }
+
+  async findByIdForUpdate(id: string): Promise<Mosque | null> {
+    // A malformed id names no mosque; avoids a 500 from the uuid cast.
+    if (!isUuid(id)) return null;
+    const locked = await this.txHost.tx.$queryRaw<{ id: string }[]>`
+      SELECT "id" FROM "Mosque" WHERE "id" = ${id}::uuid FOR UPDATE`;
+    return locked.length > 0 ? this.findById(id) : null;
   }
 
   async list(): Promise<Mosque[]> {

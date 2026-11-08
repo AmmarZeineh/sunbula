@@ -36,7 +36,10 @@ export class CreateAdminUseCase {
     fullName: string,
     passwordHash: string,
   ): Promise<string> {
-    const account = await this.accounts.upsertByPhone(phone);
+    await this.accounts.upsertByPhone(phone);
+    // Changed on the row locked for this transaction, so a concurrent edit is not overwritten.
+    const account = await this.accounts.findByPhoneForUpdate(phone);
+    if (!account) throw new Error(`Account for ${phone.e164} vanished after upsert`);
     if (account.fullName === null) account.rename(fullName);
     account.setPasswordHash(passwordHash);
     account.promoteToPlatformAdmin();

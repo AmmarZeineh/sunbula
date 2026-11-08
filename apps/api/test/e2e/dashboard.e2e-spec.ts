@@ -283,6 +283,46 @@ describe('dashboard', () => {
       expectStatus(await get(manager, `/mosques/${UNKNOWN_ID}/attention`), 404);
     });
 
+    it('counts the 14 days from the start of the stay in the mosque, not the current circle', async () => {
+      const second = await seedCircle(mosque, 'حلقة ج');
+      const enrolled = async (fullName: string, stays: [Date, Date | null, string][]) => {
+        const id = newId();
+        await t.prisma.student.create({
+          data: {
+            id,
+            fullName,
+            currentCircleId: second,
+            currentMosqueId: mosque,
+            createdAt: LONG_AGO,
+          },
+        });
+        for (const [startedAt, endedAt, circleId] of stays) {
+          await t.prisma.enrollment.create({
+            data: { id: newId(), studentId: id, circleId, mosqueId: mosque, startedAt, endedAt },
+          });
+        }
+        return id;
+      };
+      const movedAt = new Date('2026-11-15T08:00:00Z');
+      // Moved between the mosque's circles 5 days ago: still in the mosque since long ago.
+      const moved = await enrolled('سامر', [
+        [LONG_AGO, movedAt, circle],
+        [movedAt, null, second],
+      ]);
+      // Back after months away: the stay restarted 5 days ago.
+      const returned = await enrolled('ناصر', [
+        [LONG_AGO, new Date('2026-06-01T08:00:00Z'), circle],
+        [movedAt, null, second],
+      ]);
+
+      const r = expectStatus(await get(manager, `/mosques/${mosque}/attention`), 200);
+      const flagged = (r.body.studentsWithoutRecitation as { studentId: string }[]).map(
+        (s) => s.studentId,
+      );
+      expect(flagged).toContain(moved);
+      expect(flagged).not.toContain(returned);
+    });
+
     it('reads a deactivated mosque', async () => {
       await t.prisma.mosque.update({
         where: { id: otherMosque },

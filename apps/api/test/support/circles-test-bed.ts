@@ -1,5 +1,6 @@
 import {
   AccountByPhoneResolver,
+  AccountProfiles,
   AccountStatusService,
   IssueInviteService,
 } from '../../src/modules/identity';
@@ -40,6 +41,7 @@ export function circlesTestBed() {
   );
   const resolver = new AccountByPhoneResolver(accounts, issueInvite);
   const accountStatus = new AccountStatusService(accounts);
+  const profiles = new AccountProfiles(accounts);
 
   // The manager has a password, so placing them as a teacher issues no invite.
   const managerAccount = accounts.add(PhoneNumber.parse('+963944000001'), 'hashed:pw');
@@ -82,6 +84,7 @@ export function circlesTestBed() {
     issueInvite,
     resolver,
     accountStatus,
+    profiles,
     manager,
     otherManager,
     mosque,

@@ -10,10 +10,16 @@ import { Mosque } from '../../src/modules/mosques/domain/mosque';
 /** In-memory test doubles for mosques unit tests. Stores copies, like a database. */
 export class InMemoryMosques implements MosqueRepository {
   readonly byId = new Map<string, Mosque>();
+  /** Mosque ids locked through findByIdForUpdate, so tests can check that writes lock. */
+  readonly lockedIds: string[] = [];
 
   async findById(id: string): Promise<Mosque | null> {
     const stored = this.byId.get(id);
     return stored ? Mosque.restore(stored.toProps()) : null;
+  }
+  findByIdForUpdate(id: string): Promise<Mosque | null> {
+    this.lockedIds.push(id);
+    return this.findById(id);
   }
   async list(): Promise<Mosque[]> {
     return [...this.byId.values()].map((m) => Mosque.restore(m.toProps()));

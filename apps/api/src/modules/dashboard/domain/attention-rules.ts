@@ -11,15 +11,52 @@ export const MISSED_SESSION_LOOKBACK_DAYS = 7;
 
 export interface RecitationActivity {
   lastRecitationAt: Date | null;
-  enrollmentStartedAt: Date | null;
+  /** When the student's current stay in the mosque began (see mosqueStayStartedAt). */
+  stayStartedAt: Date | null;
+}
+
+/** One enrollment of a student, in any mosque. */
+export interface StayEnrollment {
+  mosqueId: string;
+  startedAt: Date;
+  endedAt: Date | null;
+}
+
+/**
+ * When the student's current, uninterrupted stay in the mosque began: the start of the earliest
+ * enrollment reached from the open one by stepping back through enrollments in the mosque that
+ * each ended on the local day (or after) the next one started, i.e. moves between its circles.
+ * A day without an enrollment there, or a stay in another mosque, starts a new stay. Null when
+ * the open enrollment is missing or in another mosque.
+ */
+export function mosqueStayStartedAt(
+  enrollments: readonly StayEnrollment[],
+  mosqueId: string,
+): Date | null {
+  const newestFirst = [...enrollments].sort(
+    (a, b) => b.startedAt.getTime() - a.startedAt.getTime(),
+  );
+  const [open, ...earlier] = newestFirst;
+  if (!open || open.endedAt !== null || open.mosqueId !== mosqueId) return null;
+  let start = open;
+  for (const previous of earlier) {
+    const continuous =
+      previous.mosqueId === mosqueId &&
+      previous.endedAt !== null &&
+      !LocalDate.ofInstant(previous.endedAt).isBefore(LocalDate.ofInstant(start.startedAt));
+    if (!continuous) break;
+    start = previous;
+  }
+  return start.startedAt;
 }
 
 /**
  * True when RECITATION_GAP_DAYS or more local days have passed since the later of the last
- * recitation and the enrollment start, so a newly enrolled student is not flagged at once.
+ * recitation and the start of the student's stay in the mosque, so a student new to the mosque
+ * is not flagged at once, while a move between its circles does not restart the count.
  */
 export function isWithoutRecitation(activity: RecitationActivity, today: LocalDate): boolean {
-  const instants = [activity.lastRecitationAt, activity.enrollmentStartedAt].filter(
+  const instants = [activity.lastRecitationAt, activity.stayStartedAt].filter(
     (instant): instant is Date => instant !== null,
   );
   if (instants.length === 0) return true;

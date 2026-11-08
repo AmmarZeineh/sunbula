@@ -117,14 +117,15 @@ export class PrismaDashboardRead implements DashboardReadPort {
         id: true,
         fullName: true,
         currentCircle: { select: { name: true } },
-        enrollments: { where: { endedAt: null }, select: { startedAt: true }, take: 1 },
+        // All of them: whether a move or a transfer came before decides the stay's start.
+        enrollments: { select: { mosqueId: true, startedAt: true, endedAt: true } },
       },
     });
     return rows.map((row) => ({
       id: row.id,
       fullName: row.fullName,
       circleName: row.currentCircle?.name ?? '',
-      enrollmentStartedAt: row.enrollments[0]?.startedAt ?? null,
+      enrollments: row.enrollments,
     }));
   }
 

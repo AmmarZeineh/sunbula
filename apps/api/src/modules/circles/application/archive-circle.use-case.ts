@@ -3,7 +3,9 @@ import { Transactional } from '@nestjs-cls/transactional';
 import { AccessPolicy } from '../../../shared/application/access-policy';
 import type { Actor } from '../../../shared/application/actor';
 import { CLOCK, type Clock } from '../../../shared/domain/clock';
-import { type Circle, circleHasStudents } from '../domain/circle';
+import { AccountProfiles } from '../../identity';
+import { circleHasStudents } from '../domain/circle';
+import type { TaughtCircle } from './circle-with-invite';
 import { CIRCLE_REPOSITORY, type CircleRepository } from './circle.repository.port';
 import { loadCircleForManagerWrite } from './load-managed-circle';
 
@@ -17,17 +19,18 @@ export class ArchiveCircleUseCase {
   constructor(
     private readonly access: AccessPolicy,
     @Inject(CIRCLE_REPOSITORY) private readonly circles: CircleRepository,
+    private readonly profiles: AccountProfiles,
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
   @Transactional()
-  async execute(actor: Actor, circleId: string): Promise<Circle> {
+  async execute(actor: Actor, circleId: string): Promise<TaughtCircle> {
     const circle = await loadCircleForManagerWrite(this.access, this.circles, actor, circleId);
     if (circle.isActive && (await this.circles.hasActiveStudents(circle.id))) {
       throw circleHasStudents();
     }
     circle.archive(this.clock);
     await this.circles.save(circle);
-    return circle;
+    return { circle, teacher: await this.profiles.byId(circle.teacherAccountId) };
   }
 }

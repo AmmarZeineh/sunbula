@@ -213,6 +213,75 @@ describe('students and guardians', () => {
     );
   });
 
+  describe('create with an idempotencyKey (a retried request)', () => {
+    let keySeq = 0;
+    const newKey = () => `019a5200-0000-7000-8000-${String(++keySeq).padStart(12, '0')}`;
+    const create = (circleId: string, body: object, by = teacherA1) =>
+      as(by.accessToken).post(`/circles/${circleId}/students`, body);
+
+    it('creates once: the retry answers 200 with the first student and keeps its codes valid', async () => {
+      const phone = newPhone();
+      const body = { fullName: 'Retried', guardians: named([phone]), idempotencyKey: newKey() };
+      const first = await create(circleA1, body).expect(201);
+      const retry = await create(circleA1, {
+        ...body,
+        guardians: [{ phone: phone.replace('+963', '0'), name: 'Guardian 1' }],
+      }).expect(200);
+
+      expect(retry.body).toEqual({ student: first.body.student, invites: [{ phone }] });
+      expect(await t.prisma.student.count({ where: { fullName: 'Retried' } })).toBe(1);
+      // The first response's code still works: the retry revoked nothing.
+      await redeem(phone, (first.body as CreatedBody).invites[0]?.invite);
+    });
+
+    it('serializes a double tap: one 201 and one 200, one student', async () => {
+      const body = { fullName: 'Double', guardians: named([newPhone()]), idempotencyKey: newKey() };
+      const statuses = (await Promise.all([create(circleA1, body), create(circleA1, body)]))
+        .map((r) => r.status)
+        .sort();
+      expect(statuses).toEqual([200, 201]);
+      expect(await t.prisma.student.count({ where: { fullName: 'Double' } })).toBe(1);
+    });
+
+    it('refuses the key with another body or circle → 409 IDEMPOTENCY_KEY_REUSED', async () => {
+      const key = newKey();
+      const guardians = named([newPhone()]);
+      await create(circleA1, { fullName: 'Keyed', guardians, idempotencyKey: key }).expect(201);
+      const other = await create(circleA1, { fullName: 'Other', guardians, idempotencyKey: key });
+      expect([other.status, other.body.error?.code]).toEqual([409, 'IDEMPOTENCY_KEY_REUSED']);
+      const moved = await create(
+        circleA2,
+        { fullName: 'Keyed', guardians, idempotencyKey: key },
+        managerA,
+      );
+      expect([moved.status, moved.body.error?.code]).toEqual([409, 'IDEMPOTENCY_KEY_REUSED']);
+      expect(await t.prisma.student.count({ where: { fullName: 'Other' } })).toBe(0);
+    });
+
+    it('lets exactly one of two circles win a raced key', async () => {
+      const key = newKey();
+      // An existing account, so the two requests only race on the key.
+      const guardians = named([teacherA2.phone]);
+      const body = { fullName: 'Raced', guardians, idempotencyKey: key };
+      const results = await Promise.all([
+        create(circleA1, body, managerA),
+        create(circleA2, body, managerA),
+      ]);
+      expect(results.map((r) => r.status).sort()).toEqual([201, 409]);
+      expect(results.find((r) => r.status === 409)?.body.error.code).toBe('IDEMPOTENCY_KEY_REUSED');
+      expect(await t.prisma.student.count({ where: { fullName: 'Raced' } })).toBe(1);
+    });
+
+    it('rejects a malformed key → 400 VALIDATION_FAILED', async () => {
+      const r = await create(circleA1, {
+        fullName: 'Bad',
+        guardians: named([newPhone()]),
+        idempotencyKey: 'not-a-uuid',
+      }).expect(400);
+      expect(r.body.error.code).toBe('VALIDATION_FAILED');
+    });
+  });
+
   it('teacher of circle X cannot add student to circle Y', async () => {
     const before = await t.prisma.student.count();
     for (const circleId of [circleA2, circleB1]) {

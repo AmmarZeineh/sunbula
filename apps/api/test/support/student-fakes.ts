@@ -4,6 +4,11 @@ import type {
   GuardianView,
   GuardianshipRepository,
 } from '../../src/modules/students/application/guardianship.repository.port';
+import {
+  type StudentCreationKey,
+  type StudentCreationKeyRepository,
+  StudentCreationKeyTakenError,
+} from '../../src/modules/students/application/student-creation-key.repository.port';
 import type { StudentRepository } from '../../src/modules/students/application/student.repository.port';
 import type { TransferCodeRepository } from '../../src/modules/students/application/transfer-code.repository.port';
 import type { EnrollmentProps } from '../../src/modules/students/domain/enrollment';
@@ -179,5 +184,30 @@ export class InMemoryTransferCodes implements TransferCodeRepository {
 
   ofStudent(studentId: string): TransferCodeProps[] {
     return [...this.rows.values()].filter((c) => c.studentId === studentId).sort(byCreation);
+  }
+}
+
+/** In-memory StudentCreationKeyRepository with the primary key on idempotencyKey. */
+export class InMemoryStudentCreationKeys implements StudentCreationKeyRepository {
+  readonly rows = new Map<string, StudentCreationKey>();
+  /**
+   * Simulates a concurrent request that committed the key after this one looked it up: the next
+   * find answers null, so the insert that follows loses on the key.
+   */
+  hideNextLookup = false;
+
+  async find(idempotencyKey: string): Promise<StudentCreationKey | null> {
+    if (this.hideNextLookup) {
+      this.hideNextLookup = false;
+      return null;
+    }
+    const row = this.rows.get(idempotencyKey);
+    return row ? { ...row } : null;
+  }
+  async insert(key: StudentCreationKey): Promise<void> {
+    if (this.rows.has(key.idempotencyKey)) {
+      throw new StudentCreationKeyTakenError(key.idempotencyKey);
+    }
+    this.rows.set(key.idempotencyKey, { ...key });
   }
 }

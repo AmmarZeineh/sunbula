@@ -52,8 +52,6 @@ export interface RecitationRepository {
    * those made in one of `filter.mosqueIds` when given.
    */
   passingRanges(studentId: string, filter?: RecordMosqueFilter): Promise<AyahRange[]>;
-  /** When the student's latest recitation was recorded; null when there is none. */
-  lastRecordedAt(studentId: string): Promise<Date | null>;
 }
 
 export const RECITATION_REPOSITORY = Symbol('RECITATION_REPOSITORY');

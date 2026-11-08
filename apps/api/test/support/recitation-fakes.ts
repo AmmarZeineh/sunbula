@@ -77,9 +77,6 @@ export class InMemoryRecitations implements RecitationRepository {
       .sort((a, b) => a.fromGlobal - b.fromGlobal || a.toGlobal - b.toGlobal)
       .map((r) => r.range);
   }
-  async lastRecordedAt(studentId: string): Promise<Date | null> {
-    return this.ofStudent(studentId).sort(newestFirst)[0]?.recordedAt ?? null;
-  }
 
   private ofStudent(studentId: string): RecitationProps[] {
     return [...this.rows.values()].filter((r) => r.studentId === studentId);

@@ -9,6 +9,7 @@ import {
   isWithoutRecitation,
   missedSessionDates,
   missedSessionWindow,
+  mosqueStayStartedAt,
 } from '../domain/attention-rules';
 import { DASHBOARD_READ, type DashboardReadPort } from './dashboard-read.port';
 
@@ -66,7 +67,7 @@ export class NeedsAttentionQuery {
       .map((student) => ({ student, lastRecitationAt: lastRecitations.get(student.id) ?? null }))
       .filter(({ student, lastRecitationAt }) =>
         isWithoutRecitation(
-          { lastRecitationAt, enrollmentStartedAt: student.enrollmentStartedAt },
+          { lastRecitationAt, stayStartedAt: mosqueStayStartedAt(student.enrollments, mosqueId) },
           today,
         ),
       )

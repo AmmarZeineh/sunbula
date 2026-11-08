@@ -1,10 +1,9 @@
-import type { AccountProfile, IssuedInvite } from '../../identity';
-import type { MosqueWithInvite } from '../application/mosque-with-invite';
-import type { Mosque } from '../domain/mosque';
+import type { IssuedInvite } from '../../identity';
+import type { ManagedMosque, MosqueWithInvite } from '../application/mosque-with-invite';
 import type { IssuedInviteDto } from '../../../shared/presentation/invite.dto';
 import type { MosqueDto, MosqueWithInviteDto } from './admin-mosques.dto';
 
-export function presentMosque(mosque: Mosque, manager: AccountProfile): MosqueDto {
+export function presentMosque({ mosque, manager }: ManagedMosque): MosqueDto {
   return {
     id: mosque.id,
     name: mosque.name,
@@ -27,10 +26,7 @@ export function presentInvite(invite: IssuedInvite): IssuedInviteDto {
 }
 
 /** `invite` is omitted entirely (not null) when no invite was issued. */
-export function presentMosqueWithInvite(
-  result: MosqueWithInvite,
-  manager: AccountProfile,
-): MosqueWithInviteDto {
-  const mosque = presentMosque(result.mosque, manager);
+export function presentMosqueWithInvite(result: MosqueWithInvite): MosqueWithInviteDto {
+  const mosque = presentMosque(result);
   return result.invite ? { mosque, invite: presentInvite(result.invite) } : { mosque };
 }

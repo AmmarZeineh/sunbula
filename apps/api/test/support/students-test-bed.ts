@@ -7,7 +7,12 @@ import { PhoneNumber } from '../../src/shared/domain/phone-number';
 import { circlesTestBed } from './circles-test-bed';
 import { isStaff, rolesConfinedToMosque } from './confinement';
 import { FakeAccessRead } from './mosque-fakes';
-import { InMemoryGuardianships, InMemoryStudents, studentAccessLookup } from './student-fakes';
+import {
+  InMemoryGuardianships,
+  InMemoryStudentCreationKeys,
+  InMemoryStudents,
+  studentAccessLookup,
+} from './student-fakes';
 
 export { UNKNOWN_ID } from './circles-test-bed';
 
@@ -56,12 +61,14 @@ export async function studentsTestBed() {
   const b = await addCircle(bed.mosque.id, 'B', '+963944000011');
   const other = await addCircle(bed.otherMosque.id, 'Other', '+963944000012');
 
+  const creationKeys = new InMemoryStudentCreationKeys();
   const create = new CreateStudentUseCase(
     access,
     students,
     guardianships,
     bed.circles,
     bed.resolver,
+    creationKeys,
     bed.clock,
   );
 
@@ -95,6 +102,7 @@ export async function studentsTestBed() {
     guardianships,
     access,
     create,
+    creationKeys,
     circleA: a.circle,
     circleB: b.circle,
     otherCircle: other.circle,

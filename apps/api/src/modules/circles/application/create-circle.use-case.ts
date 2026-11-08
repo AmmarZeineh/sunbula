@@ -4,7 +4,7 @@ import { AccessPolicy } from '../../../shared/application/access-policy';
 import type { Actor } from '../../../shared/application/actor';
 import { CLOCK, type Clock } from '../../../shared/domain/clock';
 import { PhoneNumber } from '../../../shared/domain/phone-number';
-import { AccountByPhoneResolver } from '../../identity';
+import { AccountByPhoneResolver, AccountProfiles } from '../../identity';
 import { Circle } from '../domain/circle';
 import { CIRCLE_REPOSITORY, type CircleRepository } from './circle.repository.port';
 import { type CircleWithInvite, withTeacherInvite } from './circle-with-invite';
@@ -23,6 +23,7 @@ export class CreateCircleUseCase {
     private readonly access: AccessPolicy,
     @Inject(CIRCLE_REPOSITORY) private readonly circles: CircleRepository,
     private readonly accounts: AccountByPhoneResolver,
+    private readonly profiles: AccountProfiles,
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
@@ -53,6 +54,7 @@ export class CreateCircleUseCase {
       this.clock,
     );
     await this.circles.save(circle);
-    return withTeacherInvite(circle, teacher);
+    const profile = await this.profiles.byId(circle.teacherAccountId);
+    return withTeacherInvite({ circle, teacher: profile }, teacher);
   }
 }

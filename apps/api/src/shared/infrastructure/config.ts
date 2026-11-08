@@ -12,6 +12,10 @@ const schema = z.object({
     .string()
     .regex(/^(true|false|\d+)$/, 'Expected true, false or a number of proxy hops')
     .default('false'),
+  /** How long one interactive transaction may run before Prisma rolls it back. */
+  DB_TX_TIMEOUT_MS: z.coerce.number().int().positive().default(15_000),
+  /** How long a transaction may wait for a database connection before giving up. */
+  DB_TX_MAX_WAIT_MS: z.coerce.number().int().positive().default(5_000),
   /** The Firebase service account key (JSON). Unset or empty: pushes are only logged. */
   FIREBASE_SERVICE_ACCOUNT_JSON: z.string().optional(),
   /** `false` stops the periodic outbox dispatch (tests drive OutboxDispatcher.tick directly). */
@@ -37,6 +41,12 @@ export interface AppConfig {
    * hops or true reads it from X-Forwarded-For, as set by the proxies in front of the API.
    */
   readonly trustProxy: boolean | number;
+  /**
+   * Interactive transactions (every @Transactional use case): the most time one may run, and
+   * wait for a connection, in milliseconds. Exceeding either answers 503 TRY_AGAIN.
+   */
+  readonly dbTransactionTimeoutMs: number;
+  readonly dbTransactionMaxWaitMs: number;
   /** The Firebase service account key (JSON), or null to log pushes instead of sending them. */
   readonly firebaseServiceAccountJson: string | null;
   /** Whether this instance dispatches the notification outbox every 10 seconds. */
@@ -65,6 +75,8 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     authThrottleLimit: c.AUTH_THROTTLE_LIMIT,
     authPhoneThrottleLimit: c.AUTH_PHONE_THROTTLE_LIMIT,
     trustProxy: parseTrustProxy(c.TRUST_PROXY),
+    dbTransactionTimeoutMs: c.DB_TX_TIMEOUT_MS,
+    dbTransactionMaxWaitMs: c.DB_TX_MAX_WAIT_MS,
     firebaseServiceAccountJson: c.FIREBASE_SERVICE_ACCOUNT_JSON || null,
     outboxDispatchEnabled: c.OUTBOX_DISPATCH_ENABLED === 'true',
     isProduction: c.NODE_ENV === 'production',

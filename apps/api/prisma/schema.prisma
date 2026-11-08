@@ -124,9 +124,20 @@ model Student {
   paperHistory    PaperHistoryEntry[]
   attendance      AttendanceRecord[]
   recitations     Recitation[]
+  creationKey     StudentCreationKey?
 
   @@index([currentCircleId])
   @@index([currentMosqueId])
+}
+
+/// The client's idempotency key of the request that created a student (optional on
+/// POST /circles/:circleId/students), with the fingerprint a retry is compared against.
+model StudentCreationKey {
+  idempotencyKey String   @id @db.Uuid
+  studentId      String   @unique @db.Uuid
+  student        Student  @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  submissionHash String
+  createdAt      DateTime @db.Timestamptz(3)
 }
 
 /// Removing a guardian sets removedAt; re-adding creates a new row.

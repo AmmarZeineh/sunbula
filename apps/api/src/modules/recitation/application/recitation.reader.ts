@@ -6,7 +6,7 @@ import {
   type RecitationRepository,
 } from './recitation.repository.port';
 
-/** What other modules (progress, dashboard) read of a student's recitations. No access check. */
+/** What other modules (progress) read of a student's recitations. No access check. */
 @Injectable()
 export class RecitationReader {
   constructor(@Inject(RECITATION_REPOSITORY) private readonly recitations: RecitationRepository) {}
@@ -23,10 +23,5 @@ export class RecitationReader {
   /** The distinct mosques the student's recitations were made in. */
   mosqueIdsOfStudent(studentId: string): Promise<string[]> {
     return this.recitations.mosqueIdsOfStudent(studentId);
-  }
-
-  /** When the student last recited; null when never. */
-  lastRecitationAt(studentId: string): Promise<Date | null> {
-    return this.recitations.lastRecordedAt(studentId);
   }
 }

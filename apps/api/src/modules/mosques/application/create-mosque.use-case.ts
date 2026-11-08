@@ -5,7 +5,7 @@ import type { Actor } from '../../../shared/application/actor';
 import { CLOCK, type Clock } from '../../../shared/domain/clock';
 import { PhoneNumber } from '../../../shared/domain/phone-number';
 import { Mosque } from '../domain/mosque';
-import { AccountByPhoneResolver } from '../../identity';
+import { AccountByPhoneResolver, AccountProfiles } from '../../identity';
 import { MOSQUE_REPOSITORY, type MosqueRepository } from './mosque.repository.port';
 import type { MosqueWithInvite } from './mosque-with-invite';
 
@@ -22,6 +22,7 @@ export class CreateMosqueUseCase {
     private readonly access: AccessPolicy,
     @Inject(MOSQUE_REPOSITORY) private readonly mosques: MosqueRepository,
     private readonly managers: AccountByPhoneResolver,
+    private readonly profiles: AccountProfiles,
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
@@ -34,6 +35,9 @@ export class CreateMosqueUseCase {
     );
     const mosque = Mosque.create(command.name, manager.accountId, this.clock);
     await this.mosques.save(mosque);
-    return manager.invite ? { mosque, invite: manager.invite } : { mosque };
+    const profile = await this.profiles.byId(manager.accountId);
+    return manager.invite
+      ? { mosque, manager: profile, invite: manager.invite }
+      : { mosque, manager: profile };
   }
 }

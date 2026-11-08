@@ -14,16 +14,13 @@ import type { Actor } from '../../../shared/application/actor';
 import { ApiResponseBody } from '../../../shared/presentation/api-docs';
 import { CurrentActor } from '../../../shared/presentation/current-actor.decorator';
 import { IssuedInviteDto } from '../../../shared/presentation/invite.dto';
-import { AccountProfiles } from '../../identity';
 import { CreateMosqueUseCase } from '../application/create-mosque.use-case';
 import { DeactivateMosqueUseCase } from '../application/deactivate-mosque.use-case';
 import { IssueManagerInviteUseCase } from '../application/issue-manager-invite.use-case';
 import { ListMosquesUseCase } from '../application/list-mosques.use-case';
 import { ReactivateMosqueUseCase } from '../application/reactivate-mosque.use-case';
 import { RenameMosqueUseCase } from '../application/rename-mosque.use-case';
-import type { MosqueWithInvite } from '../application/mosque-with-invite';
 import { ReplaceManagerUseCase } from '../application/replace-manager.use-case';
-import type { Mosque } from '../domain/mosque';
 import {
   AssignManagerDto,
   CreateMosqueDto,
@@ -35,8 +32,8 @@ import {
 import { presentInvite, presentMosque, presentMosqueWithInvite } from './mosque.presenter';
 
 /**
- * Platform admin: mosques and their managers. Every use case asserts the admin rule; responses
- * show each manager's phone and name, looked up after the use case has committed.
+ * Platform admin: mosques and their managers. Every use case asserts the admin rule and returns
+ * each manager's phone and name, read inside its own transaction.
  */
 @ApiTags('admin-mosques')
 @ApiBearerAuth('bearer')
@@ -50,7 +47,6 @@ export class AdminMosquesController {
     private readonly reactivateMosque: ReactivateMosqueUseCase,
     private readonly replaceManager: ReplaceManagerUseCase,
     private readonly issueManagerInvite: IssueManagerInviteUseCase,
-    private readonly accounts: AccountProfiles,
   ) {}
 
   @Post()
@@ -59,15 +55,13 @@ export class AdminMosquesController {
     @CurrentActor() actor: Actor,
     @Body() body: CreateMosqueDto,
   ): Promise<MosqueWithInviteDto> {
-    return this.presentWithInvite(await this.createMosque.execute(actor, body));
+    return presentMosqueWithInvite(await this.createMosque.execute(actor, body));
   }
 
   @Get()
   @ApiResponseBody(HttpStatus.OK, [MosqueDto])
   async list(@CurrentActor() actor: Actor): Promise<MosqueDto[]> {
-    const mosques = await this.listMosques.execute(actor);
-    const withManagers = await this.accounts.attach(mosques, (m) => m.managerAccountId);
-    return withManagers.map(([mosque, manager]) => presentMosque(mosque, manager));
+    return (await this.listMosques.execute(actor)).map(presentMosque);
   }
 
   @Patch(':id')
@@ -77,7 +71,7 @@ export class AdminMosquesController {
     @Param() params: MosqueIdParamsDto,
     @Body() body: RenameMosqueDto,
   ): Promise<MosqueDto> {
-    return this.present(await this.renameMosque.execute(actor, params.id, body.name));
+    return presentMosque(await this.renameMosque.execute(actor, params.id, body.name));
   }
 
   @Post(':id/deactivate')
@@ -87,7 +81,7 @@ export class AdminMosquesController {
     @CurrentActor() actor: Actor,
     @Param() params: MosqueIdParamsDto,
   ): Promise<MosqueDto> {
-    return this.present(await this.deactivateMosque.execute(actor, params.id));
+    return presentMosque(await this.deactivateMosque.execute(actor, params.id));
   }
 
   @Post(':id/reactivate')
@@ -97,7 +91,7 @@ export class AdminMosquesController {
     @CurrentActor() actor: Actor,
     @Param() params: MosqueIdParamsDto,
   ): Promise<MosqueDto> {
-    return this.present(await this.reactivateMosque.execute(actor, params.id));
+    return presentMosque(await this.reactivateMosque.execute(actor, params.id));
   }
 
   @Put(':id/manager')
@@ -107,7 +101,7 @@ export class AdminMosquesController {
     @Param() params: MosqueIdParamsDto,
     @Body() body: AssignManagerDto,
   ): Promise<MosqueWithInviteDto> {
-    return this.presentWithInvite(await this.replaceManager.execute(actor, params.id, body));
+    return presentMosqueWithInvite(await this.replaceManager.execute(actor, params.id, body));
   }
 
   @Post(':id/manager/invite')
@@ -117,14 +111,5 @@ export class AdminMosquesController {
     @Param() params: MosqueIdParamsDto,
   ): Promise<IssuedInviteDto> {
     return presentInvite(await this.issueManagerInvite.execute(actor, params.id));
-  }
-
-  private async present(mosque: Mosque): Promise<MosqueDto> {
-    return presentMosque(mosque, await this.accounts.byId(mosque.managerAccountId));
-  }
-
-  private async presentWithInvite(result: MosqueWithInvite): Promise<MosqueWithInviteDto> {
-    const manager = await this.accounts.byId(result.mosque.managerAccountId);
-    return presentMosqueWithInvite(result, manager);
   }
 }

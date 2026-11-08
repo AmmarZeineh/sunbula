@@ -6,7 +6,13 @@ import { CreateCircleUseCase } from './create-circle.use-case';
 
 function setup() {
   const bed = circlesTestBed();
-  const useCase = new CreateCircleUseCase(bed.access, bed.circles, bed.resolver, bed.clock);
+  const useCase = new CreateCircleUseCase(
+    bed.access,
+    bed.circles,
+    bed.resolver,
+    bed.profiles,
+    bed.clock,
+  );
   return { ...bed, useCase };
 }
 
@@ -30,6 +36,11 @@ describe('CreateCircleUseCase', () => {
       teacherAccountId: teacher?.id,
       scheduleDays: [1, 4],
       status: 'ACTIVE',
+    });
+    expect(result.teacher).toEqual({
+      accountId: teacher?.id,
+      phone: '+963944000010',
+      fullName: 'Bilal Haddad',
     });
     expect(result.invite?.whatsappUrl).toMatch(/^https:\/\/wa\.me\/963944000010\?/);
     expect((await invites.findActiveByAccount(teacher?.id ?? ''))?.issuedBy).toBe(

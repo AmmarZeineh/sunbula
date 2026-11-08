@@ -15,6 +15,8 @@ describe('loadConfig', () => {
       authThrottleLimit: 10,
       authPhoneThrottleLimit: 5,
       trustProxy: false,
+      dbTransactionTimeoutMs: 15_000,
+      dbTransactionMaxWaitMs: 5_000,
       firebaseServiceAccountJson: null,
       outboxDispatchEnabled: true,
       isProduction: false,
@@ -56,6 +58,13 @@ describe('loadConfig', () => {
     });
     expect(config.authThrottleLimit).toBe(25);
     expect(config.authPhoneThrottleLimit).toBe(3);
+  });
+
+  it('coerces DB_TX_TIMEOUT_MS and DB_TX_MAX_WAIT_MS and refuses zero', () => {
+    const config = loadConfig({ ...valid, DB_TX_TIMEOUT_MS: '20000', DB_TX_MAX_WAIT_MS: '1000' });
+    expect(config.dbTransactionTimeoutMs).toBe(20_000);
+    expect(config.dbTransactionMaxWaitMs).toBe(1_000);
+    expect(() => loadConfig({ ...valid, DB_TX_TIMEOUT_MS: '0' })).toThrow(/DB_TX_TIMEOUT_MS/);
   });
 
   it.each([

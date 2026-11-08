@@ -32,6 +32,17 @@ describe('CreateAdminUseCase', () => {
     expect(existing.isPlatformAdmin).toBe(true);
   });
 
+  it('changes the account row locked in the transaction', async () => {
+    const accounts = new InMemoryAccounts();
+    const existing = accounts.add(PhoneNumber.parse('+963944000001'));
+    await new CreateAdminUseCase(accounts, new FakeHasher()).execute({
+      phone: '0944 000 001',
+      password: 'admin-password',
+      fullName: 'Platform Admin',
+    });
+    expect(accounts.lockedIds).toEqual([existing.id]);
+  });
+
   it('enforces the password policy', async () => {
     const accounts = new InMemoryAccounts();
     await expect(

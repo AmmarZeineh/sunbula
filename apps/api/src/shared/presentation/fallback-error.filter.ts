@@ -6,6 +6,7 @@ import {
   type ExceptionFilter,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
+import { isTransientDatabaseError } from '../infrastructure/prisma/transient-database-error';
 
 interface ErrorBody {
   status: number;
@@ -17,6 +18,13 @@ const INTERNAL_ERROR: ErrorBody = {
   status: 500,
   code: 'INTERNAL_ERROR',
   message: 'Internal server error',
+};
+
+/** The database was too busy (pool, transaction timeout, deadlock): retrying may succeed. */
+const TRY_AGAIN: ErrorBody = {
+  status: 503,
+  code: 'TRY_AGAIN',
+  message: 'The server is busy, try again',
 };
 
 /**
@@ -49,6 +57,7 @@ function httpStatusOf(error: unknown): number | null {
 }
 
 function classify(error: unknown): ErrorBody {
+  if (isTransientDatabaseError(error)) return TRY_AGAIN;
   const status = httpStatusOf(error);
   if (status === null || status < 400 || status >= 500) return INTERNAL_ERROR;
   return {
@@ -59,8 +68,9 @@ function classify(error: unknown): ErrorBody {
 
 /**
  * Catches every error the specific filters leave (DomainError, request validation): framework
- * client errors keep their status with a stable code; anything else is a 500 INTERNAL_ERROR
- * whose cause is logged, never sent. Every error response has the same body as a DomainError.
+ * client errors keep their status with a stable code; a busy database (see
+ * isTransientDatabaseError) is a 503 TRY_AGAIN; anything else is a 500 INTERNAL_ERROR. The
+ * cause of a 5xx is logged, never sent. Every error response has the same body as a DomainError.
  */
 @Catch()
 export class FallbackErrorFilter implements ExceptionFilter {

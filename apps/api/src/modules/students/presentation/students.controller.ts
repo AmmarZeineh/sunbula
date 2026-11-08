@@ -8,11 +8,14 @@ import {
   Param,
   Patch,
   Post,
+  Res,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiNoContentResponse, ApiTags } from '@nestjs/swagger';
+import type { Response } from 'express';
 import type { Actor } from '../../../shared/application/actor';
 import { ApiDiscriminatedResponse, ApiResponseBody } from '../../../shared/presentation/api-docs';
 import { CurrentActor } from '../../../shared/presentation/current-actor.decorator';
+import { setIdempotentStatus } from '../../../shared/presentation/idempotency';
 import { ApiReissuedInviteResponse } from '../../../shared/presentation/invite.dto';
 import { AddGuardianUseCase } from '../application/add-guardian.use-case';
 import { CreateStudentUseCase } from '../application/create-student.use-case';
@@ -67,13 +70,21 @@ export class StudentsController {
   ) {}
 
   @Post('circles/:circleId/students')
-  @ApiResponseBody(HttpStatus.CREATED, CreateStudentResponseDto)
+  @ApiResponseBody(HttpStatus.CREATED, CreateStudentResponseDto, 'Created.')
+  @ApiResponseBody(
+    HttpStatus.OK,
+    CreateStudentResponseDto,
+    'A retry with the same idempotencyKey: the first student, no invite codes.',
+  )
   async create(
     @CurrentActor() actor: Actor,
     @Param() params: CircleStudentsParamsDto,
     @Body() body: CreateStudentDto,
+    @Res({ passthrough: true }) response: Response,
   ): Promise<CreateStudentResponseDto> {
-    return presentCreatedStudent(await this.createStudent.execute(actor, params.circleId, body));
+    const result = await this.createStudent.execute(actor, params.circleId, body);
+    setIdempotentStatus(response, result.created);
+    return presentCreatedStudent(result);
   }
 
   @Get('circles/:circleId/students')

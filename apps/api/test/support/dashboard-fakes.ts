@@ -106,11 +106,11 @@ export class InMemoryDashboardRead implements DashboardReadPort {
   async activeStudents(mosqueId: string): Promise<ActiveStudent[]> {
     return this.students
       .filter((student) => student.mosqueId === mosqueId)
-      .map(({ id, fullName, circleName, enrollmentStartedAt }) => ({
+      .map(({ id, fullName, circleName, enrollments }) => ({
         id,
         fullName,
         circleName,
-        enrollmentStartedAt,
+        enrollments,
       }));
   }
 
