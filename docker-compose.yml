@@ -5,7 +5,7 @@ services:
   postgres:
     image: postgres:16-alpine
     ports:
-      - '5432:5432'
+      - '127.0.0.1:5432:5432'
     environment:
       POSTGRES_USER: sunbula
       POSTGRES_PASSWORD: sunbula
@@ -13,7 +13,7 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U sunbula -d sunbula']
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U sunbula -d sunbula']
       interval: 5s
       timeout: 3s
       retries: 10
@@ -21,7 +21,7 @@ services:
   # The API stack: docker compose --profile app up
   migrate:
     profiles: [app]
-    image: sunbula-api
+    image: sunbula-api:compose
     build:
       context: .
       dockerfile: apps/api/Dockerfile
@@ -35,7 +35,7 @@ services:
 
   api:
     profiles: [app]
-    image: sunbula-api
+    image: sunbula-api:compose
     # LOCAL stack only: .env.example supplies development defaults; apps/api/.env overrides them
     # when present. Production sets real secrets through the host, never .env.example values.
     # Health: the image's HEALTHCHECK polls GET /api/v1/health.
@@ -46,7 +46,7 @@ services:
     environment:
       DATABASE_URL: postgresql://sunbula:sunbula@postgres:5432/sunbula
     ports:
-      - '3000:3000'
+      - '127.0.0.1:3000:3000'
     depends_on:
       migrate:
         condition: service_completed_successfully
