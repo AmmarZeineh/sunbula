@@ -80,6 +80,9 @@ importers:
       nestjs-zod:
         specifier: ^5.0.0
         version: 5.5.0(@nestjs/common@11.2.8(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/swagger@11.4.8(@nestjs/common@11.2.8(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.2.8)(reflect-metadata@0.2.2))(rxjs@7.8.2)(zod@4.6.7)
+      prisma:
+        specifier: ^6.19.0
+        version: 6.19.3(typescript@5.9.3)
       quran-data:
         specifier: workspace:^
         version: link:../../packages/quran-data
@@ -132,9 +135,6 @@ importers:
       pg:
         specifier: ^8.16.0
         version: 8.23.1
-      prisma:
-        specifier: ^6.19.0
-        version: 6.19.3(typescript@5.9.3)
       supertest:
         specifier: ^7.1.0
         version: 7.3.1

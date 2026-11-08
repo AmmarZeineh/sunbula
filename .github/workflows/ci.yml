@@ -1,0 +1,104 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  # Superseded PR runs are cancelled; every commit on main keeps its full run.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # paths-filter lists a pull request's files through the API.
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      api: ${{ steps.filter.outputs.api }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        id: filter
+        with:
+          filters: |
+            api:
+              - 'apps/api/**'
+              - 'packages/**'
+              - 'package.json'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+              - 'tsconfig.base.json'
+              - 'eslint.config.mjs'
+              - '.dependency-cruiser.cjs'
+              - '.prettierrc'
+              - '.prettierignore'
+              - '.dockerignore'
+              - 'docker-compose.yml'
+              - '.github/workflows/ci.yml'
+
+  api:
+    needs: changes
+    if: needs.changes.outputs.api == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      # pnpm version comes from the root packageManager field.
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm lint:arch
+      - run: pnpm exec prettier --check .
+      - run: pnpm test
+      # Testcontainers uses the runner's Docker daemon.
+      - run: pnpm test:e2e
+      - name: OpenAPI drift check
+        run: |
+          pnpm --filter api openapi
+          git diff --exit-code apps/api/openapi.json
+      - name: Build Docker image
+        run: docker build -f apps/api/Dockerfile -t sunbula-api .
+
+  # The one check branch protection requires. The api job skipped because nothing it covers
+  # changed is fine; any failure or cancellation, including of `changes`, fails it.
+  ci-ok:
+    needs: [changes, api]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check job results
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          API: ${{ needs.api.result }}
+        run: |
+          echo "changes=$CHANGES api=$API"
+          if [ "$CHANGES" != success ]; then
+            echo "The changes job did not succeed."
+            exit 1
+          fi
+          case "$API" in
+            success | skipped) ;;
+            *)
+              echo "The api job ended with: $API"
+              exit 1
+              ;;
+          esac
+
+  # mobile: Flutter analyze/test job, added with the mobile app.
+  # admin: admin web lint/test/build job, added with the admin app.
