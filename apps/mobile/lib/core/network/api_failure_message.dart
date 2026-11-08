@@ -11,6 +11,11 @@ String apiFailureMessage(AppLocalizations l10n, ApiFailure failure) =>
       UnexpectedFailure() => l10n.error_UNKNOWN,
     };
 
+/// The Arabic message for an API error [code]: `error_<CODE>` for a code the
+/// app knows, else `error_UNKNOWN`.
+String errorCodeMessage(AppLocalizations l10n, String code) =>
+    _codeMessage(l10n, code) ?? l10n.error_UNKNOWN;
+
 /// Every code in test/fixtures/error_codes.txt (a test checks the two agree).
 String? _codeMessage(AppLocalizations l10n, String code) => switch (code) {
   'ACCOUNT_ALREADY_ACTIVE' => l10n.error_ACCOUNT_ALREADY_ACTIVE,

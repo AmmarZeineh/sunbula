@@ -1,0 +1,297 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sunbula/features/auth/presentation/auth_bloc.dart';
+import 'package:sunbula/features/auth/presentation/redeem_invite_screen.dart';
+import 'package:sunbula/features/auth/presentation/sign_in_screen.dart';
+
+import '../../../helpers/golden_harness.dart';
+import '../auth_harness.dart';
+
+Future<AuthBloc> pumpScreen(
+  WidgetTester tester,
+  Widget screen, {
+  FakeAuthServer? server,
+  double textScale = 1,
+}) async {
+  final bloc = AuthHarness(server: server).newBloc()..add(const AuthStarted());
+  addTearDown(bloc.close);
+  await pumpPhone(
+    tester,
+    BlocProvider.value(value: bloc, child: screen),
+    textScale: textScale,
+    height: 690,
+    topInset: 24,
+  );
+  return bloc;
+}
+
+Finder field(int index) => find.byType(TextField).at(index);
+
+void main() {
+  group('sign-in', () {
+    for (final scale in kTextScales) {
+      testWidgets('shows the approved copy at text scale $scale', (
+        tester,
+      ) async {
+        await pumpScreen(
+          tester,
+          SignInScreen(onOpenInvite: () async {}),
+          textScale: scale,
+        );
+
+        expect(tester.takeException(), isNull);
+        for (final text in [
+          'سنبلة',
+          'متابعة حفظ القرآن الكريم في المسجد',
+          'تسجيل الدخول',
+          'أدخل رقم هاتفك وكلمة المرور',
+          'رقم الهاتف',
+          'كلمة المرور',
+          'إظهار',
+          'دخول',
+          'وصلني رمز دعوة',
+        ]) {
+          expect(find.text(text), findsOneWidget, reason: text);
+        }
+        final note = find.text(
+          'نسيت كلمة المرور؟ اطلب من مدير المسجد رمزًا جديدًا',
+        );
+        await tester.scrollUntilVisible(
+          note,
+          100,
+          scrollable: find.byType(Scrollable).first,
+        );
+        expect(note, findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('a wrong password shows the error, and typing clears it', (
+      tester,
+    ) async {
+      final server = FakeAuthServer();
+      final bloc = await pumpScreen(
+        tester,
+        SignInScreen(onOpenInvite: () async {}),
+        server: server,
+      );
+      server.offline = true;
+
+      await tester.enterText(field(0), '0944 123 456');
+      await tester.enterText(field(1), 'wrong-pass');
+      await tester.tap(find.text('دخول'));
+      await tester.pumpAndSettle();
+
+      expect(find.text(arabic.error_NETWORK), findsOneWidget);
+      expect(bloc.state, isA<AuthSignedOut>());
+
+      await tester.enterText(field(1), 'wrong-pass2');
+      await tester.pumpAndSettle();
+      expect(find.text(arabic.error_NETWORK), findsNothing);
+    });
+
+    testWidgets('sends the phone as typed', (tester) async {
+      final server = FakeAuthServer(roles: [teacherRole]);
+      final bloc = await pumpScreen(
+        tester,
+        SignInScreen(onOpenInvite: () async {}),
+        server: server,
+      );
+
+      await tester.enterText(field(0), '+963 944-123-456');
+      await tester.enterText(field(1), 'secret-123');
+      await tester.tap(find.text('دخول'));
+      await tester.pumpAndSettle();
+
+      expect(bloc.state, isA<AuthSignedIn>());
+      expect(server.bodies.first, {
+        'phone': '+963 944-123-456',
+        'password': 'secret-123',
+      });
+    });
+
+    testWidgets('the password can be shown and hidden again', (tester) async {
+      await pumpScreen(tester, SignInScreen(onOpenInvite: () async {}));
+      bool obscured() => tester.widget<TextField>(field(1)).obscureText;
+
+      expect(obscured(), isTrue);
+      await tester.tap(find.text('إظهار'));
+      await tester.pump();
+      expect(obscured(), isFalse);
+      await tester.tap(find.text('إخفاء'));
+      await tester.pump();
+      expect(obscured(), isTrue);
+    });
+
+    testWidgets('the invite link opens the invite', (tester) async {
+      var opened = 0;
+      await pumpScreen(
+        tester,
+        SignInScreen(onOpenInvite: () async => opened++),
+      );
+
+      await tester.tap(find.text('وصلني رمز دعوة'));
+      await tester.pump();
+
+      expect(opened, 1);
+    });
+  });
+
+  group('invite', () {
+    Future<void> fillStepOne(WidgetTester tester) async {
+      await tester.enterText(field(0), '0944 123 456');
+      await tester.enterText(field(1), 'k7m-q2x9p');
+      await tester.pump();
+    }
+
+    for (final scale in kTextScales) {
+      testWidgets('step 1 shows the approved copy at text scale $scale', (
+        tester,
+      ) async {
+        await pumpScreen(tester, const RedeemInviteScreen(), textScale: scale);
+
+        expect(tester.takeException(), isNull);
+        for (final text in [
+          'أهلًا بك',
+          'لقد دُعيت إلى سنبلة',
+          'رمز الدعوة',
+          'اكتب رقم هاتفك والرمز الذي وصلك على واتساب',
+          'رقم الهاتف',
+          'الرمز',
+          'متابعة',
+        ]) {
+          expect(find.text(text), findsOneWidget, reason: text);
+        }
+      });
+    }
+
+    testWidgets('the code is eight letters and digits, in capitals', (
+      tester,
+    ) async {
+      await pumpScreen(tester, const RedeemInviteScreen());
+
+      await fillStepOne(tester);
+
+      expect(tester.widget<TextField>(field(1)).controller!.text, 'K7MQ2X9P');
+      for (final c in 'K7MQ2X9P'.split('')) {
+        expect(find.text(c), findsOneWidget);
+      }
+    });
+
+    testWidgets('continue waits for the phone and the whole code', (
+      tester,
+    ) async {
+      await pumpScreen(tester, const RedeemInviteScreen());
+      Future<void> tapContinue() async {
+        await tester.tap(find.text('متابعة'));
+        await tester.pumpAndSettle();
+      }
+
+      await tester.enterText(field(1), 'K7MQ2X9');
+      await tapContinue();
+      expect(find.text('رمز الدعوة'), findsOneWidget);
+
+      await fillStepOne(tester);
+      await tapContinue();
+      expect(find.text('خطوة أخيرة'), findsOneWidget);
+      for (final text in [
+        'اختر كلمة مرور لحسابك',
+        'كلمة المرور',
+        'ثمانية أحرف على الأقل. ستستخدمها في كل مرة تدخل فيها',
+        'تأكيد كلمة المرور',
+        'أعد كتابتها',
+        'إنشاء الحساب والدخول',
+      ]) {
+        expect(find.text(text), findsWidgets, reason: text);
+      }
+    });
+
+    Future<void> toStepTwo(WidgetTester tester) async {
+      await fillStepOne(tester);
+      await tester.tap(find.text('متابعة'));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> submitPasswords(
+      WidgetTester tester,
+      String password,
+      String confirm,
+    ) async {
+      await tester.enterText(field(0), password);
+      await tester.enterText(field(1), confirm);
+      await tester.tap(find.text('إنشاء الحساب والدخول'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('a password under eight characters is refused before '
+        'sending', (tester) async {
+      final server = FakeAuthServer();
+      await pumpScreen(tester, const RedeemInviteScreen(), server: server);
+      await toStepTwo(tester);
+
+      await submitPasswords(tester, 'short12', 'short12');
+
+      expect(find.text(arabic.error_PASSWORD_TOO_SHORT), findsOneWidget);
+      expect(server.calls, isNot(contains('POST /api/v1/auth/redeem')));
+    });
+
+    testWidgets('a confirmation that differs is refused before sending', (
+      tester,
+    ) async {
+      final server = FakeAuthServer();
+      await pumpScreen(tester, const RedeemInviteScreen(), server: server);
+      await toStepTwo(tester);
+
+      await submitPasswords(tester, 'secret-123', 'secret-124');
+
+      expect(find.text(arabic.invitePasswordMismatch), findsOneWidget);
+      expect(server.calls, isNot(contains('POST /api/v1/auth/redeem')));
+    });
+
+    testWidgets('redeem with wrong code shows error_INVALID_INVITE on the '
+        'code step', (tester) async {
+      final server = FakeAuthServer(redeemError: 'INVALID_INVITE');
+      await pumpScreen(tester, const RedeemInviteScreen(), server: server);
+      await toStepTwo(tester);
+
+      await submitPasswords(tester, 'secret-123', 'secret-123');
+
+      expect(find.text('رمز الدعوة'), findsOneWidget);
+      expect(
+        find.text('الرمز غير صحيح. تأكد منه أو اطلب رمزًا جديدًا'),
+        findsOneWidget,
+      );
+      expect(server.bodies.last, {
+        'phone': '0944 123 456',
+        'code': 'K7MQ2X9P',
+        'password': 'secret-123',
+      });
+    });
+
+    testWidgets('a server error about the password stays on the password '
+        'step', (tester) async {
+      final server = FakeAuthServer(redeemError: 'PASSWORD_TOO_SHORT');
+      await pumpScreen(tester, const RedeemInviteScreen(), server: server);
+      await toStepTwo(tester);
+
+      await submitPasswords(tester, 'secret-123', 'secret-123');
+
+      expect(find.text('خطوة أخيرة'), findsOneWidget);
+      expect(find.text(arabic.error_PASSWORD_TOO_SHORT), findsOneWidget);
+    });
+
+    testWidgets('back on the password step returns to the code step', (
+      tester,
+    ) async {
+      await pumpScreen(tester, const RedeemInviteScreen());
+      await toStepTwo(tester);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+
+      expect(find.text('رمز الدعوة'), findsOneWidget);
+      expect(tester.widget<TextField>(field(1)).controller!.text, 'K7MQ2X9P');
+    });
+  });
+}

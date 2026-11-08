@@ -102,6 +102,28 @@ void main() {
     );
   });
 
+  for (final scale in kTextScales) {
+    testWidgets('keeps room under the center label at text scale $scale', (
+      tester,
+    ) async {
+      await pumpGoldenSubject(
+        tester,
+        MihrabTabBar(
+          tabs: _tabs,
+          centerIndex: 1,
+          currentIndex: 1,
+          onTap: (_) {},
+        ),
+        textScale: scale,
+      );
+
+      final bar = tester.getRect(find.byType(MihrabTabBar));
+      final label = tester.getRect(find.text('الحلقة'));
+      // The letters' tails (such as the ق) hang below the line box.
+      expect(bar.bottom - label.bottom, greaterThanOrEqualTo(6));
+    });
+  }
+
   testWidgets('marks the current tab as a selected button', (tester) async {
     final semantics = tester.ensureSemantics();
     await pumpBar(tester);

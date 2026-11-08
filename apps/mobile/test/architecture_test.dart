@@ -224,4 +224,31 @@ final c = SunbulaColors.night; // not Colors.black
       );
     });
   });
+
+  group('icons', () {
+    List<int> flaggedLines(String source) => [
+      for (final v in checkFeatureFile(
+        'lib/features/roles/presentation/role_shell.dart',
+        source,
+      ))
+        v.line,
+    ];
+
+    test('feature code takes icons from SunbulaIcons only', () {
+      expect(
+        flaggedLines('''
+const a = Icon(Icons.person_outline);
+const b = Icon(CupertinoIcons.person);
+const c = IconData(0xe4c2, fontFamily: 'PhosphorLight');
+const d = Icon(SunbulaIcons.person);
+final IconData e = SunbulaIcons.people;
+'''),
+        [1, 2, 3],
+      );
+    });
+
+    test('names that end in Icons are not icon sets', () {
+      expect(flaggedLines('final a = roleIcons.manager;'), isEmpty);
+    });
+  });
 }

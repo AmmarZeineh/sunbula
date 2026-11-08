@@ -31,6 +31,12 @@ abstract interface class TokenStore {
   /// Replaces the stored pair.
   Future<void> write(AuthTokens t);
 
+  /// Writes [next] (or, when null, clears) only while the stored pair is
+  /// still [expected], and says whether it did. A refresh ends through here,
+  /// so one that finishes after sign-out, or after another account signed in,
+  /// can neither bring the old session back nor end the new one.
+  Future<bool> replace(AuthTokens expected, AuthTokens? next);
+
   Future<void> clear();
 }
 
@@ -55,8 +61,40 @@ final class SecureTokenStore implements TokenStore {
 
   final FlutterSecureStorage _storage;
 
+  /// The tail of the operations queued so far. Each one starts after the one
+  /// before it ends, so a [replace] reads and writes with nothing in between.
+  Future<void> _last = Future.value();
+
+  Future<T> _serially<T>(Future<T> Function() operation) {
+    final result = _last.then((_) => operation());
+    _last = result.then<void>((_) {}, onError: (Object _) {});
+    return result;
+  }
+
   @override
-  Future<AuthTokens?> read() async {
+  Future<AuthTokens?> read() => _serially(_read);
+
+  @override
+  Future<void> write(AuthTokens t) => _serially(() => _write(t));
+
+  @override
+  Future<bool> replace(AuthTokens expected, AuthTokens? next) =>
+      _serially(() async {
+        if (await _read() != expected) {
+          return false;
+        }
+        if (next == null) {
+          await _delete();
+        } else {
+          await _write(next);
+        }
+        return true;
+      });
+
+  @override
+  Future<void> clear() => _serially(_delete);
+
+  Future<AuthTokens?> _read() async {
     final raw = await _storage.read(key: storageKey);
     if (raw == null) {
       return null;
@@ -73,15 +111,13 @@ final class SecureTokenStore implements TokenStore {
     }
   }
 
-  @override
-  Future<void> write(AuthTokens t) => _storage.write(
+  Future<void> _delete() => _storage.delete(key: storageKey);
+
+  Future<void> _write(AuthTokens t) => _storage.write(
     key: storageKey,
     value: jsonEncode({
       'accessToken': t.accessToken,
       'refreshToken': t.refreshToken,
     }),
   );
-
-  @override
-  Future<void> clear() => _storage.delete(key: storageKey);
 }
