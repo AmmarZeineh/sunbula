@@ -115,7 +115,7 @@ void main() {
           '$_goldens/monogram_avatar_rows_${scaleTag(scale)}.png',
         ),
       );
-    });
+    }, tags: 'golden');
   }
 
   testWidgets('is a 38 pt square, or 44 pt when large', (tester) async {

@@ -37,7 +37,7 @@ void main() {
         goldenSubject,
         matchesGoldenFile('$_goldens/arched_header_${scaleTag(scale)}.png'),
       );
-    });
+    }, tags: 'golden');
 
     testWidgets('a 40-character title wraps at text scale $scale', (
       tester,
@@ -57,7 +57,7 @@ void main() {
           '$_goldens/arched_header_long_title_${scaleTag(scale)}.png',
         ),
       );
-    });
+    }, tags: 'golden');
   }
 
   testWidgets('the lower edge is an elliptical arch', (tester) async {

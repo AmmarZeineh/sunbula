@@ -193,6 +193,6 @@ void main() {
         find.byType(Scaffold),
         matchesGoldenFile('$_goldens/class_screen_${scaleTag(scale)}.png'),
       );
-    });
+    }, tags: 'golden');
   }
 }

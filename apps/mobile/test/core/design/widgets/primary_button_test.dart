@@ -32,7 +32,7 @@ void main() {
         goldenSubject,
         matchesGoldenFile('$_goldens/primary_button_${scaleTag(scale)}.png'),
       );
-    });
+    }, tags: 'golden');
   }
 
   testWidgets('calls onPressed when tapped', (tester) async {

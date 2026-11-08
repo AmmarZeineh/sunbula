@@ -35,7 +35,7 @@ void main() {
             '$_goldens/mihrab_tab_bar_${name}_${scaleTag(scale)}.png',
           ),
         );
-      });
+      }, tags: 'golden');
     }
   }
 

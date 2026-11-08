@@ -18,7 +18,7 @@ void main() {
         goldenSubject,
         matchesGoldenFile('$_goldens/section_header_${scaleTag(scale)}.png'),
       );
-    });
+    }, tags: 'golden');
   }
 
   testWidgets('the title is announced as a header', (tester) async {
