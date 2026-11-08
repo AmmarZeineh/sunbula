@@ -157,7 +157,10 @@ These go into Plan 2 as backend tasks before the matching app features:
 2. **Teacher wins conflicts:** an offline attendance record from the circle's teacher replaces a manager's entry for the same student and day. Revisions are kept.
 3. **Validity at record time:** accept offline records when the teacher's role and the student's placement were valid at the recorded-at time, even if they changed before the record arrived.
 4. **Transfer codes:** remove the parent's ability to create transfer codes. Only the manager of the student's current mosque creates them. For a deactivated mosque, the platform admin creates them, through an admin endpoint the web dashboard (Plan 3) will use.
-5. **Offline identity (designer's call):** the app generates the ids of sessions, attendance and recitations itself (UUIDv7), so queued records can refer to a session that the server hasn't seen yet. Opening a session becomes idempotent per circle and date. A session opened offline on two phones for the same circle and date therefore merges into one, and a retry never creates a duplicate. Every queued write carries a client id or idempotency key, and the server treats a repeat as the same write.
+5. **Offline identity (designer's call):**
+   - Offline writes address the session by **circle and date**, never by a server id. Attendance goes to a date-keyed endpoint that opens the session if needed. A recitation may name its session by date.
+   - Opening a session is already idempotent per circle and date, so a class recorded offline on two phones merges into one session, and the app never has to remap ids.
+   - Every queued write carries a client-generated UUID: the idempotency key for a recitation, a client record id for each attendance record. The server treats a repeat as the same write, so a retry, even after a manager's later correction, never re-applies an old record.
 6. Regenerate `openapi.json` and the Dart client after each change.
 
 ## 11. How it is built
