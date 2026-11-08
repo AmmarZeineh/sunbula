@@ -376,6 +376,24 @@ The app side (a required ولد / بنت choice on "add a student", an edit on t
 - [ ] **Step 4: Run the mobile gate.** Expected: pass.
 - [ ] **Step 5: Commit** `feat(mobile): sign-in, invite redemption and role chooser`.
 
+### Task 7b: Backend: role summaries on GET /me (added 2026-11-09)
+
+The approved role chooser (`role-chooser.html` option A) shows "٤ حلقات، ٥٢ طالبًا" on the manager card and "الجلسة القادمة: غدًا" on the teacher card. `GET /me` does not carry that data.
+
+**Files:**
+- Modify: the identity module's `GET /me` query and presenter, its read port and Prisma adapter; `packages/contracts/src/me.ts`; unit and e2e specs; `openapi.json`.
+
+**Interfaces:**
+- MANAGER role entry gains `activeCircleCount: number` and `activeStudentCount: number` (the mosque's ACTIVE circles; ACTIVE students currently in that mosque).
+- TEACHER role entry gains `scheduleDays: number[]` (0=Sunday..6=Saturday, sorted, the circle's current schedule).
+- One query per role kind, not one per entry (no N+1).
+
+- [ ] **Step 1: Failing tests:** `me returns manager circle and student counts`; `counts ignore archived circles and inactive students`; `me returns teacher schedule days`; `me does not issue a query per role entry` (or an equivalent bounded-query assertion in the repository spec).
+- [ ] **Step 2: Run.** Expected: FAIL.
+- [ ] **Step 3: Implement.**
+- [ ] **Step 4: Run the backend gate** and regenerate openapi.
+- [ ] **Step 5: Commit** `feat(api): role summaries on GET /me`.
+
 ### Task 8: Local database, cache and sync engine
 
 **Files:**
