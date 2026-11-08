@@ -1,0 +1,6 @@
+docs
+.superpowers
+pnpm-lock.yaml
+packages/quran-data/dist
+packages/quran-data/HAFIZ-REVIEW.md
+apps/api/openapi.json
