@@ -1,0 +1,19 @@
+# Build context is the repository root (docker build -f apps/api/Dockerfile .).
+# Secrets: no env file ever enters the image; configuration comes from the runtime environment.
+**/.env
+**/.env.*
+
+**/node_modules
+**/dist
+**/coverage
+**/*.tsbuildinfo
+# The Mushaf dataset is committed and read by the API at runtime.
+!packages/quran-data/dist
+
+.git
+.github
+.superpowers
+docs
+**/.DS_Store
+# Raw source databases; the API only needs the built dataset above.
+packages/quran-data/sources
