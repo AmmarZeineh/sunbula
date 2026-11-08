@@ -21,6 +21,7 @@ describe('AttendanceRecord', () => {
       recordedBy: 't',
       recordedAt: clock.now(),
       updatedAt: clock.now(),
+      clientRecordId: null,
     });
     expect(recorded('ABSENT').isAbsent).toBe(true);
     expect(recorded('PRESENT').isAbsent).toBe(false);
@@ -36,6 +37,69 @@ describe('AttendanceRecord', () => {
       recordedAt: clock.now(),
       updatedAt: later.now(),
     });
+  });
+
+  it('an offline write keeps the client time and id; updatedAt is its arrival', () => {
+    const inClass = new Date('2026-11-01T07:00:00Z');
+    const record = AttendanceRecord.record(
+      {
+        sessionId: 's',
+        studentId: 'st',
+        mosqueId: 'm',
+        status: 'PRESENT',
+        recordedBy: 't',
+        recordedAt: inClass,
+        clientRecordId: 'client-1',
+      },
+      clock,
+    );
+    expect(record.toProps()).toMatchObject({
+      recordedAt: inClass,
+      updatedAt: clock.now(),
+      clientRecordId: 'client-1',
+    });
+  });
+
+  it('an offline correction changes status and client id, reporting both before and after', () => {
+    const record = recorded('PRESENT');
+    const later = new FixedClock(new Date('2026-11-04T12:00:00Z'));
+    expect(record.correctOffline('LATE', 'client-2', later)).toEqual({
+      before: { status: 'PRESENT', clientRecordId: null },
+      after: { status: 'LATE', clientRecordId: 'client-2' },
+    });
+    expect(record.toProps()).toMatchObject({
+      status: 'LATE',
+      recordedBy: 't',
+      recordedAt: clock.now(),
+      updatedAt: later.now(),
+      clientRecordId: 'client-2',
+    });
+  });
+
+  it("the teacher's offline record takes over status, recorder, time and client id", () => {
+    const record = recorded('PRESENT');
+    const later = new FixedClock(new Date('2026-11-06T12:00:00Z'));
+    const inClass = new Date('2026-11-04T09:00:00Z');
+    const change = record.replaceBy(
+      { status: 'ABSENT', recordedBy: 'teacher', recordedAt: inClass, clientRecordId: 'client-3' },
+      later,
+    );
+    expect(change).toEqual({
+      before: {
+        status: 'PRESENT',
+        recordedBy: 't',
+        recordedAt: clock.now().toISOString(),
+        clientRecordId: null,
+      },
+      after: {
+        status: 'ABSENT',
+        recordedBy: 'teacher',
+        recordedAt: inClass.toISOString(),
+        clientRecordId: 'client-3',
+      },
+    });
+    expect(record.editable).toEqual({ recordedBy: 'teacher', recordedAt: inClass, mosqueId: 'm' });
+    expect(record.updatedAt).toEqual(later.now());
   });
 
   it('exposes what EditWindow checks', () => {

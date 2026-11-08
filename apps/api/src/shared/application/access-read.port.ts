@@ -26,6 +26,11 @@ export interface AccessReadPort {
   mosqueStatus(mosqueId: string): Promise<MosqueAccessStatus | null>;
   /** Null when the circle does not exist. */
   circle(circleId: string): Promise<CircleAccess | null>;
+  /**
+   * The account was the circle's teacher at the instant, by the circle's teacher history (a
+   * handover instant belongs to the new teacher). False for an unknown account or circle.
+   */
+  wasTeacherOf(accountId: string, circleId: string, at: Date): Promise<boolean>;
   /** Null when the student does not exist. */
   studentPlacement(studentId: string): Promise<StudentPlacement | null>;
   /** The account is a guardian of the student and has not been removed. */

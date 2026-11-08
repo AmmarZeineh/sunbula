@@ -46,6 +46,8 @@ export class RecitationsController {
       ...contentOf(body),
       idempotencyKey: body.idempotencyKey,
       sessionId: body.sessionId ?? null,
+      ...(body.sessionDate === undefined ? {} : { sessionDate: body.sessionDate }),
+      ...(body.recordedAt === undefined ? {} : { recordedAt: new Date(body.recordedAt) }),
     });
     setIdempotentStatus(response, created);
     return presentRecitation(view);

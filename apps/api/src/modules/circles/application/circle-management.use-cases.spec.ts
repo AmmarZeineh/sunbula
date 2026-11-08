@@ -20,7 +20,14 @@ function setup() {
   return {
     ...bed,
     update: new UpdateCircleUseCase(bed.access, bed.circles, bed.profiles),
-    assign: new AssignTeacherUseCase(bed.access, bed.circles, bed.resolver, bed.profiles),
+    assign: new AssignTeacherUseCase(
+      bed.access,
+      bed.circles,
+      bed.resolver,
+      bed.profiles,
+      bed.teacherAssignments,
+      bed.clock,
+    ),
     archive: new ArchiveCircleUseCase(bed.access, bed.circles, bed.profiles, bed.clock),
     invite: new IssueTeacherInviteUseCase(
       bed.access,
@@ -64,6 +71,26 @@ describe('circle management use cases', () => {
     expect(created?.fullName).toBe('Bilal Haddad');
     expect(toNew.invite?.whatsappUrl).toMatch(/^https:\/\/wa\.me\/963944000099\?/);
     expect(await accounts.findById(circle.teacherAccountId)).not.toBeNull();
+  });
+
+  it('keeps the teacher history: each handover ends the open assignment and opens the next', async () => {
+    const { assign, teacherAssignments, manager, seedCircle, clock } = setup();
+    const circle = await seedCircle();
+    const founded = clock.now();
+    const handover = new Date('2026-11-20T08:00:00Z');
+    clock.set(handover);
+    await assign.execute(manager, circle.id, teacher('0944 000 001'));
+    // Assigning the current teacher again changes nothing.
+    clock.set(new Date('2026-11-21T08:00:00Z'));
+    await assign.execute(manager, circle.id, teacher('0944 000 001'));
+    expect(teacherAssignments.historyOf(circle.id)).toEqual([
+      expect.objectContaining({
+        accountId: circle.teacherAccountId,
+        startedAt: founded,
+        endedAt: handover,
+      }),
+      expect.objectContaining({ accountId: manager.accountId, startedAt: handover, endedAt: null }),
+    ]);
   });
 
   it('archives idempotently and then refuses changes with CIRCLE_ARCHIVED', async () => {

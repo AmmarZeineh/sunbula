@@ -109,6 +109,43 @@ export class AccessPolicy {
   }
 
   /**
+   * Writes of records made earlier, possibly offline (attendance, recitations), judged at the
+   * time each record was made: for every instant, the actor was the circle's teacher then (its
+   * teacher history, so a teacher replaced since is still accepted for their classes) or is now
+   * the manager of its mosque; 404 CIRCLE_NOT_FOUND, then 403 NOT_ALLOWED. At arrival the
+   * circle must still be active (409 CIRCLE_ARCHIVED, checked after authorization); writes must
+   * also call assertMosqueWritable. Returns, per instant in order, whether the actor was the
+   * circle's teacher at it.
+   */
+  async assertCanRecordAt(
+    actor: Actor,
+    circleId: string,
+    instants: readonly Date[],
+  ): Promise<boolean[]> {
+    const circle = await this.read.circle(circleId);
+    if (circle === null) throw circleNotFound();
+    const isManager = await this.isManager(actor, circle.mosqueId);
+    const taughtAt = new Map<number, boolean>();
+    const asTeacher: boolean[] = [];
+    for (const at of instants) {
+      let taught = taughtAt.get(at.getTime());
+      if (taught === undefined) {
+        taught = await this.read.wasTeacherOf(actor.accountId, circleId, at);
+        taughtAt.set(at.getTime(), taught);
+      }
+      if (!taught && !isManager) throw notAllowed();
+      asTeacher.push(taught);
+    }
+    if (circle.status === 'ARCHIVED') throw circleArchived();
+    return asTeacher;
+  }
+
+  /** Whether the account was the circle's teacher at the instant (see assertCanRecordAt). */
+  async wasTeacherOf(accountId: string, circleId: string, at: Date): Promise<boolean> {
+    return this.read.wasTeacherOf(accountId, circleId, at);
+  }
+
+  /**
    * The actor may see the student: an active guardian, the manager of the student's current
    * mosque, the teacher of their current circle, or the manager of any mosque in their
    * enrollment history (an old mosque still sees the student it taught). 404 STUDENT_NOT_FOUND

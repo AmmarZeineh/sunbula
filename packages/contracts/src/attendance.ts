@@ -90,7 +90,53 @@ export const saveAttendanceRequestSchema = z.object({
 });
 export type SaveAttendanceRequest = z.infer<typeof saveAttendanceRequestSchema>;
 
-/** `mosqueId` is the session's mosque. recordedBy/recordedAt are the first save. */
+/**
+ * PUT /circles/:id/sessions/:date/attendance: attendance recorded in class and sent later,
+ * possibly days later from an offline phone, addressed by circle and local date (Asia/Damascus;
+ * no lower bound, a date after today is 400 SESSION_DATE_IN_FUTURE). Opens the date's session
+ * if missing (SCHEDULED on one of the circle's days, EXTRA otherwise).
+ * - `clientRecordId`: a UUID generated on the phone per record and kept across retries; a
+ *   record whose id was already applied changes nothing, even after a later correction. An id
+ *   already applied to another student's record is 409 IDEMPOTENCY_KEY_REUSED.
+ * - `recordedAt`: when it was recorded in class, ISO-8601. At most 5 minutes ahead of the
+ *   server (400 RECORDED_AT_IN_FUTURE) and on `date` in Asia/Damascus (400
+ *   RECORDED_AT_NOT_ON_DATE).
+ * - Judged at `recordedAt`: the actor taught the circle then or manages its mosque now (403
+ *   NOT_ALLOWED), and the student was in the circle then (400 STUDENT_NOT_IN_CIRCLE). At arrival
+ *   the circle must be active (409 CIRCLE_ARCHIVED) and the mosque not deactivated (409
+ *   MOSQUE_DEACTIVATED).
+ * - Conflicts: the circle's teacher's record replaces another account's; a manager's record made
+ *   before the teacher's arrived (or before the record's last change) changes nothing; anything
+ *   else is a correction under the 24-hour rule of PUT /sessions/:id/attendance, measured from
+ *   the record's `recordedAt`.
+ * A student and a clientRecordId each appear at most once. Answers 200 with the date's sheet
+ * (the body of GET /circles/:id/sessions/:date).
+ */
+export const syncAttendanceRequestSchema = z.object({
+  records: z
+    .array(
+      z.object({
+        clientRecordId: z.uuid(),
+        studentId: z.uuid(),
+        status: attendanceStatusSchema,
+        recordedAt: z.iso.datetime({ offset: true }),
+      }),
+    )
+    .min(1)
+    .max(ATTENDANCE_MAX_RECORDS)
+    .refine((records) => new Set(records.map((r) => r.studentId)).size === records.length, {
+      message: 'Each student may appear only once',
+    })
+    .refine((records) => new Set(records.map((r) => r.clientRecordId)).size === records.length, {
+      message: 'Each clientRecordId may appear only once',
+    }),
+});
+export type SyncAttendanceRequest = z.infer<typeof syncAttendanceRequestSchema>;
+
+/**
+ * `mosqueId` is the session's mosque. recordedBy/recordedAt are the first save, or the circle's
+ * teacher's offline record that replaced another account's (recordedAt is then the class time).
+ */
 export const attendanceRecordSchema = z.object({
   id: z.string(),
   sessionId: z.string(),

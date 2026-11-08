@@ -3,7 +3,12 @@ import type {
   CircleRepository,
   TaughtCircle,
 } from '../../src/modules/circles/application/circle.repository.port';
+import type { TeacherAssignmentRepository } from '../../src/modules/circles/application/teacher-assignment.repository.port';
 import { Circle } from '../../src/modules/circles/domain/circle';
+import {
+  TeacherAssignment,
+  type TeacherAssignmentProps,
+} from '../../src/modules/circles/domain/teacher-assignment';
 import type { InMemoryMosques } from './mosque-fakes';
 
 /** In-memory CircleRepository; joins mosque names from an InMemoryMosques store. */
@@ -61,5 +66,39 @@ export class InMemoryCircles implements CircleRepository {
           status: circle.status,
         }
       : null;
+  }
+}
+
+/** In-memory TeacherAssignmentRepository with the partial unique index on open assignments. */
+export class InMemoryTeacherAssignments implements TeacherAssignmentRepository {
+  readonly rows = new Map<string, TeacherAssignmentProps>();
+
+  async findOpen(circleId: string): Promise<TeacherAssignment | null> {
+    const row = [...this.rows.values()].find((r) => r.circleId === circleId && r.endedAt === null);
+    return row ? TeacherAssignment.restore(row) : null;
+  }
+  async save(assignment: TeacherAssignment): Promise<void> {
+    const row = assignment.toProps();
+    const open = await this.findOpen(row.circleId);
+    if (row.endedAt === null && open && open.id !== row.id) {
+      throw new Error('unique violation: CircleTeacherAssignment_circleId_open_key');
+    }
+    this.rows.set(row.id, row);
+  }
+
+  /** Backs FakeAccessRead.wasTeacherOf, like PrismaAccessReadAdapter. */
+  async covers(accountId: string, circleId: string, at: Date): Promise<boolean> {
+    return [...this.rows.values()].some(
+      (row) =>
+        row.accountId === accountId &&
+        row.circleId === circleId &&
+        TeacherAssignment.restore(row).covers(at),
+    );
+  }
+  /** The circle's assignments, oldest first. */
+  historyOf(circleId: string): TeacherAssignmentProps[] {
+    return [...this.rows.values()]
+      .filter((row) => row.circleId === circleId)
+      .sort((a, b) => a.startedAt.getTime() - b.startedAt.getTime());
   }
 }

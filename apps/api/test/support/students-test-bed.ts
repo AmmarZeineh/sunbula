@@ -1,3 +1,4 @@
+import { AssignTeacherUseCase } from '../../src/modules/circles/application/assign-teacher.use-case';
 import { Circle } from '../../src/modules/circles/domain/circle';
 import {
   type CreatedStudent,
@@ -47,6 +48,7 @@ export async function studentsTestBed() {
       studentAccessLookup(students, guardianships),
       rolesConfinedToMosque({ ...bed, students, guardianships }),
       isStaff(bed),
+      (accountId, circleId, at) => bed.teacherAssignments.covers(accountId, circleId, at),
     ),
   );
   bed.circles.activeStudentsIn = async (circleId) =>
@@ -67,7 +69,7 @@ export async function studentsTestBed() {
       { mosqueId, name, teacherAccountId: teacher.id, scheduleDays: [0] },
       bed.clock,
     );
-    await bed.circles.save(circle);
+    await bed.addCircleRow(circle);
     return { circle, teacher: { accountId: teacher.id } as Actor };
   }
 
@@ -102,6 +104,16 @@ export async function studentsTestBed() {
     return (await create.execute(by, circleId, { fullName: 'Omar', guardians })).student;
   }
 
+  /** Hands a circle over to another teacher, keeping the teacher history, as PUT /teacher does. */
+  const assignTeacher = new AssignTeacherUseCase(
+    access,
+    bed.circles,
+    bed.resolver,
+    bed.profiles,
+    bed.teacherAssignments,
+    bed.clock,
+  );
+
   async function archive(circle: Circle): Promise<void> {
     circle.archive(bed.clock);
     await bed.circles.save(circle);
@@ -131,6 +143,7 @@ export async function studentsTestBed() {
     otherTeacher: other.teacher,
     seedStudent,
     addCircle,
+    assignTeacher,
     archive,
     accountIdOf,
   };

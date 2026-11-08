@@ -8,6 +8,11 @@ import { AccountByPhoneResolver, AccountProfiles } from '../../identity';
 import { Circle } from '../domain/circle';
 import { CIRCLE_REPOSITORY, type CircleRepository } from './circle.repository.port';
 import { type CircleWithInvite, withTeacherInvite } from './circle-with-invite';
+import {
+  TEACHER_ASSIGNMENT_REPOSITORY,
+  type TeacherAssignmentRepository,
+} from './teacher-assignment.repository.port';
+import { recordTeacherHandover } from './teacher-handover';
 
 export interface CreateCircleCommand {
   name: string;
@@ -16,7 +21,10 @@ export interface CreateCircleCommand {
   scheduleDays: readonly number[];
 }
 
-/** The mosque's manager adds a circle with its teacher's phone number (may be their own). */
+/**
+ * The mosque's manager adds a circle with its teacher's phone number (may be their own). The
+ * teacher's first assignment starts the circle's teacher history in the same transaction.
+ */
 @Injectable()
 export class CreateCircleUseCase {
   constructor(
@@ -24,6 +32,8 @@ export class CreateCircleUseCase {
     @Inject(CIRCLE_REPOSITORY) private readonly circles: CircleRepository,
     private readonly accounts: AccountByPhoneResolver,
     private readonly profiles: AccountProfiles,
+    @Inject(TEACHER_ASSIGNMENT_REPOSITORY)
+    private readonly assignments: TeacherAssignmentRepository,
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
@@ -54,6 +64,7 @@ export class CreateCircleUseCase {
       this.clock,
     );
     await this.circles.save(circle);
+    await recordTeacherHandover(this.assignments, circle.id, circle.teacherAccountId, this.clock);
     const profile = await this.profiles.byId(circle.teacherAccountId);
     return withTeacherInvite({ circle, teacher: profile }, teacher);
   }
