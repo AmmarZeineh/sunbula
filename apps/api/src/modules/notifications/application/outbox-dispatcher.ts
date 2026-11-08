@@ -183,8 +183,8 @@ export class OutboxDispatcher {
       const { from, to, grade, recitationId, studentId } = event.payload;
       const text = recitationRecordedText({
         ...named,
-        from: { surahName: this.mushaf.surahNameAr(from.surah), ayah: from.ayah },
-        to: { surahName: this.mushaf.surahNameAr(to.surah), ayah: to.ayah },
+        from: { ...from, surahName: this.mushaf.surahNameAr(from.surah) },
+        to: { ...to, surahName: this.mushaf.surahNameAr(to.surah) },
         grade,
       });
       return { ...text, data: { type: event.type, studentId, recitationId } };

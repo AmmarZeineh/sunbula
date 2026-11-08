@@ -17,9 +17,16 @@ interface StudentDay {
   today: string;
 }
 
+/** An ayah by surah number (1–114, compared) and surah name (shown). */
+export interface NamedAyah {
+  surah: number;
+  surahName: string;
+  ayah: number;
+}
+
 export interface RecitationTextInput extends StudentDay {
-  from: { surahName: string; ayah: number };
-  to: { surahName: string; ayah: number };
+  from: NamedAyah;
+  to: NamedAyah;
   grade: Grade;
 }
 
@@ -64,9 +71,7 @@ function rangeText(input: RecitationTextInput): string {
   const { from, to } = input;
   const start = `${from.surahName} ${arabicDigits(from.ayah)}`;
   const end =
-    from.surahName === to.surahName
-      ? arabicDigits(to.ayah)
-      : `${to.surahName} ${arabicDigits(to.ayah)}`;
+    from.surah === to.surah ? arabicDigits(to.ayah) : `${to.surahName} ${arabicDigits(to.ayah)}`;
   return `${start} إلى ${end}`;
 }
 

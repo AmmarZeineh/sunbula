@@ -6,8 +6,8 @@ const recitation = {
   studentName: 'عمر',
   date: TODAY,
   today: TODAY,
-  from: { surahName: 'الفاتحة', ayah: 7 },
-  to: { surahName: 'البقرة', ayah: 15 },
+  from: { surah: 1, surahName: 'الفاتحة', ayah: 7 },
+  to: { surah: 2, surahName: 'البقرة', ayah: 15 },
   grade: 'VERY_GOOD' as const,
 };
 
@@ -17,7 +17,7 @@ describe('notification text', () => {
   it('male recitation text', () => {
     expect(recitationRecordedText({ ...recitation, gender: 'MALE' })).toEqual({
       title: 'عمر',
-      body: 'سمّع عمر اليوم الفاتحة ٧ إلى البقرة ١٥، التقدير: جيد جداً',
+      body: 'سمّع عمر اليوم الفاتحة ٧ إلى البقرة ١٥، التقدير: جيد جدًا',
     });
   });
 
@@ -26,14 +26,14 @@ describe('notification text', () => {
       recitationRecordedText({ ...recitation, studentName: 'مريم', gender: 'FEMALE' }),
     ).toEqual({
       title: 'مريم',
-      body: 'سمّعت مريم اليوم الفاتحة ٧ إلى البقرة ١٥، التقدير: جيد جداً',
+      body: 'سمّعت مريم اليوم الفاتحة ٧ إلى البقرة ١٥، التقدير: جيد جدًا',
     });
   });
 
   it('null gender keeps neutral text', () => {
     expect(recitationRecordedText({ ...recitation, gender: null })).toEqual({
       title: 'تسميع جديد لـ عمر',
-      body: 'الفاتحة ٧ إلى البقرة ١٥، التقدير: جيد جداً',
+      body: 'الفاتحة ٧ إلى البقرة ١٥، التقدير: جيد جدًا',
     });
     expect(absenceRecordedText({ ...absence, gender: null })).toEqual({
       title: 'عمر',
@@ -44,21 +44,21 @@ describe('notification text', () => {
   it('same-surah range collapses', () => {
     const sameSurah = {
       ...recitation,
-      from: { surahName: 'النبإ', ayah: 1 },
-      to: { surahName: 'النبإ', ayah: 40 },
+      from: { surah: 78, surahName: 'النبإ', ayah: 1 },
+      to: { surah: 78, surahName: 'النبإ', ayah: 40 },
     };
     expect(recitationRecordedText({ ...sameSurah, gender: 'MALE' }).body).toBe(
-      'سمّع عمر اليوم النبإ ١ إلى ٤٠، التقدير: جيد جداً',
+      'سمّع عمر اليوم النبإ ١ إلى ٤٠، التقدير: جيد جدًا',
     );
     expect(recitationRecordedText({ ...sameSurah, gender: null }).body).toBe(
-      'النبإ ١ إلى ٤٠، التقدير: جيد جداً',
+      'النبإ ١ إلى ٤٠، التقدير: جيد جدًا',
     );
   });
 
   it('not-today uses the date', () => {
     expect(
       recitationRecordedText({ ...recitation, gender: 'FEMALE', date: '2026-11-09' }).body,
-    ).toBe('سمّعت عمر يوم ٩ نوفمبر الفاتحة ٧ إلى البقرة ١٥، التقدير: جيد جداً');
+    ).toBe('سمّعت عمر يوم ٩ نوفمبر الفاتحة ٧ إلى البقرة ١٥، التقدير: جيد جدًا');
     expect(absenceRecordedText({ ...absence, gender: 'MALE', date: '2026-01-31' }).body).toBe(
       'غاب عمر يوم ٣١ يناير عن الفجر',
     );
@@ -77,7 +77,7 @@ describe('notification text', () => {
 
   it.each([
     ['EXCELLENT', 'ممتاز'],
-    ['VERY_GOOD', 'جيد جداً'],
+    ['VERY_GOOD', 'جيد جدًا'],
     ['GOOD', 'جيد'],
     ['REPEAT', 'يُعاد'],
   ] as const)('recitation graded %s ends with %s', (grade, label) => {

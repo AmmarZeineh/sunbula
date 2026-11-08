@@ -266,8 +266,8 @@ describe('recitation use cases', () => {
       const { submit, sessions, student, teacherA, circleA, circleB } = await setup();
       const own = '019a5000-0000-7000-8000-0000000000aa';
       const otherCircles = '019a5000-0000-7000-8000-0000000000bb';
-      sessions.circleOfSession.set(own, circleA.id);
-      sessions.circleOfSession.set(otherCircles, circleB.id);
+      sessions.knownSessions.set(own, { circleId: circleA.id, date: '2026-11-04' });
+      sessions.knownSessions.set(otherCircles, { circleId: circleB.id, date: '2026-11-04' });
       for (const sessionId of [otherCircles, UNKNOWN_ID]) {
         await expect(
           submit.execute(teacherA, student.id, submission({ sessionId })),
@@ -275,6 +275,16 @@ describe('recitation use cases', () => {
       }
       const { view } = await submit.execute(teacherA, student.id, submission({ sessionId: own }));
       expect(view.recitation.toProps().sessionId).toBe(own);
+    });
+
+    it("sessionId recitation uses the session's date", async () => {
+      const { submit, sessions, outbox, student, teacherA, circleA } = await setup();
+      const yesterdays = '019a5000-0000-7000-8000-0000000000cc';
+      sessions.knownSessions.set(yesterdays, { circleId: circleA.id, date: '2026-11-03' });
+      await submit.execute(teacherA, student.id, submission({ sessionId: yesterdays }));
+      expect(outbox.events.map((e) => e.payload)).toEqual([
+        expect.objectContaining({ date: '2026-11-03' }),
+      ]);
     });
 
     it('refuses a deactivated student → 409 STUDENT_INACTIVE', async () => {

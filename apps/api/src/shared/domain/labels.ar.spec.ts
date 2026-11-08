@@ -4,7 +4,7 @@ describe('labels.ar', () => {
   it('labels every grade in Arabic', () => {
     expect(GRADE_LABEL_AR).toEqual({
       EXCELLENT: 'ممتاز',
-      VERY_GOOD: 'جيد جداً',
+      VERY_GOOD: 'جيد جدًا',
       GOOD: 'جيد',
       REPEAT: 'يُعاد',
     });
