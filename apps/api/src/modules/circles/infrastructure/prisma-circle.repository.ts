@@ -35,8 +35,10 @@ export class PrismaCircleRepository implements CircleRepository {
 
   async findByIdForUpdate(id: string): Promise<Circle | null> {
     if (!isUuid(id)) return null;
+    // NO KEY: circle writes never change a key, so inserts referencing the circle (enrollments,
+    // sessions, records) need not wait for this lock.
     const locked = await this.txHost.tx.$queryRaw<{ id: string }[]>`
-      SELECT "id" FROM "Circle" WHERE "id" = ${id}::uuid FOR UPDATE`;
+      SELECT "id" FROM "Circle" WHERE "id" = ${id}::uuid FOR NO KEY UPDATE`;
     // Read after the lock is granted, so the state is the one the previous writer committed.
     return locked.length > 0 ? this.findById(id) : null;
   }

@@ -314,15 +314,29 @@ describe('transfers between mosques', () => {
       where: { studentId: student.id, endedAt: null },
     });
     expect(open.map((e) => e.circleId)).toEqual([circleB]);
+    const revisions = await t.prisma.revision.findMany({ where: { entityId: student.id } });
+    expect(revisions).toEqual([
+      expect.objectContaining({
+        entityType: 'STUDENT',
+        editedBy: managerB.accountId,
+        before: { status: 'INACTIVE', currentCircleId: null },
+        after: { status: 'ACTIVE', currentCircleId: circleB },
+      }),
+    ]);
     await as(guardianToken).get(`/students/${student.id}`).expect(200);
   });
 
-  it('reactivates on redeem a student deactivated after the family made the code', async () => {
+  it("deactivation revokes the family's open code: its redeem gets 409 TRANSFER_CODE_REVOKED", async () => {
     const { student, guardianToken } = await studentWithGuardian();
     const code = await createCode(guardianToken, student.id);
     await as(managerA.accessToken).post(`/students/${student.id}/deactivate`).expect(200);
-    const r = await transfer(code).expect(201);
-    expect(r.body.student).toMatchObject({ status: 'ACTIVE', currentCircleId: circleB });
+    const rows = await t.prisma.transferCode.findMany({ where: { studentId: student.id } });
+    expect(rows).toEqual([
+      expect.objectContaining({ revokedAt: expect.any(Date), revokedBy: managerA.accountId }),
+    ]);
+    await expectError(transfer(code), 409, 'TRANSFER_CODE_REVOKED');
+    const stored = await t.prisma.student.findUniqueOrThrow({ where: { id: student.id } });
+    expect(stored.status).toBe('INACTIVE');
   });
 
   it('validates the body and ids', async () => {

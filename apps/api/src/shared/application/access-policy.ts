@@ -118,6 +118,14 @@ export class AccessPolicy {
     await this.studentViewScope(actor, studentId);
   }
 
+  /**
+   * The actor gets the current view of the student (see studentViewScope): its placement and
+   * guardians. 403 NOT_ALLOWED for the history view.
+   */
+  async assertCurrentViewOfStudent(actor: Actor, studentId: string): Promise<void> {
+    if ((await this.studentViewScope(actor, studentId)) !== 'current') throw notAllowed();
+  }
+
   /** Same rule and errors as assertCanViewStudent, telling which view the actor gets. */
   async studentViewScope(actor: Actor, studentId: string): Promise<StudentViewScope> {
     const placement = await this.read.studentPlacement(studentId);

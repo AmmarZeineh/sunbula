@@ -80,7 +80,8 @@ export class StudentsController {
     HttpStatus.OK,
     ReplayedStudentResponseDto,
     'A retry with the same idempotencyKey (`replayed: true`): the first student, and only the ' +
-      'guardian numbers, since invite codes are shown once.',
+      'guardian numbers, since invite codes are shown once. Keys do not expire; a retry by an ' +
+      "actor who no longer gets the student's current view is 403 NOT_ALLOWED.",
   )
   async create(
     @CurrentActor() actor: Actor,

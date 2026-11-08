@@ -2,6 +2,10 @@ import { Inject, Injectable } from '@nestjs/common';
 import { Transactional } from '@nestjs-cls/transactional';
 import { AccessPolicy } from '../../../shared/application/access-policy';
 import type { Actor } from '../../../shared/application/actor';
+import {
+  REVISION_REPOSITORY,
+  type RevisionRepository,
+} from '../../../shared/application/revision.repository.port';
 import { circleNotFound } from '../../../shared/domain/circle-errors';
 import { CLOCK, type Clock } from '../../../shared/domain/clock';
 import {
@@ -12,6 +16,7 @@ import { InviteCode } from '../../identity';
 import { invalidTransferCode } from '../domain/errors';
 import type { Student } from '../domain/student';
 import { lockStudent } from './load-student';
+import { placementOf, reactivationRevision } from './reactivation-revision';
 import { STUDENT_REPOSITORY, type StudentRepository } from './student.repository.port';
 import {
   TRANSFER_CODE_REPOSITORY,
@@ -27,8 +32,8 @@ export interface RedeemTransferCommand {
 /**
  * The manager of the receiving mosque enrolls a released student in one of its active circles
  * with the family's transfer code: the old enrollment ends (a deactivated student has none and
- * becomes ACTIVE again), a new one opens, the student's current mosque and circle change;
- * guardians stay. The old mosque keeps its history (see AccessPolicy.studentViewScope /
+ * becomes ACTIVE again, with a STUDENT Revision as for a reactivation), a new one opens, the
+ * student's current mosque and circle change; guardians stay. The old mosque keeps its history (see AccessPolicy.studentViewScope /
  * canViewRecord).
  *
  * Errors, in order: 404/403 for the target mosque, 409 MOSQUE_DEACTIVATED, 400
@@ -44,6 +49,7 @@ export class RedeemTransferUseCase {
     @Inject(STUDENT_REPOSITORY) private readonly students: StudentRepository,
     @Inject(CIRCLE_REPOSITORY) private readonly circles: CircleRepository,
     @Inject(TRANSFER_CODE_REPOSITORY) private readonly transferCodes: TransferCodeRepository,
+    @Inject(REVISION_REPOSITORY) private readonly revisions: RevisionRepository,
     @Inject(TRANSFER_SETTINGS) private readonly settings: TransferSettings,
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
@@ -68,10 +74,15 @@ export class RedeemTransferUseCase {
     // Locked so an archive of the target running at the same time cannot miss this student.
     const circle = await this.circles.findByIdForUpdate(command.circleId);
     if (!circle) throw circleNotFound();
+    const wasActive = student.isActive;
+    const before = placementOf(student);
     student.transferTo(mosqueId, circle, this.clock);
 
     await this.transferCodes.save(transferCode);
     await this.students.save(student);
+    if (!wasActive) {
+      await this.revisions.add(reactivationRevision(student, before, actor.accountId, this.clock));
+    }
     return student;
   }
 }

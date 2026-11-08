@@ -13,10 +13,10 @@ export class PrismaTransferCodeRepository implements TransferCodeRepository {
     return row ? TransferCode.restore(row) : null;
   }
 
-  async revokeOpenForStudent(studentId: string, at: Date): Promise<void> {
+  async revokeOpenForStudent(studentId: string, by: string, at: Date): Promise<void> {
     await this.txHost.tx.transferCode.updateMany({
       where: { studentId, usedAt: null, revokedAt: null },
-      data: { revokedAt: at },
+      data: { revokedAt: at, revokedBy: by },
     });
   }
 
@@ -25,7 +25,7 @@ export class PrismaTransferCodeRepository implements TransferCodeRepository {
     await this.txHost.tx.transferCode.upsert({
       where: { id },
       create: { id, ...data },
-      update: { usedAt: data.usedAt, revokedAt: data.revokedAt },
+      update: { usedAt: data.usedAt, revokedAt: data.revokedAt, revokedBy: data.revokedBy },
     });
   }
 }

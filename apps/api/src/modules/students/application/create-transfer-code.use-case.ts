@@ -49,7 +49,7 @@ export class CreateTransferCodeUseCase {
     if (asManager) await this.access.assertMosqueWritable(student.currentMosqueId);
     else student.assertActive();
 
-    await this.transferCodes.revokeOpenForStudent(student.id, this.clock.now());
+    await this.transferCodes.revokeOpenForStudent(student.id, actor.accountId, this.clock.now());
     const { plain, hash } = InviteCode.generate(this.settings.codePepper);
     const transferCode = TransferCode.issue(
       { studentId: student.id, codeHash: hash, createdBy: actor.accountId },

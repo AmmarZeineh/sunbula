@@ -4,10 +4,12 @@ import {
   CreateStudentUseCase,
   type NewStudent,
 } from '../../src/modules/students/application/create-student.use-case';
+import { DeactivateStudentUseCase } from '../../src/modules/students/application/deactivate-student.use-case';
 import type { Student } from '../../src/modules/students/domain/student';
 import { AccessPolicy } from '../../src/shared/application/access-policy';
 import type { Actor } from '../../src/shared/application/actor';
 import { PhoneNumber } from '../../src/shared/domain/phone-number';
+import { InMemoryRevisions } from './attendance-fakes';
 import { circlesTestBed } from './circles-test-bed';
 import { isStaff, rolesConfinedToMosque } from './confinement';
 import { FakeAccessRead } from './mosque-fakes';
@@ -15,6 +17,7 @@ import {
   InMemoryGuardianships,
   InMemoryStudentCreationKeys,
   InMemoryStudents,
+  InMemoryTransferCodes,
   studentAccessLookup,
 } from './student-fakes';
 
@@ -30,6 +33,7 @@ export function asNew(result: CreatedStudent): NewStudent {
  * Wires students use cases against in-memory stores: mosque `mosque` (manager `manager`) has
  * circles `circleA` (teacher `teacherA`) and `circleB` (teacher `teacherB`); `otherMosque`
  * (manager `otherManager`) has `otherCircle` (teacher `otherTeacher`). Teachers have passwords.
+ * `deactivate` revokes into `transferCodes`, the store the transfer use cases should share.
  */
 export async function studentsTestBed() {
   const bed = circlesTestBed();
@@ -72,6 +76,9 @@ export async function studentsTestBed() {
   const other = await addCircle(bed.otherMosque.id, 'Other', '+963944000012');
 
   const creationKeys = new InMemoryStudentCreationKeys();
+  const transferCodes = new InMemoryTransferCodes();
+  const revisions = new InMemoryRevisions();
+  const deactivate = new DeactivateStudentUseCase(access, students, transferCodes, bed.clock);
   const create = new CreateStudentUseCase(
     access,
     students,
@@ -113,6 +120,9 @@ export async function studentsTestBed() {
     access,
     create,
     creationKeys,
+    transferCodes,
+    revisions,
+    deactivate,
     circleA: a.circle,
     circleB: b.circle,
     otherCircle: other.circle,

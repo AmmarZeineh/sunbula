@@ -2,6 +2,7 @@ jest.mock('@nestjs-cls/transactional', () => ({ Transactional: () => () => undef
 
 import { asNew, studentsTestBed } from '../../../../test/support/students-test-bed';
 import { PhoneNumber } from '../../../shared/domain/phone-number';
+import { MoveStudentUseCase } from './move-student.use-case';
 
 const guardians = (...phones: string[]) => phones.map((phone) => ({ phone, name: 'Fatima Saleh' }));
 
@@ -220,6 +221,41 @@ describe('CreateStudentUseCase', () => {
       const { create, circleA, teacherA, teacherB } = await studentsTestBed();
       await create.execute(teacherA, circleA.id, body());
       await expect(create.execute(teacherB, circleA.id, body())).rejects.toMatchObject({
+        code: 'NOT_ALLOWED',
+      });
+    });
+
+    it("answers a late retry only to who still sees the student's current placement", async () => {
+      const bed = await studentsTestBed();
+      const { create, circleA, circleB, teacherA, manager } = bed;
+      const first = await create.execute(teacherA, circleA.id, body());
+      await new MoveStudentUseCase(bed.access, bed.students, bed.circles, bed.clock).execute(
+        manager,
+        first.student.id,
+        circleB.id,
+      );
+      // Teacher A still teaches circle A, but no longer the student: as for a recitation retry.
+      await expect(create.execute(teacherA, circleA.id, body())).rejects.toMatchObject({
+        code: 'NOT_ALLOWED',
+        kind: 'forbidden',
+      });
+      await expect(create.execute(manager, circleA.id, body())).resolves.toMatchObject({
+        created: false,
+        student: expect.objectContaining({ currentCircleId: circleB.id }),
+      });
+    });
+
+    it('answers a raced key from the winner only to who still sees the student', async () => {
+      const bed = await studentsTestBed();
+      const { create, creationKeys, circleA, circleB, teacherA, manager } = bed;
+      const winner = await create.execute(teacherA, circleA.id, body());
+      await new MoveStudentUseCase(bed.access, bed.students, bed.circles, bed.clock).execute(
+        manager,
+        winner.student.id,
+        circleB.id,
+      );
+      creationKeys.hideNextLookup = true;
+      await expect(create.execute(teacherA, circleA.id, body())).rejects.toMatchObject({
         code: 'NOT_ALLOWED',
       });
     });

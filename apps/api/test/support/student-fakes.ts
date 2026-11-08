@@ -166,10 +166,10 @@ export class InMemoryTransferCodes implements TransferCodeRepository {
     const row = [...this.rows.values()].find((c) => c.codeHash === codeHash);
     return row ? TransferCode.restore(row) : null;
   }
-  async revokeOpenForStudent(studentId: string, at: Date): Promise<void> {
+  async revokeOpenForStudent(studentId: string, by: string, at: Date): Promise<void> {
     for (const row of this.rows.values()) {
       if (row.studentId === studentId && row.usedAt === null && row.revokedAt === null) {
-        this.rows.set(row.id, { ...row, revokedAt: at });
+        this.rows.set(row.id, { ...row, revokedAt: at, revokedBy: by });
       }
     }
   }

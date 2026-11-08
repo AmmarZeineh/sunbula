@@ -42,9 +42,10 @@ describe('TransferCode', () => {
 
   it('refuses a revoked code with 409 TRANSFER_CODE_REVOKED, keeping the first revocation', () => {
     const code = issue();
-    code.revoke(clock);
-    code.revoke(at('2026-11-08T00:00:00Z'));
+    code.revoke('guardian-1', clock);
+    code.revoke('manager-1', at('2026-11-08T00:00:00Z'));
     expect(code.revokedAt).toEqual(issuedAt);
+    expect(code.revokedBy).toBe('guardian-1');
     expect(() => code.redeem(clock)).toThrow(
       expect.objectContaining({ code: 'TRANSFER_CODE_REVOKED', kind: 'conflict' }),
     );

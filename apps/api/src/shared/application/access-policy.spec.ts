@@ -301,6 +301,16 @@ describe('AccessPolicy', () => {
     });
   });
 
+  describe('assertCurrentViewOfStudent', () => {
+    it('passes for current access, refuses the history view and outsiders', async () => {
+      for (const actor of [guardian, manager, teacher]) {
+        await expect(policy.assertCurrentViewOfStudent(actor, 'student')).resolves.toBeUndefined();
+      }
+      await expectNotAllowed(policy.assertCurrentViewOfStudent(oldManager, 'student'));
+      await expectNotAllowed(policy.assertCurrentViewOfStudent(otherManager, 'student'));
+    });
+  });
+
   describe('reissueInviteDecision', () => {
     const active = (accountId: string) => ({ accountId, hasPassword: true });
     const pending = (accountId: string) => ({ accountId, hasPassword: false });

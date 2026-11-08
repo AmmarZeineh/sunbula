@@ -71,7 +71,8 @@ const byE164 = (a: ParsedGuardian, b: ParsedGuardian) =>
  * circle, name and guardians, numbers in any format) returns the first student and writes
  * nothing; the key with anything else is 409 IDEMPOTENCY_KEY_REUSED. Invite codes are stored
  * hashed and shown once, so a retry (a ReplayedStudent) lists only the guardian numbers (reissue
- * codes per guardian). Runs under the circle's row lock, so a retry waits for the first request and finds
+ * codes per guardian). A replay also needs the actor's current view of the student (see
+ * replay). Runs under the circle's row lock, so a retry waits for the first request and finds
  * its key; a key raced from another circle loses on the primary key, rolls back and is answered
  * from the winner's row.
  */
@@ -100,7 +101,7 @@ export class CreateStudentUseCase {
       // every check in the attempt, so only the comparison with the winner remains.
       const winner = await this.keys.find(error.idempotencyKey);
       if (!winner) throw error;
-      return this.replay(winner, circleId, command);
+      return this.replay(actor, winner, circleId, command);
     }
   }
 
@@ -120,7 +121,7 @@ export class CreateStudentUseCase {
     const key = command.idempotencyKey;
     if (key !== undefined) {
       const existing = await this.keys.find(key);
-      if (existing) return this.replay(existing, circle.id, command);
+      if (existing) return this.replay(actor, existing, circle.id, command);
     }
 
     const student = Student.create({ fullName: command.fullName, circle }, this.clock);
@@ -159,8 +160,14 @@ export class CreateStudentUseCase {
     return { created: true, student, invites };
   }
 
-  /** The student the key names, if this request repeats the one that created it. */
+  /**
+   * The student the key names, if this request repeats the one that created it, and only to an
+   * actor who still gets the student's current view (403 NOT_ALLOWED otherwise): a late retry
+   * after a move or transfer must not show the old teacher where the student is now. Keys do
+   * not expire, like recitation keys, whose replay also needs the actor's current access.
+   */
   private async replay(
+    actor: Actor,
     existing: StudentCreationKey,
     circleId: string,
     command: CreateStudentCommand,
@@ -171,6 +178,7 @@ export class CreateStudentUseCase {
     }
     const student = await this.students.findById(existing.studentId);
     if (!student) throw studentNotFound();
+    await this.access.assertCurrentViewOfStudent(actor, student.id);
     return {
       created: false,
       student,

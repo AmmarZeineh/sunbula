@@ -11,9 +11,10 @@ export interface TaughtCircle {
 export interface CircleRepository {
   findById(id: string): Promise<Circle | null>;
   /**
-   * Like findById, but locks the circle row (SELECT ... FOR UPDATE) until the surrounding
+   * Like findById, but locks the circle row (SELECT ... FOR NO KEY UPDATE) until the surrounding
    * transaction ends. Circle writes and placing a student in a circle (create, move) load
    * through it, so archiving cannot race a student into the circle (CIRCLE_HAS_STUDENTS).
+   * Inserts of rows that reference the circle do not wait for it.
    */
   findByIdForUpdate(id: string): Promise<Circle | null>;
   /** The mosque's circles, oldest first; archived ones only when asked for. */
