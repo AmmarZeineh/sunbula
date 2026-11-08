@@ -276,6 +276,19 @@ describe('students and guardians', () => {
       expect(await t.prisma.student.count({ where: { fullName: 'Raced' } })).toBe(1);
     });
 
+    it("answers a late retry only to who still sees the student's current placement", async () => {
+      const body = { fullName: 'Moved', guardians: named([newPhone()]), idempotencyKey: newKey() };
+      const first = await create(circleA1, body).expect(201);
+      const id = (first.body as CreatedBody).student.id;
+      await as(managerA.accessToken)
+        .post(`/students/${id}/move`, { circleId: circleA2 })
+        .expect(200);
+      const late = await create(circleA1, body).expect(403);
+      expect(late.body.error.code).toBe('NOT_ALLOWED');
+      const byManager = await create(circleA1, body, managerA).expect(200);
+      expect(byManager.body.student).toMatchObject({ id, currentCircleId: circleA2 });
+    });
+
     it('rejects a malformed key → 400 VALIDATION_FAILED', async () => {
       const r = await create(circleA1, {
         fullName: 'Bad',

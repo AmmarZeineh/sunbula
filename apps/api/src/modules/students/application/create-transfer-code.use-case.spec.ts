@@ -1,21 +1,18 @@
 jest.mock('@nestjs-cls/transactional', () => ({ Transactional: () => () => undefined }));
 
-import { InMemoryTransferCodes } from '../../../../test/support/student-fakes';
 import { UNKNOWN_ID, studentsTestBed } from '../../../../test/support/students-test-bed';
 import { InviteCode } from '../../identity';
 import { CreateTransferCodeUseCase } from './create-transfer-code.use-case';
-import { DeactivateStudentUseCase } from './deactivate-student.use-case';
 
 const PEPPER = 'transfer-pepper';
 const GUARDIAN_PHONE = '+963944000100';
 
 async function setup() {
   const bed = await studentsTestBed();
-  const transferCodes = new InMemoryTransferCodes();
+  const { transferCodes } = bed;
   const student = await bed.seedStudent([GUARDIAN_PHONE]);
   return {
     ...bed,
-    transferCodes,
     student,
     guardian: { accountId: await bed.accountIdOf(GUARDIAN_PHONE) },
     createCode: new CreateTransferCodeUseCase(
@@ -58,8 +55,35 @@ describe('CreateTransferCodeUseCase', () => {
     clock.set(new Date('2026-11-08T09:00:00Z'));
     await createCode.execute(manager, student.id);
     const [older, newer] = transferCodes.ofStudent(student.id);
-    expect(older?.revokedAt).toEqual(new Date('2026-11-08T09:00:00Z'));
-    expect(newer?.revokedAt).toBeNull();
+    expect(older).toMatchObject({
+      revokedAt: new Date('2026-11-08T09:00:00Z'),
+      revokedBy: manager.accountId,
+    });
+    expect(newer).toMatchObject({ revokedAt: null, revokedBy: null });
+  });
+
+  it('is revoked when the manager deactivates the student, recording who', async () => {
+    const { createCode, transferCodes, student, guardian, manager, deactivate, clock } =
+      await setup();
+    await createCode.execute(guardian, student.id);
+    clock.set(new Date('2026-11-08T09:00:00Z'));
+    await deactivate.execute(manager, student.id);
+    expect(transferCodes.ofStudent(student.id)).toEqual([
+      expect.objectContaining({
+        revokedAt: new Date('2026-11-08T09:00:00Z'),
+        revokedBy: manager.accountId,
+      }),
+    ]);
+  });
+
+  it("keeps the manager's code for a deactivated student when deactivate is repeated", async () => {
+    const { createCode, transferCodes, student, manager, deactivate } = await setup();
+    await deactivate.execute(manager, student.id);
+    await createCode.execute(manager, student.id);
+    await deactivate.execute(manager, student.id);
+    expect(transferCodes.ofStudent(student.id)).toEqual([
+      expect.objectContaining({ revokedAt: null }),
+    ]);
   });
 
   it.each([
@@ -90,8 +114,8 @@ describe('CreateTransferCodeUseCase', () => {
   });
 
   it('lets only the last manager release a deactivated student; a guardian gets 409', async () => {
-    const { createCode, student, guardian, manager, access, students, clock } = await setup();
-    await new DeactivateStudentUseCase(access, students, clock).execute(manager, student.id);
+    const { createCode, student, guardian, manager, deactivate } = await setup();
+    await deactivate.execute(manager, student.id);
     await expect(createCode.execute(guardian, student.id)).rejects.toMatchObject({
       code: 'STUDENT_INACTIVE',
       kind: 'conflict',
@@ -100,20 +124,18 @@ describe('CreateTransferCodeUseCase', () => {
   });
 
   it('lets a manager who is also a guardian release a deactivated student', async () => {
-    const { createCode, transferCodes, seedStudent, manager, access, students, clock, accounts } =
-      await setup();
+    const { createCode, transferCodes, seedStudent, manager, deactivate, accounts } = await setup();
     const managerPhone = (await accounts.findById(manager.accountId))?.phone;
     if (!managerPhone) throw new Error('manager has no account');
     const child = await seedStudent([managerPhone]);
-    await new DeactivateStudentUseCase(access, students, clock).execute(manager, child.id);
+    await deactivate.execute(manager, child.id);
     await expect(createCode.execute(manager, child.id)).resolves.toHaveProperty('code');
     expect(transferCodes.ofStudent(child.id)).toHaveLength(1);
   });
 
   it('refuses the manager to release a deactivated student while the mosque is deactivated', async () => {
-    const { createCode, student, manager, access, students, clock, deactivateMosque } =
-      await setup();
-    await new DeactivateStudentUseCase(access, students, clock).execute(manager, student.id);
+    const { createCode, student, manager, deactivate, deactivateMosque } = await setup();
+    await deactivate.execute(manager, student.id);
     await deactivateMosque();
     await expect(createCode.execute(manager, student.id)).rejects.toMatchObject({
       code: 'MOSQUE_DEACTIVATED',
@@ -121,9 +143,8 @@ describe('CreateTransferCodeUseCase', () => {
   });
 
   it('refuses the teacher and another manager for a deactivated student', async () => {
-    const { createCode, student, manager, teacherA, otherManager, access, students, clock } =
-      await setup();
-    await new DeactivateStudentUseCase(access, students, clock).execute(manager, student.id);
+    const { createCode, student, manager, teacherA, otherManager, deactivate } = await setup();
+    await deactivate.execute(manager, student.id);
     for (const actor of [teacherA, otherManager]) {
       await expect(createCode.execute(actor, student.id)).rejects.toMatchObject({
         code: 'NOT_ALLOWED',

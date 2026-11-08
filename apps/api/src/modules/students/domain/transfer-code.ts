@@ -12,6 +12,8 @@ export interface TransferCodeProps {
   expiresAt: Date;
   usedAt: Date | null;
   revokedAt: Date | null;
+  /** Who replaced the code with a newer one, or deactivated the student; null while open. */
+  revokedBy: string | null;
   /** The guardian or manager who released the student. */
   createdBy: string;
   createdAt: Date;
@@ -19,7 +21,8 @@ export interface TransferCodeProps {
 
 /**
  * A family's consent to move a student to another mosque: whoever holds the code may enroll
- * the student in their mosque, once, within 7 days. A newer code revokes the older ones.
+ * the student in their mosque, once, within 7 days. A newer code revokes the older ones, and so
+ * does deactivating the student.
  */
 export class TransferCode {
   private constructor(private props: TransferCodeProps) {}
@@ -35,6 +38,7 @@ export class TransferCode {
       expiresAt: new Date(createdAt.getTime() + TRANSFER_CODE_VALIDITY_MS),
       usedAt: null,
       revokedAt: null,
+      revokedBy: null,
       createdAt,
     });
   }
@@ -58,6 +62,9 @@ export class TransferCode {
   get revokedAt(): Date | null {
     return this.props.revokedAt;
   }
+  get revokedBy(): string | null {
+    return this.props.revokedBy;
+  }
 
   /** 409 TRANSFER_CODE_REVOKED / _USED / _EXPIRED, checked in that order; else marks it used. */
   redeem(clock: Clock): void {
@@ -68,9 +75,11 @@ export class TransferCode {
     this.props.usedAt = now;
   }
 
-  /** Idempotent: a repeated call keeps the first revocation time. */
-  revoke(clock: Clock): void {
-    this.props.revokedAt ??= clock.now();
+  /** Idempotent: a repeated call keeps the first revocation's time and author. */
+  revoke(by: string, clock: Clock): void {
+    if (this.props.revokedAt) return;
+    this.props.revokedAt = clock.now();
+    this.props.revokedBy = by;
   }
 
   toProps(): TransferCodeProps {

@@ -1,9 +1,7 @@
 jest.mock('@nestjs-cls/transactional', () => ({ Transactional: () => () => undefined }));
 
-import { InMemoryRevisions } from '../../../../test/support/attendance-fakes';
 import { FixedClock } from '../../../../test/support/fixed-clock';
 import { UNKNOWN_ID, studentsTestBed } from '../../../../test/support/students-test-bed';
-import { DeactivateStudentUseCase } from './deactivate-student.use-case';
 import { GetStudentUseCase } from './get-student.use-case';
 import { ListCircleStudentsUseCase } from './list-circle-students.use-case';
 import { ListMosqueStudentsUseCase } from './list-mosque-students.use-case';
@@ -13,16 +11,14 @@ import { RenameStudentUseCase } from './rename-student.use-case';
 
 async function setup() {
   const bed = await studentsTestBed();
-  const revisions = new InMemoryRevisions();
+  const { revisions } = bed;
   return {
     ...bed,
-    revisions,
     get: new GetStudentUseCase(bed.access, bed.students, bed.guardianships),
     listCircle: new ListCircleStudentsUseCase(bed.access, bed.students),
     listMosque: new ListMosqueStudentsUseCase(bed.access, bed.students),
     rename: new RenameStudentUseCase(bed.access, bed.students),
     move: new MoveStudentUseCase(bed.access, bed.students, bed.circles, bed.clock),
-    deactivate: new DeactivateStudentUseCase(bed.access, bed.students, bed.clock),
     reactivate: new ReactivateStudentUseCase(
       bed.access,
       bed.students,

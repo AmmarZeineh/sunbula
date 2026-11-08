@@ -154,11 +154,16 @@ out or hit a deadlock; nothing was written, so the request may simply be retried
   request answers 200 with the first student and `replayed: true` (a new student is 201 with
   `replayed: false`). Invite codes are shown only once, so the replay's `invites` entries carry
   only the guardian numbers, never `invite` or `inviteWithheld`; reissue a code per guardian if
-  the first response was lost.
+  the first response was lost. Keys do not expire, as for recitations; instead a retry is
+  answered only to an actor who still gets the student's current view (its guardians, its
+  current manager or teacher), so a late retry by the old teacher after a move or transfer is
+  403 `NOT_ALLOWED` and does not show where the student is now.
 - A deactivated student keeps its last mosque. That mosque's manager brings it back with
   `POST /students/:id/reactivate` (a circle of the same mosque; recorded as a STUDENT revision),
-  or releases it to another mosque with a transfer code, whose redeem reactivates it. Guardians
-  cannot release a deactivated student.
+  or releases it to another mosque with a transfer code, whose redeem reactivates it (also
+  recorded as a STUDENT revision). Guardians cannot release a deactivated student, and
+  deactivating revokes the student's open transfer codes, so a code the family made before can no
+  longer be redeemed (409 `TRANSFER_CODE_REVOKED`).
 - Mosque-level invite reissues (`POST /students/:id/guardians/:accountId/invite`,
   `POST /circles/:id/teacher/invite`) only serve first logins: for an account that already has a
   password they answer 409 `ACCOUNT_ALREADY_ACTIVE`, whoever asks, because a code lets its holder

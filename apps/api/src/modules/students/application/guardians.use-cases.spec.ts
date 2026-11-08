@@ -3,7 +3,6 @@ jest.mock('@nestjs-cls/transactional', () => ({ Transactional: () => () => undef
 import { UNKNOWN_ID, asNew, studentsTestBed } from '../../../../test/support/students-test-bed';
 import { PhoneNumber } from '../../../shared/domain/phone-number';
 import { AddGuardianUseCase } from './add-guardian.use-case';
-import { DeactivateStudentUseCase } from './deactivate-student.use-case';
 import { IssueGuardianInviteUseCase } from './issue-guardian-invite.use-case';
 import { RemoveGuardianUseCase } from './remove-guardian.use-case';
 
@@ -33,7 +32,6 @@ async function setup() {
       bed.issueInvite,
       bed.accountStatus,
     ),
-    deactivate: new DeactivateStudentUseCase(bed.access, bed.students, bed.clock),
   };
 }
 

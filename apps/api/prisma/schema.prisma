@@ -186,6 +186,9 @@ model TransferCode {
   expiresAt DateTime  @db.Timestamptz(3)
   usedAt    DateTime? @db.Timestamptz(3)
   revokedAt DateTime? @db.Timestamptz(3)
+  /// Who revoked it: the creator of a newer code, or the manager who deactivated the student
+  /// (no FK). Null while open, and for codes revoked before this column existed.
+  revokedBy String?   @db.Uuid
   /// The guardian or manager who created the code (like Invite.issuedBy, no FK).
   createdBy String    @db.Uuid
   createdAt DateTime  @db.Timestamptz(3)

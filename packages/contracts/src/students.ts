@@ -33,7 +33,9 @@ export type GuardianInput = z.infer<typeof guardianInputSchema>;
  * with the student the first request created and writes nothing; the same key with anything
  * else is 409 IDEMPOTENCY_KEY_REUSED. Invite codes are shown once, so a retry's `invites` list
  * the numbers without codes (reissue one with POST /students/:id/guardians/:accountId/invite).
- * 201 when created.
+ * Keys do not expire (as for recitations), but a retry is answered only to an actor who still
+ * gets the student's current view (403 NOT_ALLOWED, e.g. its old teacher after a move). 201 when
+ * created.
  */
 export const createStudentRequestSchema = z.object({
   fullName: studentNameSchema,
@@ -159,8 +161,9 @@ export const addGuardianResponseSchema = z.object({
 export type AddGuardianResponse = z.infer<typeof addGuardianResponseSchema>;
 
 /**
- * POST /students/:id/transfer-codes: shown once; valid 7 days, single use. A deactivated student
- * is released only by the manager of its last mosque; the redeem reactivates it.
+ * POST /students/:id/transfer-codes: shown once; valid 7 days, single use. A newer code, or
+ * deactivating the student, revokes it (409 TRANSFER_CODE_REVOKED on redeem). A deactivated
+ * student is released only by the manager of its last mosque; the redeem reactivates it.
  */
 export const transferCodeResponseSchema = z.object({ code: z.string(), expiresAt: z.string() });
 export type TransferCodeResponse = z.infer<typeof transferCodeResponseSchema>;

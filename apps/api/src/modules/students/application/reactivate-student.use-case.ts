@@ -8,24 +8,18 @@ import {
 } from '../../../shared/application/revision.repository.port';
 import { circleNotFound } from '../../../shared/domain/circle-errors';
 import { CLOCK, type Clock } from '../../../shared/domain/clock';
-import { recordRevision, type RevisionSnapshot } from '../../../shared/domain/revision';
 import {
   CIRCLE_REPOSITORY,
   type CircleRepository,
 } from '../../circles/application/circle.repository.port';
-import type { Student } from '../domain/student';
 import type { StudentDetail } from './get-student.use-case';
 import {
   GUARDIANSHIP_REPOSITORY,
   type GuardianshipRepository,
 } from './guardianship.repository.port';
 import { loadStudentForManagerWrite } from './load-student';
+import { placementOf, reactivationRevision } from './reactivation-revision';
 import { STUDENT_REPOSITORY, type StudentRepository } from './student.repository.port';
-
-/** What a reactivation changes on the student, kept in its Revision row. */
-function placementOf(student: Student): RevisionSnapshot {
-  return { status: student.status, currentCircleId: student.currentCircleId };
-}
 
 /**
  * The manager of a deactivated student's last mosque places it in one of that mosque's active
@@ -57,18 +51,7 @@ export class ReactivateStudentUseCase {
     const before = placementOf(student);
     student.reactivateInto(circle, this.clock);
     await this.students.save(student);
-    await this.revisions.add(
-      recordRevision(
-        {
-          entityType: 'STUDENT',
-          entityId: student.id,
-          editedBy: actor.accountId,
-          before,
-          after: placementOf(student),
-        },
-        this.clock,
-      ),
-    );
+    await this.revisions.add(reactivationRevision(student, before, actor.accountId, this.clock));
     return { student, guardians: await this.guardianships.listActiveWithAccounts(student.id) };
   }
 }

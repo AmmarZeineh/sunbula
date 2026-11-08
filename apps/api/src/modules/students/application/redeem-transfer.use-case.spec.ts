@@ -1,9 +1,7 @@
 jest.mock('@nestjs-cls/transactional', () => ({ Transactional: () => () => undefined }));
 
-import { InMemoryTransferCodes } from '../../../../test/support/student-fakes';
 import { UNKNOWN_ID, studentsTestBed } from '../../../../test/support/students-test-bed';
 import { CreateTransferCodeUseCase } from './create-transfer-code.use-case';
-import { DeactivateStudentUseCase } from './deactivate-student.use-case';
 import { RedeemTransferUseCase } from './redeem-transfer.use-case';
 
 const settings = { codePepper: 'transfer-pepper' };
@@ -11,7 +9,7 @@ const GUARDIAN_PHONE = '+963944000100';
 
 async function setup() {
   const bed = await studentsTestBed();
-  const transferCodes = new InMemoryTransferCodes();
+  const { transferCodes, revisions } = bed;
   const student = await bed.seedStudent([GUARDIAN_PHONE]);
   const guardian = { accountId: await bed.accountIdOf(GUARDIAN_PHONE) };
   const createCode = new CreateTransferCodeUseCase(
@@ -26,6 +24,7 @@ async function setup() {
     bed.students,
     bed.circles,
     transferCodes,
+    revisions,
     settings,
     bed.clock,
   );
@@ -34,7 +33,6 @@ async function setup() {
     redeem.execute(actor, bed.otherMosque.id, { code, circleId });
   return {
     ...bed,
-    transferCodes,
     student,
     guardian,
     transfer,
@@ -166,12 +164,9 @@ describe('RedeemTransferUseCase', () => {
     await expect(bed.transfer(code)).rejects.toMatchObject({ code: 'CIRCLE_ARCHIVED' });
   });
 
-  it('reactivates a deactivated student into the target circle', async () => {
+  it('reactivates a deactivated student into the target circle, with a STUDENT revision', async () => {
     const bed = await setup();
-    await new DeactivateStudentUseCase(bed.access, bed.students, bed.clock).execute(
-      bed.manager,
-      bed.student.id,
-    );
+    await bed.deactivate.execute(bed.manager, bed.student.id);
     const { code } = await bed.createCode.execute(bed.manager, bed.student.id);
     bed.clock.set(new Date('2026-11-10T08:00:00Z'));
     const moved = await bed.transfer(code);
@@ -189,16 +184,34 @@ describe('RedeemTransferUseCase', () => {
         endedAt: null,
       }),
     ]);
+    expect(bed.revisions.rows).toEqual([
+      {
+        id: expect.any(String),
+        entityType: 'STUDENT',
+        entityId: bed.student.id,
+        editedBy: bed.otherManager.accountId,
+        editedAt: new Date('2026-11-10T08:00:00Z'),
+        before: { status: 'INACTIVE', currentCircleId: null },
+        after: { status: 'ACTIVE', currentCircleId: bed.otherCircle.id },
+      },
+    ]);
   });
 
-  it('also reactivates a student deactivated after the family made the code', async () => {
+  it('writes no revision for the transfer of an active student', async () => {
+    const bed = await setup();
+    await bed.transfer(await bed.newCode());
+    expect(bed.revisions.rows).toEqual([]);
+  });
+
+  it("refuses the family's code once the student is deactivated: 409 TRANSFER_CODE_REVOKED", async () => {
     const bed = await setup();
     const code = await bed.newCode();
-    await new DeactivateStudentUseCase(bed.access, bed.students, bed.clock).execute(
-      bed.manager,
-      bed.student.id,
-    );
-    await expect(bed.transfer(code)).resolves.toMatchObject({ status: 'ACTIVE' });
+    await bed.deactivate.execute(bed.manager, bed.student.id);
+    await expect(bed.transfer(code)).rejects.toMatchObject({
+      code: 'TRANSFER_CODE_REVOKED',
+      kind: 'conflict',
+    });
+    expect((await bed.students.findById(bed.student.id))?.status).toBe('INACTIVE');
   });
 
   it('is for the target mosque manager only, before the code is looked at', async () => {

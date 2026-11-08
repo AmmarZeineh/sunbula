@@ -32,8 +32,10 @@ export class PrismaMosqueRepository implements MosqueRepository {
   async findByIdForUpdate(id: string): Promise<Mosque | null> {
     // A malformed id names no mosque; avoids a 500 from the uuid cast.
     if (!isUuid(id)) return null;
+    // NO KEY: mosque writes never change a key, so inserts referencing the mosque (circles,
+    // enrollments, sessions, records) need not wait for this lock.
     const locked = await this.txHost.tx.$queryRaw<{ id: string }[]>`
-      SELECT "id" FROM "Mosque" WHERE "id" = ${id}::uuid FOR UPDATE`;
+      SELECT "id" FROM "Mosque" WHERE "id" = ${id}::uuid FOR NO KEY UPDATE`;
     return locked.length > 0 ? this.findById(id) : null;
   }
 
