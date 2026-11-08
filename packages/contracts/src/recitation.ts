@@ -64,13 +64,15 @@ export const recitationContentSchema = z.object({
  * - `recordedAt`, ISO-8601: when it was recorded; no lower bound, at most 5 minutes ahead of
  *   the server (400 RECORDED_AT_IN_FUTURE). The 24-hour correction window counts from it.
  * - `sessionDate`, a local date (Asia/Damascus) up to today (400 SESSION_DATE_IN_FUTURE) that
- *   `recordedAt` (default: now) falls on (400 RECORDED_AT_NOT_ON_DATE): the session of the
- *   student's circle at `recordedAt` on that date, opened if missing.
+ *   `recordedAt` (default: now) is not before (400 RECORDED_AT_BEFORE_DATE): the session of
+ *   the student's circle at `recordedAt` on that date, opened if missing.
  * With either, the recitation is judged at `recordedAt`: the student's circle then (400
  * STUDENT_NOT_IN_CIRCLE when the student was in none; a move or deactivation since does not
  * matter), whose teacher the actor was then or whose mosque the actor manages now (403
  * NOT_ALLOWED); at arrival that circle must be active (409 CIRCLE_ARCHIVED) and its mosque not
- * deactivated (409 MOSQUE_DEACTIVATED). Guardians are notified when it arrives.
+ * deactivated (409 MOSQUE_DEACTIVATED). Guardians are notified when it arrives. A retry by the
+ * recitation's own recorder is answered (200) before these checks, so it replays even after the
+ * circle was archived or the mosque deactivated.
  */
 export const submitRecitationRequestSchema = recitationContentSchema.extend({
   idempotencyKey: z.uuid(),

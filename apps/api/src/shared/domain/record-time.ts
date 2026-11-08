@@ -19,10 +19,11 @@ export function assertSessionDateNotInFuture(date: LocalDate, clock: Clock): voi
 }
 
 /**
- * Checks the time a client says a record was made (in class, possibly offline, possibly days
- * ago; there is no lower bound): 400 RECORDED_AT_IN_FUTURE when it is more than 5 minutes
- * ahead of the server's clock, then, when the record belongs to a session `date`, 400
- * RECORDED_AT_NOT_ON_DATE unless it falls on that date in Asia/Damascus.
+ * Checks the time a client says a record was made (in class or in a later correction, possibly
+ * offline, possibly days ago): 400 RECORDED_AT_IN_FUTURE when it is more than 5 minutes ahead
+ * of the server's clock, then, when the record belongs to a session `date`, 400
+ * RECORDED_AT_BEFORE_DATE when it is before that date began in Asia/Damascus. A later day is
+ * fine: a correction may be made days after the class.
  */
 export function assertRecordedAt(recordedAt: Date, clock: Clock, date?: LocalDate): void {
   if (recordedAt.getTime() > clock.now().getTime() + RECORDED_AT_MAX_AHEAD_MS) {
@@ -32,10 +33,10 @@ export function assertRecordedAt(recordedAt: Date, clock: Clock, date?: LocalDat
       'validation',
     );
   }
-  if (date !== undefined && LocalDate.ofInstant(recordedAt).iso !== date.iso) {
+  if (date !== undefined && recordedAt.getTime() < date.startInstant().getTime()) {
     throw new DomainError(
-      'RECORDED_AT_NOT_ON_DATE',
-      'recordedAt does not fall on the session date (Asia/Damascus)',
+      'RECORDED_AT_BEFORE_DATE',
+      'recordedAt is before the session date (Asia/Damascus)',
       'validation',
     );
   }

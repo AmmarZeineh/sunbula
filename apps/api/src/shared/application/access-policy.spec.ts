@@ -4,6 +4,7 @@ import type {
   CircleAccess,
   MosqueAccessStatus,
   StudentPlacement,
+  TeachingStint,
 } from './access-read.port';
 import { AccessPolicy } from './access-policy';
 
@@ -39,10 +40,12 @@ class FakeAccessRead implements AccessReadPort {
     /** circleId → who taught it when (`to` exclusive, null while current). */
     private readonly teachers: Record<string, FakeAssignment[]> = {},
   ) {}
-  async wasTeacherOf(accountId: string, circleId: string, at: Date): Promise<boolean> {
-    return (this.teachers[circleId] ?? []).some(
-      (a) => a.accountId === accountId && a.from <= at && (a.to === null || at < a.to),
-    );
+  async teachingHistory(circleId: string): Promise<TeachingStint[]> {
+    return (this.teachers[circleId] ?? []).map((a) => ({
+      accountId: a.accountId,
+      startedAt: a.from,
+      endedAt: a.to,
+    }));
   }
   async isPlatformAdmin(accountId: string): Promise<boolean> {
     return this.admins.includes(accountId);
@@ -275,47 +278,45 @@ describe('AccessPolicy', () => {
     });
   });
 
-  describe('assertCanRecordAt', () => {
+  describe('recordingAccess', () => {
     const before = new Date(HANDOVER.getTime() - 1);
     const formerTeacher = { accountId: 'former-teacher' };
 
-    it('tells, per instant, whether the actor taught the circle then', async () => {
-      await expect(
-        policy.assertCanRecordAt(teacher, 'circle', [HANDOVER, new Date('2027-01-01')]),
-      ).resolves.toEqual([true, true]);
-      await expect(policy.assertCanRecordAt(formerTeacher, 'circle', [before])).resolves.toEqual([
-        true,
-      ]);
+    it('tells, per instant, whether the actor taught the circle then (the handover is the new teacher)', async () => {
+      const access = await policy.recordingAccess(formerTeacher, 'circle');
+      expect(access).toMatchObject({ mosqueId: 'active', isArchived: false, isManager: false });
+      expect(access.mayRecordAt(before)).toBe(true);
+      expect(access.mayRecordAt(HANDOVER)).toBe(false);
+      expect(access.wasTeacherOf('teacher', HANDOVER)).toBe(true);
+      expect(access.wasTeacherOf('teacher', before)).toBe(false);
+      expect((await policy.recordingAccess(teacher, 'circle')).actorTaughtAt(HANDOVER)).toBe(true);
     });
 
     it("lets the mosque's manager record at any instant, as a non-teacher", async () => {
-      await expect(
-        policy.assertCanRecordAt(manager, 'circle', [FOUNDED, HANDOVER]),
-      ).resolves.toEqual([false, false]);
+      const access = await policy.recordingAccess(manager, 'circle');
+      expect(access.isManager).toBe(true);
+      expect(access.mayRecordAt(FOUNDED)).toBe(true);
+      expect(access.actorTaughtAt(FOUNDED)).toBe(false);
     });
 
-    it('refuses an instant the actor did not teach the circle (the handover belongs to the new teacher)', async () => {
-      await expectNotAllowed(policy.assertCanRecordAt(formerTeacher, 'circle', [before, HANDOVER]));
-      await expectNotAllowed(policy.assertCanRecordAt(teacher, 'circle', [before]));
+    it('reports an archived circle instead of refusing, so retries can be answered', async () => {
+      await expect(policy.recordingAccess(teacher, 'archived')).resolves.toMatchObject({
+        isArchived: true,
+      });
     });
 
     it.each([someone, admin, otherManager, otherTeacher, guardian])(
-      'rejects anyone else with NOT_ALLOWED, without revealing an archived circle (%o)',
+      'rejects anyone who never taught the circle and does not manage it (%o)',
       async (actor) => {
-        await expectNotAllowed(policy.assertCanRecordAt(actor, 'circle', [HANDOVER]));
-        await expectNotAllowed(policy.assertCanRecordAt(actor, 'archived', [HANDOVER]));
+        await expectNotAllowed(policy.recordingAccess(actor, 'circle'));
+        await expectNotAllowed(policy.recordingAccess(actor, 'archived'));
       },
     );
 
-    it('answers CIRCLE_NOT_FOUND, then CIRCLE_ARCHIVED after authorization', async () => {
-      await expect(policy.assertCanRecordAt(manager, 'missing', [HANDOVER])).rejects.toMatchObject<
+    it('answers CIRCLE_NOT_FOUND for an unknown circle', async () => {
+      await expect(policy.recordingAccess(manager, 'missing')).rejects.toMatchObject<
         Partial<DomainError>
       >({ code: 'CIRCLE_NOT_FOUND', kind: 'not_found' });
-      for (const actor of [teacher, manager]) {
-        await expect(policy.assertCanRecordAt(actor, 'archived', [HANDOVER])).rejects.toMatchObject<
-          Partial<DomainError>
-        >({ code: 'CIRCLE_ARCHIVED', kind: 'conflict' });
-      }
     });
   });
 

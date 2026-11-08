@@ -1,12 +1,12 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { Transactional } from '@nestjs-cls/transactional';
-import { AccessPolicy } from '../../../shared/application/access-policy';
+import { AccessPolicy, notAllowed } from '../../../shared/application/access-policy';
 import type { Actor } from '../../../shared/application/actor';
 import {
   NOTIFICATION_OUTBOX,
   type NotificationOutbox,
 } from '../../../shared/application/notification-outbox.port';
-import { circleNotFound } from '../../../shared/domain/circle-errors';
+import { circleArchived, circleNotFound } from '../../../shared/domain/circle-errors';
 import { CLOCK, type Clock } from '../../../shared/domain/clock';
 import { LocalDate } from '../../../shared/domain/local-date';
 import { assertRecordedAt, assertSessionDateNotInFuture } from '../../../shared/domain/record-time';
@@ -72,15 +72,17 @@ interface Placement {
  *
  * A recitation recorded in class and sent later gives `recordedAt` and/or `sessionDate` (not
  * with `sessionId`: 400 SESSION_REF_CONFLICT) and is judged at `recordedAt` (default now): 400
- * RECORDED_AT_IN_FUTURE / SESSION_DATE_IN_FUTURE / RECORDED_AT_NOT_ON_DATE; the student's
+ * RECORDED_AT_IN_FUTURE / SESSION_DATE_IN_FUTURE / RECORDED_AT_BEFORE_DATE; the student's
  * circle then (400 STUDENT_NOT_IN_CIRCLE if none; the student may have moved or been
- * deactivated since); AccessPolicy.assertCanRecordAt on that circle (the teacher then, or the
- * mosque's manager now; 409 CIRCLE_ARCHIVED at arrival) and 409 MOSQUE_DEACTIVATED. A
+ * deactivated since); AccessPolicy.recordingAccess on that circle (the teacher then, or the
+ * mosque's manager now; 403 NOT_ALLOWED), then at arrival 409 CIRCLE_ARCHIVED and 409
+ * MOSQUE_DEACTIVATED. A
  * `sessionDate` names that circle's session of the date, opened if missing. Locks Circle (only
  * with a sessionDate) → Session → Student.
  *
  * Idempotent per `idempotencyKey`: a retry with the same key, student, session and content
- * returns the first recitation and enqueues nothing; the key with anything else is 409
+ * returns the first recitation and enqueues nothing (its own recorder's retry before any other
+ * check, so it is answered even after the circle was archived or the mosque deactivated); the key with anything else is 409
  * IDEMPOTENCY_KEY_REUSED (recordedAt is not compared). Runs under the student's row lock, so a
  * double tap is serialized and the second request finds the first; a key raced by two
  * different students' requests loses on the unique index, rolls back, and is answered from the
@@ -128,6 +130,8 @@ export class SubmitRecitationUseCase {
     attempt: { sessionId: string | null },
   ): Promise<SubmitRecitationOutcome> {
     if (input.sessionId != null && input.sessionDate !== undefined) throw sessionRefConflict();
+    const retried = await this.ownRetry(actor, studentId, input);
+    if (retried) return retried;
     const isLate = input.recordedAt !== undefined || input.sessionDate !== undefined;
     const placement = isLate
       ? await this.placeRecorded(actor, studentId, input)
@@ -212,12 +216,10 @@ export class SubmitRecitationUseCase {
       // Circle → Session → Student: the circle's lock makes opening the session idempotent.
       const circle = await this.circles.findByIdForUpdate(placement.circleId);
       if (!circle) throw circleNotFound();
-      await this.access.assertCanRecordAt(actor, circle.id, [recordedAt]);
-      await this.access.assertMosqueWritable(circle.mosqueId);
+      await this.assertMayRecord(actor, circle.id, recordedAt);
       sessionId = (await this.sessionOpener.findOrOpen(circle, date, actor.accountId)).id;
     } else {
-      await this.access.assertCanRecordAt(actor, placement.circleId, [recordedAt]);
-      await this.access.assertMosqueWritable(placement.mosqueId);
+      await this.assertMayRecord(actor, placement.circleId, recordedAt);
     }
     const student = await this.students.findByIdForUpdate(studentId);
     if (!student) throw studentNotFound();
@@ -226,6 +228,39 @@ export class SubmitRecitationUseCase {
     const locked = await this.placements.placementAt(student.id, recordedAt);
     if (locked?.circleId !== placement.circleId) throw studentNotInCircle();
     return { studentId: student.id, ...placement, sessionId, recordedAt };
+  }
+
+  /**
+   * The actor taught the circle at `recordedAt` or manages its mosque now (403 NOT_ALLOWED),
+   * and at arrival the circle is active (409 CIRCLE_ARCHIVED) and its mosque is not
+   * deactivated (409 MOSQUE_DEACTIVATED).
+   */
+  private async assertMayRecord(actor: Actor, circleId: string, recordedAt: Date): Promise<void> {
+    const access = await this.access.recordingAccess(actor, circleId);
+    if (!access.mayRecordAt(recordedAt)) throw notAllowed();
+    if (access.isArchived) throw circleArchived();
+    await this.access.assertMosqueWritable(access.mosqueId);
+  }
+
+  /**
+   * A retry by the recitation's own recorder of the request that created it, answered before
+   * any check of the student, circle or mosque as they are now: the queue may resend it after
+   * the circle was archived or the mosque deactivated. Null when the key is new, another
+   * account's or names another submission (the checks below then decide).
+   */
+  private async ownRetry(
+    actor: Actor,
+    studentId: string,
+    input: SubmitRecitationInput,
+  ): Promise<SubmitRecitationOutcome | null> {
+    const existing = await this.recitations.findByIdempotencyKey(input.idempotencyKey);
+    if (!existing || existing.recordedBy !== actor.accountId) return null;
+    const sessionId =
+      input.sessionDate === undefined
+        ? (input.sessionId ?? null)
+        : await this.sessions.sessionOn(existing.circleId, input.sessionDate);
+    if (!existing.isSameSubmission(studentId, input, sessionId, this.mushaf)) return null;
+    return { view: viewOf(this.mushaf, existing), created: false };
   }
 
   /** The recitation the key names, if this request repeats the one that created it. */

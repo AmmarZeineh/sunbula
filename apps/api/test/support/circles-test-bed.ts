@@ -33,7 +33,7 @@ export function circlesTestBed() {
       undefined,
       rolesConfinedToMosque({ accounts, mosques, circles }),
       isStaff({ mosques, circles }),
-      (accountId, circleId, at) => teacherAssignments.covers(accountId, circleId, at),
+      async (circleId) => teacherAssignments.historyOf(circleId),
     ),
   );
   const issueInvite = new IssueInviteService(

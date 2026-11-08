@@ -294,6 +294,9 @@ model AttendanceRecord {
   recordedBy     String           @db.Uuid
   recordedAt     DateTime         @db.Timestamptz(3)
   updatedAt      DateTime         @db.Timestamptz(3)
+  /// When the server received the write that made recordedBy the record's recorder (its creation,
+  /// or the circle's teacher's offline record that took it over); corrections keep it.
+  arrivedAt      DateTime         @db.Timestamptz(3)
   /// The client's id of the last offline write applied to the record (PUT
   /// /circles/:id/sessions/:date/attendance); earlier ones are kept in its revisions. Null for
   /// records only ever written through PUT /sessions/:id/attendance.

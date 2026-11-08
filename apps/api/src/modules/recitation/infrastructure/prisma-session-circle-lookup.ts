@@ -17,4 +17,13 @@ export class PrismaSessionCircleLookup implements SessionCircleLookup {
     });
     return row?.circleId ?? null;
   }
+
+  async sessionOn(circleId: string, date: string): Promise<string | null> {
+    if (!isUuid(circleId)) return null;
+    const row = await this.txHost.tx.session.findUnique({
+      where: { circleId_date: { circleId, date } },
+      select: { id: true },
+    });
+    return row?.id ?? null;
+  }
 }

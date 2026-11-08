@@ -1,6 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { Transactional } from '@nestjs-cls/transactional';
-import { AccessPolicy } from '../../../shared/application/access-policy';
+import {
+  AccessPolicy,
+  type RecordingAccess,
+  notAllowed,
+} from '../../../shared/application/access-policy';
 import type { Actor } from '../../../shared/application/actor';
 import {
   NOTIFICATION_OUTBOX,
@@ -10,7 +14,7 @@ import {
   REVISION_REPOSITORY,
   type RevisionRepository,
 } from '../../../shared/application/revision.repository.port';
-import { circleNotFound } from '../../../shared/domain/circle-errors';
+import { circleArchived, circleNotFound } from '../../../shared/domain/circle-errors';
 import { CLOCK, type Clock } from '../../../shared/domain/clock';
 import { DomainError } from '../../../shared/domain/domain-error';
 import { EditWindow } from '../../../shared/domain/edit-window';
@@ -23,7 +27,7 @@ import {
   type CircleRepository,
 } from '../../circles/application/circle.repository.port';
 import { type AttendanceChange, AttendanceRecord } from '../domain/attendance-record';
-import { enrollmentCoversAt } from '../domain/circle-enrollment';
+import { type CircleEnrollment, enrollmentCovers } from '../domain/circle-enrollment';
 import { clientRecordIdReused, studentNotInCircle } from '../domain/errors';
 import type { Session, SessionCircle } from '../domain/session';
 import {
@@ -41,7 +45,7 @@ export interface SyncedAttendanceEntry {
   clientRecordId: string;
   studentId: string;
   status: AttendanceStatus;
-  /** When it was recorded in class (the phone's clock). */
+  /** When it was recorded, in class or in a later correction (the phone's clock). */
   recordedAt: Date;
 }
 
@@ -52,36 +56,78 @@ export interface SyncAttendanceCommand {
   records: readonly SyncedAttendanceEntry[];
 }
 
-/** What applying one entry does, decided before anything is written. */
-type Step =
-  | { kind: 'create'; record: AttendanceRecord }
-  | { kind: 'change'; record: AttendanceRecord; change: AttendanceChange; wasAbsent: boolean }
-  | { kind: 'unchanged' };
+/**
+ * What became of one record: `applied` (created, taken over or corrected), `unchanged` (already
+ * applied, the same status, or a manager entry the teacher's record beats) or `rejected` with
+ * the error code that refused it.
+ */
+export type SyncedRecordResult =
+  | { clientRecordId: string; outcome: 'applied' | 'unchanged' }
+  | { clientRecordId: string; outcome: 'rejected'; code: string };
+
+export interface SyncAttendanceResult {
+  sheet: SessionSheet;
+  /** One per record, in request order. */
+  results: SyncedRecordResult[];
+}
 
 /**
- * Attendance recorded in class and sent later, possibly days later from an offline phone,
- * addressed by circle and date: the date's session is opened if missing (any date up to today).
- * Every record is judged at its recordedAt (400 RECORDED_AT_IN_FUTURE, 400
- * RECORDED_AT_NOT_ON_DATE): the actor must have taught the circle then or manage its mosque now
- * (403 NOT_ALLOWED), and the student must have been in the circle then (400
- * STUDENT_NOT_IN_CIRCLE; a move or deactivation since does not matter). At arrival the circle
- * must be active and the mosque not deactivated (409).
+ * Codes that refuse only the record they concern; the rest of the class is still applied. Any
+ * other error refuses the whole request.
+ */
+const PER_RECORD_CODES: ReadonlySet<string> = new Set([
+  'RECORDED_AT_IN_FUTURE',
+  'RECORDED_AT_BEFORE_DATE',
+  'NOT_ALLOWED',
+  'STUDENT_NOT_IN_CIRCLE',
+  'EDIT_WINDOW_CLOSED',
+  'IDEMPOTENCY_KEY_REUSED',
+]);
+
+/** What one record does, decided before anything is written. */
+type Step =
+  | { kind: 'create'; entry: SyncedAttendanceEntry }
+  | { kind: 'change'; record: AttendanceRecord; change: AttendanceChange; wasAbsent: boolean }
+  | { kind: 'unchanged' }
+  | { kind: 'rejected'; code: string };
+
+/** What planning needs to know about the session's current state. */
+interface PlanContext {
+  existing: ReadonlyMap<string, AttendanceRecord>;
+  applied: ReadonlyMap<string, ReadonlySet<string>>;
+  elsewhere: ReadonlySet<string>;
+  enrollments: readonly CircleEnrollment[];
+}
+
+/**
+ * Attendance recorded in class (or corrected later) and sent later, possibly days later from an
+ * offline phone, addressed by circle and date; the date's session is opened when a record needs
+ * it (any date up to today).
+ *
+ * The whole request is refused only for the circle (404), the date (400 INVALID_DATE, 400
+ * SESSION_DATE_IN_FUTURE), an actor who neither manages the circle's mosque nor ever taught it
+ * (403), or, when no record in it is a retry, the circle's state at arrival (409
+ * CIRCLE_ARCHIVED, 409 MOSQUE_DEACTIVATED). Otherwise every record is applied or refused on its
+ * own (see SyncedRecordResult), all in one transaction.
  *
  * Each record, in order:
- * 1. its clientRecordId was already applied to the student's record: nothing happens (a retry,
- *    even after a later correction, never re-applies an old write); applied to another record:
- *    409 IDEMPOTENCY_KEY_REUSED;
- * 2. no record yet: it is created;
- * 3. the actor was the circle's teacher at recordedAt and the record is another account's: the
+ * 1. its clientRecordId was already applied to the student's record: unchanged, whatever
+ *    changed since (even an archived circle or a deactivated mosque);
+ * 2. in an archived circle or a deactivated mosque: rejected with that code;
+ * 3. judged at its recordedAt: not after now + 5 minutes, not before the date (400 codes); the
+ *    actor taught the circle then or manages its mosque now (NOT_ALLOWED); the id is not
+ *    another record's (IDEMPOTENCY_KEY_REUSED); the student was in the circle on the date
+ *    (STUDENT_NOT_IN_CIRCLE; a move or deactivation since does not matter);
+ * 4. no record yet: created;
+ * 5. the actor was the circle's teacher at recordedAt and the record is another account's: the
  *    teacher's record replaces it (Revision, no EditWindow);
- * 4. the actor was not the teacher then, the record is the circle's teacher's, and this entry
- *    was made before the record last changed on the server (before the teacher's record
- *    arrived, or before a later correction): the teacher's record stands, nothing happens;
- * 5. otherwise a correction under EditWindow (measured from the record's recordedAt); the same
- *    status changes nothing.
+ * 6. the actor was not the teacher then, the record is the circle's teacher's, and this entry
+ *    was made before the teacher's record arrived (arrivedAt): unchanged, the teacher wins;
+ * 7. the same status: unchanged; otherwise a correction under EditWindow, the 24 hours running
+ *    from the record's recordedAt to this entry's recordedAt (EDIT_WINDOW_CLOSED).
  * ABSENCE_RECORDED is enqueued whenever a student becomes ABSENT, as PUT
- * /sessions/:id/attendance does. All or nothing, under the locks Circle → Session → Students
- * (by id). Returns the date's sheet as GET /circles/:id/sessions/:date shows it.
+ * /sessions/:id/attendance does. Locks Circle → Session → Students (by id). Returns the date's
+ * sheet, as GET /circles/:id/sessions/:date shows it, and the per-record results.
  */
 @Injectable()
 export class SyncAttendanceUseCase {
@@ -98,40 +144,58 @@ export class SyncAttendanceUseCase {
   ) {}
 
   @Transactional()
-  async execute(actor: Actor, command: SyncAttendanceCommand): Promise<SessionSheet> {
+  async execute(actor: Actor, command: SyncAttendanceCommand): Promise<SyncAttendanceResult> {
     const date = LocalDate.parse(command.date);
     assertSessionDateNotInFuture(date, this.clock);
-    for (const entry of command.records) assertRecordedAt(entry.recordedAt, this.clock, date);
     assertDistinct(command.records);
 
     // Lock first, so the checks below see the state the previous writer committed.
     const circle = await this.circles.findByIdForUpdate(command.circleId);
     if (!circle) throw circleNotFound();
-    const asTeacher = await this.access.assertCanRecordAt(
-      actor,
-      circle.id,
-      command.records.map((entry) => entry.recordedAt),
-    );
-    await this.access.assertMosqueWritable(circle.mosqueId);
-    const session = await this.opener.findOrOpen(circle, date, actor.accountId);
+    const access = await this.access.recordingAccess(actor, circle.id);
+    let session = await this.opener.findLocked(circle, date);
     const studentIds = [...new Set(command.records.map((entry) => entry.studentId))].sort();
     await this.roster.lockStudents(studentIds);
 
-    const steps = await this.plan(actor, circle, session, command.records, asTeacher);
-    for (const step of steps) await this.apply(actor, session, step);
+    const context = await this.contextOf(circle, session, command.records);
+    const isRetry = (entry: SyncedAttendanceEntry) => {
+      const record = context.existing.get(entry.studentId);
+      return (
+        record !== undefined && context.applied.get(record.id)?.has(entry.clientRecordId) === true
+      );
+    };
+    const closed = await this.closedReason(circle, access);
+    if (closed && !command.records.some(isRetry)) throw closed;
+
+    const steps: Step[] = [];
+    for (const entry of command.records) {
+      if (isRetry(entry)) steps.push({ kind: 'unchanged' });
+      else if (closed) steps.push({ kind: 'rejected', code: closed.code });
+      else steps.push(this.planOrReject(actor, date, access, context, entry));
+    }
+
+    if (session === null && steps.some((step) => step.kind === 'create')) {
+      session = await this.opener.open(circle, date, actor.accountId);
+    }
+    for (const step of steps) if (session) await this.apply(actor, session, step);
+
     const { sessions, records, roster } = this;
-    return sessionSheetOn({ sessions, records, roster }, circle, date);
+    return {
+      sheet: await sessionSheetOn({ sessions, records, roster }, circle, date),
+      results: command.records.map((entry, index) => resultOf(entry, steps[index])),
+    };
   }
 
-  private async plan(
-    actor: Actor,
+  private async contextOf(
     circle: SessionCircle,
-    session: Session,
+    session: Session | null,
     entries: readonly SyncedAttendanceEntry[],
-    asTeacher: readonly boolean[],
-  ): Promise<Step[]> {
+  ): Promise<PlanContext> {
     const existing = new Map(
-      (await this.records.listBySession(session.id)).map((record) => [record.studentId, record]),
+      (session ? await this.records.listBySession(session.id) : []).map((record) => [
+        record.studentId,
+        record,
+      ]),
     );
     const applied = await this.records.appliedClientRecordIds(
       [...existing.values()].map((record) => record.id),
@@ -145,36 +209,108 @@ export class SyncAttendanceUseCase {
       circle.id,
       entries.map((entry) => entry.studentId),
     );
-    const isManager = await this.access.isManagerOf(actor, circle.mosqueId);
+    return { existing, applied, elsewhere, enrollments };
+  }
 
-    const steps: Step[] = [];
-    for (const [index, entry] of entries.entries()) {
-      const record = existing.get(entry.studentId);
-      if (record && applied.get(record.id)?.has(entry.clientRecordId)) {
-        steps.push({ kind: 'unchanged' });
-        continue;
+  /** Why nothing new may be written now: an archived circle or a deactivated mosque. */
+  private async closedReason(
+    circle: SessionCircle,
+    access: RecordingAccess,
+  ): Promise<DomainError | null> {
+    if (access.isArchived) return circleArchived();
+    try {
+      await this.access.assertMosqueWritable(circle.mosqueId);
+      return null;
+    } catch (error) {
+      if (error instanceof DomainError) return error;
+      throw error;
+    }
+  }
+
+  /** Rules 3 to 7; an error that concerns only this record rejects it. */
+  private planOrReject(
+    actor: Actor,
+    date: LocalDate,
+    access: RecordingAccess,
+    context: PlanContext,
+    entry: SyncedAttendanceEntry,
+  ): Step {
+    try {
+      return this.plan(actor, date, access, context, entry);
+    } catch (error) {
+      if (error instanceof DomainError && PER_RECORD_CODES.has(error.code)) {
+        return { kind: 'rejected', code: error.code };
       }
-      if (elsewhere.has(entry.clientRecordId)) throw clientRecordIdReused();
-      const wasInCircle = enrollments.some(
-        (enrollment) =>
-          enrollment.studentId === entry.studentId &&
-          enrollmentCoversAt(enrollment, entry.recordedAt),
-      );
-      if (!wasInCircle) throw studentNotInCircle();
-      steps.push(
-        record
-          ? await this.planChange(
-              actor,
-              circle,
-              record,
-              entry,
-              asTeacher[index] === true,
-              isManager,
-            )
-          : { kind: 'create', record: this.created(actor, session, entry) },
+      throw error;
+    }
+  }
+
+  private plan(
+    actor: Actor,
+    date: LocalDate,
+    access: RecordingAccess,
+    context: PlanContext,
+    entry: SyncedAttendanceEntry,
+  ): Step {
+    assertRecordedAt(entry.recordedAt, this.clock, date);
+    if (!access.mayRecordAt(entry.recordedAt)) throw notAllowed();
+    if (context.elsewhere.has(entry.clientRecordId)) throw clientRecordIdReused();
+    const wasInCircle = context.enrollments.some(
+      (enrollment) =>
+        enrollment.studentId === entry.studentId && enrollmentCovers(enrollment, date),
+    );
+    if (!wasInCircle) throw studentNotInCircle();
+
+    const record = context.existing.get(entry.studentId);
+    if (!record) return { kind: 'create', entry };
+    const wasAbsent = record.isAbsent;
+    const actorTaught = access.actorTaughtAt(entry.recordedAt);
+    if (actorTaught && record.recordedBy !== actor.accountId) {
+      const change = record.replaceBy({ ...entry, recordedBy: actor.accountId }, this.clock);
+      return { kind: 'change', record, change, wasAbsent };
+    }
+    if (
+      !actorTaught &&
+      access.wasTeacherOf(record.recordedBy, record.recordedAt) &&
+      entry.recordedAt.getTime() < record.arrivedAt.getTime()
+    ) {
+      return { kind: 'unchanged' };
+    }
+    if (record.status === entry.status) return { kind: 'unchanged' };
+    EditWindow.assertCanEditAt(actor, record.editable, access.isManager, entry.recordedAt);
+    const change = record.correctOffline(entry.status, entry.clientRecordId, this.clock);
+    return { kind: 'change', record, change, wasAbsent };
+  }
+
+  private async apply(actor: Actor, session: Session, step: Step): Promise<void> {
+    if (step.kind === 'unchanged' || step.kind === 'rejected') return;
+    const record = step.kind === 'create' ? this.created(actor, session, step.entry) : step.record;
+    await this.records.save(record);
+    if (step.kind === 'change') {
+      await this.revisions.add(
+        recordRevision(
+          {
+            entityType: 'ATTENDANCE',
+            entityId: record.id,
+            editedBy: actor.accountId,
+            ...step.change,
+          },
+          this.clock,
+        ),
       );
     }
-    return steps;
+    const becameAbsent = record.isAbsent && (step.kind === 'create' || !step.wasAbsent);
+    if (becameAbsent) {
+      await this.outbox.enqueue({
+        type: 'ABSENCE_RECORDED',
+        payload: {
+          studentId: record.studentId,
+          sessionId: session.id,
+          circleId: session.circleId,
+          date: session.date.iso,
+        },
+      });
+    }
   }
 
   private created(actor: Actor, session: Session, entry: SyncedAttendanceEntry): AttendanceRecord {
@@ -191,63 +327,15 @@ export class SyncAttendanceUseCase {
       this.clock,
     );
   }
+}
 
-  /** Rules 3 to 5 for a student who already has a record in the session. */
-  private async planChange(
-    actor: Actor,
-    circle: SessionCircle,
-    record: AttendanceRecord,
-    entry: SyncedAttendanceEntry,
-    actorTaught: boolean,
-    isManager: boolean,
-  ): Promise<Step> {
-    const wasAbsent = record.isAbsent;
-    if (actorTaught && record.recordedBy !== actor.accountId) {
-      const change = record.replaceBy({ ...entry, recordedBy: actor.accountId }, this.clock);
-      return { kind: 'change', record, change, wasAbsent };
-    }
-    if (
-      !actorTaught &&
-      entry.recordedAt.getTime() < record.updatedAt.getTime() &&
-      (await this.access.wasTeacherOf(record.recordedBy, circle.id, record.recordedAt))
-    ) {
-      return { kind: 'unchanged' };
-    }
-    if (record.status === entry.status) return { kind: 'unchanged' };
-    EditWindow.assertCanEdit(actor, record.editable, isManager, this.clock);
-    const change = record.correctOffline(entry.status, entry.clientRecordId, this.clock);
-    return { kind: 'change', record, change, wasAbsent };
+function resultOf(entry: SyncedAttendanceEntry, step: Step | undefined): SyncedRecordResult {
+  const { clientRecordId } = entry;
+  if (step?.kind === 'rejected') return { clientRecordId, outcome: 'rejected', code: step.code };
+  if (step?.kind === 'create' || step?.kind === 'change') {
+    return { clientRecordId, outcome: 'applied' };
   }
-
-  private async apply(actor: Actor, session: Session, step: Step): Promise<void> {
-    if (step.kind === 'unchanged') return;
-    await this.records.save(step.record);
-    if (step.kind === 'change') {
-      await this.revisions.add(
-        recordRevision(
-          {
-            entityType: 'ATTENDANCE',
-            entityId: step.record.id,
-            editedBy: actor.accountId,
-            ...step.change,
-          },
-          this.clock,
-        ),
-      );
-    }
-    const becameAbsent = step.record.isAbsent && (step.kind === 'create' || !step.wasAbsent);
-    if (becameAbsent) {
-      await this.outbox.enqueue({
-        type: 'ABSENCE_RECORDED',
-        payload: {
-          studentId: step.record.studentId,
-          sessionId: session.id,
-          circleId: session.circleId,
-          date: session.date.iso,
-        },
-      });
-    }
-  }
+  return { clientRecordId, outcome: 'unchanged' };
 }
 
 /** The request contract already refuses repeats; a repeat would plan two writes of one record. */

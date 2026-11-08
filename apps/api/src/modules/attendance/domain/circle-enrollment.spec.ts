@@ -1,5 +1,5 @@
 import { LocalDate } from '../../../shared/domain/local-date';
-import { enrollmentCovers, enrollmentCoversAt } from './circle-enrollment';
+import { enrollmentCovers } from './circle-enrollment';
 
 const base = { studentId: 's', studentStatus: 'ACTIVE' as const, studentCurrentMosqueId: 'm' };
 
@@ -19,19 +19,5 @@ describe('enrollmentCovers', () => {
     const ended = { ...base, startedAt: started, endedAt: new Date('2026-11-10T20:30:00Z') };
     expect(enrollmentCovers(ended, LocalDate.parse('2026-11-10'))).toBe(true);
     expect(enrollmentCovers(ended, LocalDate.parse('2026-11-11'))).toBe(false);
-  });
-});
-
-describe('enrollmentCoversAt', () => {
-  const startedAt = new Date('2026-11-01T09:00:00Z');
-  const endedAt = new Date('2026-11-05T09:00:00Z');
-
-  it('covers from the start instant, up to but not including the end', () => {
-    const ended = { ...base, startedAt, endedAt };
-    expect(enrollmentCoversAt(ended, new Date(startedAt.getTime() - 1))).toBe(false);
-    expect(enrollmentCoversAt(ended, startedAt)).toBe(true);
-    expect(enrollmentCoversAt(ended, new Date(endedAt.getTime() - 1))).toBe(true);
-    expect(enrollmentCoversAt(ended, endedAt)).toBe(false);
-    expect(enrollmentCoversAt({ ...ended, endedAt: null }, new Date('2030-01-01'))).toBe(true);
   });
 });

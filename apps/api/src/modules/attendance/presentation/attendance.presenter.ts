@@ -1,11 +1,13 @@
 import type { StudentAttendance } from '../application/attendance-record.repository.port';
 import type { SessionSheet } from '../application/session-sheet';
+import type { SyncAttendanceResult } from '../application/sync-attendance.use-case';
 import type { AttendanceRecord } from '../domain/attendance-record';
 import type { Session } from '../domain/session';
 import type {
   SaveAttendanceResponseDto,
   SessionDto,
   StudentAttendanceEntryDto,
+  SyncAttendanceResponseDto,
   TodaySessionResponseDto,
 } from './attendance.dto';
 
@@ -49,4 +51,8 @@ export function presentStudentAttendance(entry: StudentAttendance): StudentAtten
     date: entry.date,
     kind: entry.kind,
   };
+}
+
+export function presentSyncedAttendance(synced: SyncAttendanceResult): SyncAttendanceResponseDto {
+  return { ...presentSessionSheet(synced.sheet), results: synced.results };
 }

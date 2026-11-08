@@ -26,8 +26,9 @@ export interface AttendanceRecordRepository {
    */
   appliedClientRecordIds(recordIds: readonly string[]): Promise<Map<string, Set<string>>>;
   /**
-   * Inserts or updates (status, recordedBy, recordedAt, updatedAt, clientRecordId) the record. A second record for the same (session,
-   * student) violates a unique index; callers lock the session and check first.
+   * Inserts or updates (status, recorder, times, clientRecordId) the record. A second record
+   * for the same (session, student) violates a unique index; callers lock the session and
+   * check first.
    */
   save(record: AttendanceRecord): Promise<void>;
 }

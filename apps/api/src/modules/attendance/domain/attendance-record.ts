@@ -19,6 +19,11 @@ export interface AttendanceRecordProps {
   recordedAt: Date;
   /** When the server last stored a change of it. */
   updatedAt: Date;
+  /**
+   * When the server received the write that made recordedBy its recorder: its creation, or the
+   * circle's teacher's offline record that took it over. Corrections keep it.
+   */
+  arrivedAt: Date;
   /** The client's id of the last offline write applied to it; null if there was none. */
   clientRecordId: string | null;
 }
@@ -67,6 +72,7 @@ export class AttendanceRecord {
       recordedBy: input.recordedBy,
       recordedAt: input.recordedAt ?? now,
       updatedAt: now,
+      arrivedAt: now,
       clientRecordId: input.clientRecordId ?? null,
     });
   }
@@ -101,6 +107,9 @@ export class AttendanceRecord {
   }
   get updatedAt(): Date {
     return this.props.updatedAt;
+  }
+  get arrivedAt(): Date {
+    return this.props.arrivedAt;
   }
   get clientRecordId(): string | null {
     return this.props.clientRecordId;
@@ -143,6 +152,7 @@ export class AttendanceRecord {
     this.props.recordedAt = write.recordedAt;
     this.props.clientRecordId = write.clientRecordId;
     this.props.updatedAt = clock.now();
+    this.props.arrivedAt = this.props.updatedAt;
     return { before, after: this.ownership() };
   }
 
