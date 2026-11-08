@@ -7,13 +7,23 @@ version: 1.0.0+1
 environment:
   sdk: ^3.12.2
 
+# One resolution for the app and its generated API client, so pubspec.lock also
+# pins the client's code generators (see tool/generate_api.sh).
+workspace:
+  - packages/sunbula_api
+
 dependencies:
+  dio: ^5.11.1
   flutter:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
+  flutter_secure_storage: ^11.2.0
   get_it: ^9.3.0
   intl: ^0.20.2
+  sunbula_api:
+    path: packages/sunbula_api
+  timezone: ^0.11.2
 
 dev_dependencies:
   flutter_test:

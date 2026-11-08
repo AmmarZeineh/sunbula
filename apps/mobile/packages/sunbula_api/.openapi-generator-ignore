@@ -1,0 +1,7 @@
+# Files in this package that tool/generate_api.sh keeps and the generator must
+# not write. Everything else here is generated: never edit it by hand.
+
+# Hand-maintained: joins the apps/mobile pub workspace (one lock file pins the
+# runtime and the code generators) and raises the SDK floor. When the generator
+# version changes, compare with its default pubspec and update the constraints.
+pubspec.yaml

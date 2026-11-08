@@ -46,6 +46,8 @@ jobs:
               - '.github/workflows/ci.yml'
             mobile:
               - 'apps/mobile/**'
+              # The app's generated API client is checked against it.
+              - 'apps/api/openapi.json'
               - '.github/workflows/ci.yml'
 
   api:
@@ -100,8 +102,22 @@ jobs:
           channel: stable
           flutter-version: 3.44.4
           cache: true
+      # openapi-generator-cli (tool/generate_api.sh) runs on Node and the JDK above.
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 26
       # Also generates the localizations (lib/l10n/app_localizations*.dart).
       - run: flutter pub get
+      - name: API client drift check
+        run: |
+          ./tool/generate_api.sh
+          git diff --exit-code packages/sunbula_api
+          untracked=$(git ls-files --others --exclude-standard packages/sunbula_api)
+          if [ -n "$untracked" ]; then
+            echo "Generated files missing from the commit:"
+            echo "$untracked"
+            exit 1
+          fi
       - run: dart run build_runner build --delete-conflicting-outputs
       - run: dart format --set-exit-if-changed lib test
       - run: flutter analyze --fatal-infos

@@ -35,5 +35,305 @@
   "offlinePillUnsent": "بانتظار الإرسال، كل شيء محفوظ على الهاتف",
   "@offlinePillUnsent": {
     "description": "Header pill while online with records not yet sent: the work is saved on the phone."
+  },
+  "error_ACCOUNT_ALREADY_ACTIVE": "لهذا الحساب كلمة مرور من قبل. سجّل الدخول بها، أو اطلب من مدير المنصة إعادة تعيينها.",
+  "@error_ACCOUNT_ALREADY_ACTIVE": {
+    "description": "API error ACCOUNT_ALREADY_ACTIVE."
+  },
+  "error_ACCOUNT_NOT_FOUND": "الحساب غير موجود.",
+  "@error_ACCOUNT_NOT_FOUND": {
+    "description": "API error ACCOUNT_NOT_FOUND."
+  },
+  "error_CIRCLE_ARCHIVED": "هذه الحلقة مؤرشفة.",
+  "@error_CIRCLE_ARCHIVED": {
+    "description": "API error CIRCLE_ARCHIVED."
+  },
+  "error_CIRCLE_HAS_STUDENTS": "انقل طلاب الحلقة أو أوقفهم قبل أرشفتها.",
+  "@error_CIRCLE_HAS_STUDENTS": {
+    "description": "API error CIRCLE_HAS_STUDENTS."
+  },
+  "error_CIRCLE_NOT_FOUND": "الحلقة غير موجودة.",
+  "@error_CIRCLE_NOT_FOUND": {
+    "description": "API error CIRCLE_NOT_FOUND."
+  },
+  "error_CIRCLE_NOT_IN_MOSQUE": "هذه الحلقة ليست في هذا المسجد.",
+  "@error_CIRCLE_NOT_IN_MOSQUE": {
+    "description": "API error CIRCLE_NOT_IN_MOSQUE."
+  },
+  "error_DUPLICATE_MISTAKE": "على هذه الكلمة خطأ مسجّل من قبل.",
+  "@error_DUPLICATE_MISTAKE": {
+    "description": "API error DUPLICATE_MISTAKE."
+  },
+  "error_EDIT_WINDOW_CLOSED": "يُعدَّل السجل خلال ٢٤ ساعة من تسجيله فقط.",
+  "@error_EDIT_WINDOW_CLOSED": {
+    "description": "API error EDIT_WINDOW_CLOSED."
+  },
+  "error_GUARDIAN_NOT_FOUND": "وليّ الأمر غير موجود.",
+  "@error_GUARDIAN_NOT_FOUND": {
+    "description": "API error GUARDIAN_NOT_FOUND."
+  },
+  "error_GUARDIAN_REQUIRED": "أدخل رقم هاتف وليّ أمر واحد على الأقل.",
+  "@error_GUARDIAN_REQUIRED": {
+    "description": "API error GUARDIAN_REQUIRED."
+  },
+  "error_IDEMPOTENCY_KEY_REUSED": "تعارض هذا السجل مع سجل أُرسل من قبل، فلم يُحفظ.",
+  "@error_IDEMPOTENCY_KEY_REUSED": {
+    "description": "API error IDEMPOTENCY_KEY_REUSED."
+  },
+  "error_INTERNAL_ERROR": "حدث خطأ في الخادم. حاول لاحقًا.",
+  "@error_INTERNAL_ERROR": {
+    "description": "API error INTERNAL_ERROR."
+  },
+  "error_INVALID_AYAH": "رقم الآية غير صحيح.",
+  "@error_INVALID_AYAH": {
+    "description": "API error INVALID_AYAH."
+  },
+  "error_INVALID_CIRCLE_NAME": "اسم الحلقة من حرف إلى ١٢٠ حرفًا.",
+  "@error_INVALID_CIRCLE_NAME": {
+    "description": "API error INVALID_CIRCLE_NAME."
+  },
+  "error_INVALID_CREDENTIALS": "رقم الهاتف أو كلمة المرور غير صحيح.",
+  "@error_INVALID_CREDENTIALS": {
+    "description": "API error INVALID_CREDENTIALS."
+  },
+  "error_INVALID_CURSOR": "تعذّر تحميل المزيد. حدّث الصفحة.",
+  "@error_INVALID_CURSOR": {
+    "description": "API error INVALID_CURSOR."
+  },
+  "error_INVALID_DATE": "التاريخ غير صحيح.",
+  "@error_INVALID_DATE": {
+    "description": "API error INVALID_DATE."
+  },
+  "error_INVALID_DATE_RANGE": "فترة التاريخ غير صحيحة.",
+  "@error_INVALID_DATE_RANGE": {
+    "description": "API error INVALID_DATE_RANGE."
+  },
+  "error_INVALID_INVITE": "رقم الهاتف أو رمز الدعوة غير صحيح.",
+  "@error_INVALID_INVITE": {
+    "description": "API error INVALID_INVITE."
+  },
+  "error_INVALID_JUZ": "رقم الجزء غير صحيح.",
+  "@error_INVALID_JUZ": {
+    "description": "API error INVALID_JUZ."
+  },
+  "error_INVALID_MOSQUE_NAME": "اسم المسجد من حرف إلى ١٢٠ حرفًا.",
+  "@error_INVALID_MOSQUE_NAME": {
+    "description": "API error INVALID_MOSQUE_NAME."
+  },
+  "error_INVALID_NAME": "الاسم من حرف إلى ١٢٠ حرفًا.",
+  "@error_INVALID_NAME": {
+    "description": "API error INVALID_NAME."
+  },
+  "error_INVALID_PHONE": "رقم الهاتف غير صحيح.",
+  "@error_INVALID_PHONE": {
+    "description": "API error INVALID_PHONE."
+  },
+  "error_INVALID_RANGE": "نطاق الصفحات أو الآيات غير صحيح.",
+  "@error_INVALID_RANGE": {
+    "description": "API error INVALID_RANGE."
+  },
+  "error_INVALID_REFRESH_TOKEN": "انتهت الجلسة. سجّل الدخول من جديد.",
+  "@error_INVALID_REFRESH_TOKEN": {
+    "description": "API error INVALID_REFRESH_TOKEN."
+  },
+  "error_INVALID_SCHEDULE_DAYS": "اختر يومًا واحدًا على الأقل لمواعيد الحلقة.",
+  "@error_INVALID_SCHEDULE_DAYS": {
+    "description": "API error INVALID_SCHEDULE_DAYS."
+  },
+  "error_INVALID_STUDENT_NAME": "اسم الطالب من حرف إلى ١٢٠ حرفًا.",
+  "@error_INVALID_STUDENT_NAME": {
+    "description": "API error INVALID_STUDENT_NAME."
+  },
+  "error_INVALID_SURAH": "رقم السورة غير صحيح.",
+  "@error_INVALID_SURAH": {
+    "description": "API error INVALID_SURAH."
+  },
+  "error_INVALID_TRANSFER_CODE": "رمز النقل غير صحيح.",
+  "@error_INVALID_TRANSFER_CODE": {
+    "description": "API error INVALID_TRANSFER_CODE."
+  },
+  "error_INVALID_WORD": "الكلمة غير موجودة في الآية.",
+  "@error_INVALID_WORD": {
+    "description": "API error INVALID_WORD."
+  },
+  "error_INVITE_CODE_MISMATCH": "رمز الدعوة غير صحيح.",
+  "@error_INVITE_CODE_MISMATCH": {
+    "description": "API error INVITE_CODE_MISMATCH."
+  },
+  "error_INVITE_EXPIRED": "انتهت صلاحية الدعوة. اطلب دعوة جديدة.",
+  "@error_INVITE_EXPIRED": {
+    "description": "API error INVITE_EXPIRED."
+  },
+  "error_INVITE_LOCKED": "محاولات خاطئة كثيرة. اطلب دعوة جديدة.",
+  "@error_INVITE_LOCKED": {
+    "description": "API error INVITE_LOCKED."
+  },
+  "error_INVITE_REVOKED": "أُلغيت هذه الدعوة. اطلب دعوة جديدة.",
+  "@error_INVITE_REVOKED": {
+    "description": "API error INVITE_REVOKED."
+  },
+  "error_INVITE_USED": "استُخدمت هذه الدعوة من قبل. سجّل الدخول بكلمة المرور.",
+  "@error_INVITE_USED": {
+    "description": "API error INVITE_USED."
+  },
+  "error_LAST_GUARDIAN": "لا يمكن حذف وليّ الأمر الوحيد للطالب.",
+  "@error_LAST_GUARDIAN": {
+    "description": "API error LAST_GUARDIAN."
+  },
+  "error_MALFORMED_REQUEST": "تعذّر إرسال الطلب. حدّث التطبيق ثم حاول.",
+  "@error_MALFORMED_REQUEST": {
+    "description": "API error MALFORMED_REQUEST."
+  },
+  "error_METHOD_NOT_ALLOWED": "تعذّر إرسال الطلب. حدّث التطبيق ثم حاول.",
+  "@error_METHOD_NOT_ALLOWED": {
+    "description": "API error METHOD_NOT_ALLOWED."
+  },
+  "error_MISTAKE_OUTSIDE_RANGE": "أحد الأخطاء خارج نطاق التسميع.",
+  "@error_MISTAKE_OUTSIDE_RANGE": {
+    "description": "API error MISTAKE_OUTSIDE_RANGE."
+  },
+  "error_MOSQUE_ACTIVE": "المسجد مفعّل، ومديره هو من يصدر رمز النقل.",
+  "@error_MOSQUE_ACTIVE": {
+    "description": "API error MOSQUE_ACTIVE."
+  },
+  "error_MOSQUE_DEACTIVATED": "هذا المسجد موقوف. لنقل طالب منه اطلب رمز النقل من مدير المنصة.",
+  "@error_MOSQUE_DEACTIVATED": {
+    "description": "API error MOSQUE_DEACTIVATED."
+  },
+  "error_MOSQUE_NOT_FOUND": "المسجد غير موجود.",
+  "@error_MOSQUE_NOT_FOUND": {
+    "description": "API error MOSQUE_NOT_FOUND."
+  },
+  "error_NOTE_TOO_LONG": "الملاحظة أطول من ١٠٠٠ حرف.",
+  "@error_NOTE_TOO_LONG": {
+    "description": "API error NOTE_TOO_LONG."
+  },
+  "error_NOT_ALLOWED": "لا تملك صلاحية هذا الإجراء.",
+  "@error_NOT_ALLOWED": {
+    "description": "API error NOT_ALLOWED."
+  },
+  "error_PAPER_HISTORY_ENTRY_NOT_FOUND": "السجل غير موجود.",
+  "@error_PAPER_HISTORY_ENTRY_NOT_FOUND": {
+    "description": "API error PAPER_HISTORY_ENTRY_NOT_FOUND."
+  },
+  "error_PASSWORD_TOO_SHORT": "كلمة المرور ٨ أحرف على الأقل.",
+  "@error_PASSWORD_TOO_SHORT": {
+    "description": "API error PASSWORD_TOO_SHORT."
+  },
+  "error_PAYLOAD_TOO_LARGE": "البيانات المرسلة كبيرة جدًا.",
+  "@error_PAYLOAD_TOO_LARGE": {
+    "description": "API error PAYLOAD_TOO_LARGE."
+  },
+  "error_RECITATION_NOT_FOUND": "التسميع غير موجود.",
+  "@error_RECITATION_NOT_FOUND": {
+    "description": "API error RECITATION_NOT_FOUND."
+  },
+  "error_RECORDED_AT_BEFORE_DATE": "وقت التسجيل قبل تاريخ الجلسة. تحقّق من ساعة الهاتف.",
+  "@error_RECORDED_AT_BEFORE_DATE": {
+    "description": "API error RECORDED_AT_BEFORE_DATE."
+  },
+  "error_RECORDED_AT_IN_FUTURE": "وقت التسجيل في المستقبل. صحّح ساعة الهاتف ثم أعد الإرسال.",
+  "@error_RECORDED_AT_IN_FUTURE": {
+    "description": "API error RECORDED_AT_IN_FUTURE."
+  },
+  "error_REFRESH_REUSED": "انتهت الجلسة. سجّل الدخول من جديد.",
+  "@error_REFRESH_REUSED": {
+    "description": "API error REFRESH_REUSED."
+  },
+  "error_REQUEST_FAILED": "تعذّر إتمام الطلب. حاول مرة أخرى.",
+  "@error_REQUEST_FAILED": {
+    "description": "API error REQUEST_FAILED."
+  },
+  "error_ROUTE_NOT_FOUND": "تعذّر إتمام الطلب. حدّث التطبيق.",
+  "@error_ROUTE_NOT_FOUND": {
+    "description": "API error ROUTE_NOT_FOUND."
+  },
+  "error_SAME_MOSQUE": "الطالب في هذا المسجد من قبل. انقله أو أعد تفعيله.",
+  "@error_SAME_MOSQUE": {
+    "description": "API error SAME_MOSQUE."
+  },
+  "error_SESSION_DATE_IN_FUTURE": "تاريخ الجلسة بعد اليوم. تحقّق من تاريخ الهاتف.",
+  "@error_SESSION_DATE_IN_FUTURE": {
+    "description": "API error SESSION_DATE_IN_FUTURE."
+  },
+  "error_SESSION_DATE_OUT_OF_RANGE": "تُفتح الجلسة لليوم أو للأيام السبعة الماضية فقط.",
+  "@error_SESSION_DATE_OUT_OF_RANGE": {
+    "description": "API error SESSION_DATE_OUT_OF_RANGE."
+  },
+  "error_SESSION_NOT_FOUND": "الجلسة غير موجودة.",
+  "@error_SESSION_NOT_FOUND": {
+    "description": "API error SESSION_NOT_FOUND."
+  },
+  "error_SESSION_NOT_IN_CIRCLE": "هذه الجلسة ليست من حلقة الطالب.",
+  "@error_SESSION_NOT_IN_CIRCLE": {
+    "description": "API error SESSION_NOT_IN_CIRCLE."
+  },
+  "error_SESSION_REF_CONFLICT": "تعذّر ربط التسميع بالجلسة. حدّث التطبيق.",
+  "@error_SESSION_REF_CONFLICT": {
+    "description": "API error SESSION_REF_CONFLICT."
+  },
+  "error_STUDENT_ALREADY_ACTIVE": "الطالب مفعّل من قبل.",
+  "@error_STUDENT_ALREADY_ACTIVE": {
+    "description": "API error STUDENT_ALREADY_ACTIVE."
+  },
+  "error_STUDENT_INACTIVE": "هذا الطالب موقوف.",
+  "@error_STUDENT_INACTIVE": {
+    "description": "API error STUDENT_INACTIVE."
+  },
+  "error_STUDENT_NOT_FOUND": "الطالب غير موجود.",
+  "@error_STUDENT_NOT_FOUND": {
+    "description": "API error STUDENT_NOT_FOUND."
+  },
+  "error_STUDENT_NOT_IN_CIRCLE": "لم يكن الطالب في هذه الحلقة في ذلك اليوم.",
+  "@error_STUDENT_NOT_IN_CIRCLE": {
+    "description": "API error STUDENT_NOT_IN_CIRCLE."
+  },
+  "error_TOO_MANY_GUARDIANS": "للطالب ٤ أولياء أمور على الأكثر.",
+  "@error_TOO_MANY_GUARDIANS": {
+    "description": "API error TOO_MANY_GUARDIANS."
+  },
+  "error_TOO_MANY_MISTAKES": "عدد الأخطاء أكثر من المسموح.",
+  "@error_TOO_MANY_MISTAKES": {
+    "description": "API error TOO_MANY_MISTAKES."
+  },
+  "error_TOO_MANY_REQUESTS": "محاولات كثيرة. انتظر دقيقة ثم حاول.",
+  "@error_TOO_MANY_REQUESTS": {
+    "description": "API error TOO_MANY_REQUESTS."
+  },
+  "error_TRANSFER_CODE_EXPIRED": "انتهت صلاحية رمز النقل. اطلب رمزًا جديدًا.",
+  "@error_TRANSFER_CODE_EXPIRED": {
+    "description": "API error TRANSFER_CODE_EXPIRED."
+  },
+  "error_TRANSFER_CODE_REVOKED": "استُبدل رمز النقل. اطلب الرمز الجديد.",
+  "@error_TRANSFER_CODE_REVOKED": {
+    "description": "API error TRANSFER_CODE_REVOKED."
+  },
+  "error_TRANSFER_CODE_USED": "استُخدم رمز النقل من قبل.",
+  "@error_TRANSFER_CODE_USED": {
+    "description": "API error TRANSFER_CODE_USED."
+  },
+  "error_TRY_AGAIN": "الخادم مشغول. حاول بعد قليل.",
+  "@error_TRY_AGAIN": {
+    "description": "API error TRY_AGAIN."
+  },
+  "error_UNAUTHENTICATED": "انتهت الجلسة. سجّل الدخول من جديد.",
+  "@error_UNAUTHENTICATED": {
+    "description": "API error UNAUTHENTICATED."
+  },
+  "error_UNSUPPORTED_MEDIA_TYPE": "تعذّر إرسال الطلب. حدّث التطبيق ثم حاول.",
+  "@error_UNSUPPORTED_MEDIA_TYPE": {
+    "description": "API error UNSUPPORTED_MEDIA_TYPE."
+  },
+  "error_VALIDATION_FAILED": "بعض البيانات غير صحيحة. راجعها ثم حاول.",
+  "@error_VALIDATION_FAILED": {
+    "description": "API error VALIDATION_FAILED."
+  },
+  "error_NETWORK": "تعذّر الاتصال بالخادم. تحقّق من الإنترنت.",
+  "@error_NETWORK": {
+    "description": "Shown when a request could not reach the server (offline, timeout)."
+  },
+  "error_UNKNOWN": "حدث خطأ غير متوقع. حاول مرة أخرى.",
+  "@error_UNKNOWN": {
+    "description": "Shown for an error code the app does not know, or an unexpected failure."
   }
 }
