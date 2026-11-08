@@ -119,7 +119,7 @@ Class | Method | HTTP request | Description
 [*StudentsApi*](doc/StudentsApi.md) | [**studentsControllerMove**](doc/StudentsApi.md#studentscontrollermove) | **POST** /api/v1/students/{id}/move | 
 [*StudentsApi*](doc/StudentsApi.md) | [**studentsControllerReactivate**](doc/StudentsApi.md#studentscontrollerreactivate) | **POST** /api/v1/students/{id}/reactivate | 
 [*StudentsApi*](doc/StudentsApi.md) | [**studentsControllerRemoveGuardianFrom**](doc/StudentsApi.md#studentscontrollerremoveguardianfrom) | **DELETE** /api/v1/students/{id}/guardians/{accountId} | 
-[*StudentsApi*](doc/StudentsApi.md) | [**studentsControllerRename**](doc/StudentsApi.md#studentscontrollerrename) | **PATCH** /api/v1/students/{id} | 
+[*StudentsApi*](doc/StudentsApi.md) | [**studentsControllerUpdate**](doc/StudentsApi.md#studentscontrollerupdate) | **PATCH** /api/v1/students/{id} | 
 [*TransfersApi*](doc/TransfersApi.md) | [**transfersControllerCreateCode**](doc/TransfersApi.md#transferscontrollercreatecode) | **POST** /api/v1/students/{id}/transfer-codes | 
 [*TransfersApi*](doc/TransfersApi.md) | [**transfersControllerRedeem**](doc/TransfersApi.md#transferscontrollerredeem) | **POST** /api/v1/mosques/{mosqueId}/transfers | 
 
@@ -180,7 +180,6 @@ Class | Method | HTTP request | Description
  - [RefreshDto](doc/RefreshDto.md)
  - [RegisterDeviceDto](doc/RegisterDeviceDto.md)
  - [RenameMosqueDto](doc/RenameMosqueDto.md)
- - [RenameStudentDto](doc/RenameStudentDto.md)
  - [ReplayedStudentResponseDto](doc/ReplayedStudentResponseDto.md)
  - [ReplayedStudentResponseDtoInvitesInner](doc/ReplayedStudentResponseDtoInvitesInner.md)
  - [SaveAttendanceDto](doc/SaveAttendanceDto.md)
@@ -208,6 +207,7 @@ Class | Method | HTTP request | Description
  - [TransferCodeDto](doc/TransferCodeDto.md)
  - [UpdateCircleDto](doc/UpdateCircleDto.md)
  - [UpdateMeDto](doc/UpdateMeDto.md)
+ - [UpdateStudentDto](doc/UpdateStudentDto.md)
 
 
 ## Documentation For Authorization

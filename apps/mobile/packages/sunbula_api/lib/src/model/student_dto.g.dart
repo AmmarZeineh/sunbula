@@ -6,6 +6,28 @@ part of 'student_dto.dart';
 // BuiltValueGenerator
 // **************************************************************************
 
+const StudentDtoGenderEnum _$studentDtoGenderEnum_MALE =
+    const StudentDtoGenderEnum._('MALE');
+const StudentDtoGenderEnum _$studentDtoGenderEnum_FEMALE =
+    const StudentDtoGenderEnum._('FEMALE');
+
+StudentDtoGenderEnum _$studentDtoGenderEnumValueOf(String name) {
+  switch (name) {
+    case 'MALE':
+      return _$studentDtoGenderEnum_MALE;
+    case 'FEMALE':
+      return _$studentDtoGenderEnum_FEMALE;
+    default:
+      throw ArgumentError(name);
+  }
+}
+
+final BuiltSet<StudentDtoGenderEnum> _$studentDtoGenderEnumValues =
+    BuiltSet<StudentDtoGenderEnum>(const <StudentDtoGenderEnum>[
+      _$studentDtoGenderEnum_MALE,
+      _$studentDtoGenderEnum_FEMALE,
+    ]);
+
 const StudentDtoStatusEnum _$studentDtoStatusEnum_ACTIVE =
     const StudentDtoStatusEnum._('ACTIVE');
 const StudentDtoStatusEnum _$studentDtoStatusEnum_INACTIVE =
@@ -28,8 +50,43 @@ final BuiltSet<StudentDtoStatusEnum> _$studentDtoStatusEnumValues =
       _$studentDtoStatusEnum_INACTIVE,
     ]);
 
+Serializer<StudentDtoGenderEnum> _$studentDtoGenderEnumSerializer =
+    _$StudentDtoGenderEnumSerializer();
 Serializer<StudentDtoStatusEnum> _$studentDtoStatusEnumSerializer =
     _$StudentDtoStatusEnumSerializer();
+
+class _$StudentDtoGenderEnumSerializer
+    implements PrimitiveSerializer<StudentDtoGenderEnum> {
+  static const Map<String, Object> _toWire = const <String, Object>{
+    'MALE': 'MALE',
+    'FEMALE': 'FEMALE',
+  };
+  static const Map<Object, String> _fromWire = const <Object, String>{
+    'MALE': 'MALE',
+    'FEMALE': 'FEMALE',
+  };
+
+  @override
+  final Iterable<Type> types = const <Type>[StudentDtoGenderEnum];
+  @override
+  final String wireName = 'StudentDtoGenderEnum';
+
+  @override
+  Object serialize(
+    Serializers serializers,
+    StudentDtoGenderEnum object, {
+    FullType specifiedType = FullType.unspecified,
+  }) => _toWire[object.name] ?? object.name;
+
+  @override
+  StudentDtoGenderEnum deserialize(
+    Serializers serializers,
+    Object serialized, {
+    FullType specifiedType = FullType.unspecified,
+  }) => StudentDtoGenderEnum.valueOf(
+    _fromWire[serialized] ?? (serialized is String ? serialized : ''),
+  );
+}
 
 class _$StudentDtoStatusEnumSerializer
     implements PrimitiveSerializer<StudentDtoStatusEnum> {
@@ -70,6 +127,8 @@ class _$StudentDto extends StudentDto {
   @override
   final String fullName;
   @override
+  final StudentDtoGenderEnum? gender;
+  @override
   final StudentDtoStatusEnum status;
   @override
   final String? currentCircleId;
@@ -84,6 +143,7 @@ class _$StudentDto extends StudentDto {
   _$StudentDto._({
     required this.id,
     required this.fullName,
+    this.gender,
     required this.status,
     this.currentCircleId,
     required this.currentMosqueId,
@@ -102,6 +162,7 @@ class _$StudentDto extends StudentDto {
     return other is StudentDto &&
         id == other.id &&
         fullName == other.fullName &&
+        gender == other.gender &&
         status == other.status &&
         currentCircleId == other.currentCircleId &&
         currentMosqueId == other.currentMosqueId &&
@@ -113,6 +174,7 @@ class _$StudentDto extends StudentDto {
     var _$hash = 0;
     _$hash = $jc(_$hash, id.hashCode);
     _$hash = $jc(_$hash, fullName.hashCode);
+    _$hash = $jc(_$hash, gender.hashCode);
     _$hash = $jc(_$hash, status.hashCode);
     _$hash = $jc(_$hash, currentCircleId.hashCode);
     _$hash = $jc(_$hash, currentMosqueId.hashCode);
@@ -126,6 +188,7 @@ class _$StudentDto extends StudentDto {
     return (newBuiltValueToStringHelper(r'StudentDto')
           ..add('id', id)
           ..add('fullName', fullName)
+          ..add('gender', gender)
           ..add('status', status)
           ..add('currentCircleId', currentCircleId)
           ..add('currentMosqueId', currentMosqueId)
@@ -144,6 +207,10 @@ class StudentDtoBuilder implements Builder<StudentDto, StudentDtoBuilder> {
   String? _fullName;
   String? get fullName => _$this._fullName;
   set fullName(String? fullName) => _$this._fullName = fullName;
+
+  StudentDtoGenderEnum? _gender;
+  StudentDtoGenderEnum? get gender => _$this._gender;
+  set gender(StudentDtoGenderEnum? gender) => _$this._gender = gender;
 
   StudentDtoStatusEnum? _status;
   StudentDtoStatusEnum? get status => _$this._status;
@@ -172,6 +239,7 @@ class StudentDtoBuilder implements Builder<StudentDto, StudentDtoBuilder> {
     if ($v != null) {
       _id = $v.id;
       _fullName = $v.fullName;
+      _gender = $v.gender;
       _status = $v.status;
       _currentCircleId = $v.currentCircleId;
       _currentMosqueId = $v.currentMosqueId;
@@ -204,6 +272,7 @@ class StudentDtoBuilder implements Builder<StudentDto, StudentDtoBuilder> {
             r'StudentDto',
             'fullName',
           ),
+          gender: gender,
           status: BuiltValueNullFieldError.checkNotNull(
             status,
             r'StudentDto',

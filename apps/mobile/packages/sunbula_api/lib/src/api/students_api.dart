@@ -18,11 +18,11 @@ import 'package:sunbula_api/src/model/created_student_response_dto.dart';
 import 'package:sunbula_api/src/model/error_response_dto.dart';
 import 'package:sunbula_api/src/model/move_student_dto.dart';
 import 'package:sunbula_api/src/model/reactivate_student_dto.dart';
-import 'package:sunbula_api/src/model/rename_student_dto.dart';
 import 'package:sunbula_api/src/model/replayed_student_response_dto.dart';
 import 'package:sunbula_api/src/model/student_detail_dto.dart';
 import 'package:sunbula_api/src/model/student_dto.dart';
 import 'package:sunbula_api/src/model/students_controller_get200_response.dart';
+import 'package:sunbula_api/src/model/update_student_dto.dart';
 
 class StudentsApi {
   final Dio _dio;
@@ -954,12 +954,12 @@ class StudentsApi {
     return _response;
   }
 
-  /// studentsControllerRename
+  /// studentsControllerUpdate
   ///
   ///
   /// Parameters:
   /// * [id]
-  /// * [renameStudentDto]
+  /// * [updateStudentDto]
   /// * [cancelToken] - A [CancelToken] that can be used to cancel the operation
   /// * [headers] - Can be used to add additional headers to the request
   /// * [extras] - Can be used to add flags to the request
@@ -969,9 +969,9 @@ class StudentsApi {
   ///
   /// Returns a [Future] containing a [Response] with a [StudentDto] as data
   /// Throws [DioException] if API call or serialization fails
-  Future<Response<StudentDto>> studentsControllerRename({
+  Future<Response<StudentDto>> studentsControllerUpdate({
     required String id,
-    required RenameStudentDto renameStudentDto,
+    required UpdateStudentDto updateStudentDto,
     CancelToken? cancelToken,
     Map<String, dynamic>? headers,
     Map<String, dynamic>? extra,
@@ -1001,9 +1001,9 @@ class StudentsApi {
     dynamic _bodyData;
 
     try {
-      const _type = FullType(RenameStudentDto);
+      const _type = FullType(UpdateStudentDto);
       _bodyData = _serializers.serialize(
-        renameStudentDto,
+        updateStudentDto,
         specifiedType: _type,
       );
     } catch (error, stackTrace) {

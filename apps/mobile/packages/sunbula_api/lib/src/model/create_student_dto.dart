@@ -14,6 +14,7 @@ part 'create_student_dto.g.dart';
 ///
 /// Properties:
 /// * [fullName]
+/// * [gender]
 /// * [guardians]
 /// * [idempotencyKey]
 @BuiltValue()
@@ -21,6 +22,10 @@ abstract class CreateStudentDto
     implements Built<CreateStudentDto, CreateStudentDtoBuilder> {
   @BuiltValueField(wireName: r'fullName')
   String get fullName;
+
+  @BuiltValueField(wireName: r'gender')
+  CreateStudentDtoGenderEnum get gender;
+  // enum genderEnum {  MALE,  FEMALE,  };
 
   @BuiltValueField(wireName: r'guardians')
   BuiltList<AddGuardianDto> get guardians;
@@ -58,6 +63,11 @@ class _$CreateStudentDtoSerializer
     yield serializers.serialize(
       object.fullName,
       specifiedType: const FullType(String),
+    );
+    yield r'gender';
+    yield serializers.serialize(
+      object.gender,
+      specifiedType: const FullType(CreateStudentDtoGenderEnum),
     );
     yield r'guardians';
     yield serializers.serialize(
@@ -107,6 +117,15 @@ class _$CreateStudentDtoSerializer
                   as String;
           result.fullName = valueDes;
           break;
+        case r'gender':
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(CreateStudentDtoGenderEnum),
+                  )
+                  as CreateStudentDtoGenderEnum;
+          result.gender = valueDes;
+          break;
         case r'guardians':
           final valueDes =
               serializers.deserialize(
@@ -155,4 +174,23 @@ class _$CreateStudentDtoSerializer
     );
     return result.build();
   }
+}
+
+class CreateStudentDtoGenderEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'MALE')
+  static const CreateStudentDtoGenderEnum MALE =
+      _$createStudentDtoGenderEnum_MALE;
+  @BuiltValueEnumConst(wireName: r'FEMALE')
+  static const CreateStudentDtoGenderEnum FEMALE =
+      _$createStudentDtoGenderEnum_FEMALE;
+
+  static Serializer<CreateStudentDtoGenderEnum> get serializer =>
+      _$createStudentDtoGenderEnumSerializer;
+
+  const CreateStudentDtoGenderEnum._(String name) : super(name);
+
+  static BuiltSet<CreateStudentDtoGenderEnum> get values =>
+      _$createStudentDtoGenderEnumValues;
+  static CreateStudentDtoGenderEnum valueOf(String name) =>
+      _$createStudentDtoGenderEnumValueOf(name);
 }

@@ -6,6 +6,28 @@ part of 'student_detail_dto.dart';
 // BuiltValueGenerator
 // **************************************************************************
 
+const StudentDetailDtoGenderEnum _$studentDetailDtoGenderEnum_MALE =
+    const StudentDetailDtoGenderEnum._('MALE');
+const StudentDetailDtoGenderEnum _$studentDetailDtoGenderEnum_FEMALE =
+    const StudentDetailDtoGenderEnum._('FEMALE');
+
+StudentDetailDtoGenderEnum _$studentDetailDtoGenderEnumValueOf(String name) {
+  switch (name) {
+    case 'MALE':
+      return _$studentDetailDtoGenderEnum_MALE;
+    case 'FEMALE':
+      return _$studentDetailDtoGenderEnum_FEMALE;
+    default:
+      throw ArgumentError(name);
+  }
+}
+
+final BuiltSet<StudentDetailDtoGenderEnum> _$studentDetailDtoGenderEnumValues =
+    BuiltSet<StudentDetailDtoGenderEnum>(const <StudentDetailDtoGenderEnum>[
+      _$studentDetailDtoGenderEnum_MALE,
+      _$studentDetailDtoGenderEnum_FEMALE,
+    ]);
+
 const StudentDetailDtoStatusEnum _$studentDetailDtoStatusEnum_ACTIVE =
     const StudentDetailDtoStatusEnum._('ACTIVE');
 const StudentDetailDtoStatusEnum _$studentDetailDtoStatusEnum_INACTIVE =
@@ -45,10 +67,45 @@ final BuiltSet<StudentDetailDtoViewEnum> _$studentDetailDtoViewEnumValues =
       _$studentDetailDtoViewEnum_current,
     ]);
 
+Serializer<StudentDetailDtoGenderEnum> _$studentDetailDtoGenderEnumSerializer =
+    _$StudentDetailDtoGenderEnumSerializer();
 Serializer<StudentDetailDtoStatusEnum> _$studentDetailDtoStatusEnumSerializer =
     _$StudentDetailDtoStatusEnumSerializer();
 Serializer<StudentDetailDtoViewEnum> _$studentDetailDtoViewEnumSerializer =
     _$StudentDetailDtoViewEnumSerializer();
+
+class _$StudentDetailDtoGenderEnumSerializer
+    implements PrimitiveSerializer<StudentDetailDtoGenderEnum> {
+  static const Map<String, Object> _toWire = const <String, Object>{
+    'MALE': 'MALE',
+    'FEMALE': 'FEMALE',
+  };
+  static const Map<Object, String> _fromWire = const <Object, String>{
+    'MALE': 'MALE',
+    'FEMALE': 'FEMALE',
+  };
+
+  @override
+  final Iterable<Type> types = const <Type>[StudentDetailDtoGenderEnum];
+  @override
+  final String wireName = 'StudentDetailDtoGenderEnum';
+
+  @override
+  Object serialize(
+    Serializers serializers,
+    StudentDetailDtoGenderEnum object, {
+    FullType specifiedType = FullType.unspecified,
+  }) => _toWire[object.name] ?? object.name;
+
+  @override
+  StudentDetailDtoGenderEnum deserialize(
+    Serializers serializers,
+    Object serialized, {
+    FullType specifiedType = FullType.unspecified,
+  }) => StudentDetailDtoGenderEnum.valueOf(
+    _fromWire[serialized] ?? (serialized is String ? serialized : ''),
+  );
+}
 
 class _$StudentDetailDtoStatusEnumSerializer
     implements PrimitiveSerializer<StudentDetailDtoStatusEnum> {
@@ -120,6 +177,8 @@ class _$StudentDetailDto extends StudentDetailDto {
   @override
   final String fullName;
   @override
+  final StudentDetailDtoGenderEnum? gender;
+  @override
   final StudentDetailDtoStatusEnum status;
   @override
   final String? currentCircleId;
@@ -139,6 +198,7 @@ class _$StudentDetailDto extends StudentDetailDto {
   _$StudentDetailDto._({
     required this.id,
     required this.fullName,
+    this.gender,
     required this.status,
     this.currentCircleId,
     required this.currentMosqueId,
@@ -160,6 +220,7 @@ class _$StudentDetailDto extends StudentDetailDto {
     return other is StudentDetailDto &&
         id == other.id &&
         fullName == other.fullName &&
+        gender == other.gender &&
         status == other.status &&
         currentCircleId == other.currentCircleId &&
         currentMosqueId == other.currentMosqueId &&
@@ -173,6 +234,7 @@ class _$StudentDetailDto extends StudentDetailDto {
     var _$hash = 0;
     _$hash = $jc(_$hash, id.hashCode);
     _$hash = $jc(_$hash, fullName.hashCode);
+    _$hash = $jc(_$hash, gender.hashCode);
     _$hash = $jc(_$hash, status.hashCode);
     _$hash = $jc(_$hash, currentCircleId.hashCode);
     _$hash = $jc(_$hash, currentMosqueId.hashCode);
@@ -188,6 +250,7 @@ class _$StudentDetailDto extends StudentDetailDto {
     return (newBuiltValueToStringHelper(r'StudentDetailDto')
           ..add('id', id)
           ..add('fullName', fullName)
+          ..add('gender', gender)
           ..add('status', status)
           ..add('currentCircleId', currentCircleId)
           ..add('currentMosqueId', currentMosqueId)
@@ -209,6 +272,10 @@ class StudentDetailDtoBuilder
   String? _fullName;
   String? get fullName => _$this._fullName;
   set fullName(String? fullName) => _$this._fullName = fullName;
+
+  StudentDetailDtoGenderEnum? _gender;
+  StudentDetailDtoGenderEnum? get gender => _$this._gender;
+  set gender(StudentDetailDtoGenderEnum? gender) => _$this._gender = gender;
 
   StudentDetailDtoStatusEnum? _status;
   StudentDetailDtoStatusEnum? get status => _$this._status;
@@ -247,6 +314,7 @@ class StudentDetailDtoBuilder
     if ($v != null) {
       _id = $v.id;
       _fullName = $v.fullName;
+      _gender = $v.gender;
       _status = $v.status;
       _currentCircleId = $v.currentCircleId;
       _currentMosqueId = $v.currentMosqueId;
@@ -287,6 +355,7 @@ class StudentDetailDtoBuilder
               r'StudentDetailDto',
               'fullName',
             ),
+            gender: gender,
             status: BuiltValueNullFieldError.checkNotNull(
               status,
               r'StudentDetailDto',
