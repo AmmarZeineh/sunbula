@@ -1,6 +1,6 @@
 jest.mock('@nestjs-cls/transactional', () => ({ Transactional: () => () => undefined }));
 
-import { UNKNOWN_ID, studentsTestBed } from '../../../../test/support/students-test-bed';
+import { UNKNOWN_ID, asNew, studentsTestBed } from '../../../../test/support/students-test-bed';
 import { PhoneNumber } from '../../../shared/domain/phone-number';
 import { AddGuardianUseCase } from './add-guardian.use-case';
 import { DeactivateStudentUseCase } from './deactivate-student.use-case';
@@ -120,10 +120,12 @@ describe('guardian use cases', () => {
       const bed = await setup();
       const { account } = await pendingManagerElsewhere(bed);
       const before = await bed.invites.findActiveByAccount(account.id);
-      const { student, invites } = await bed.create.execute(bed.teacherA, bed.circleA.id, {
-        fullName: 'Omar',
-        guardians: [guardian(PENDING), guardian('+963944000400')],
-      });
+      const { student, invites } = asNew(
+        await bed.create.execute(bed.teacherA, bed.circleA.id, {
+          fullName: 'Omar',
+          guardians: [guardian(PENDING), guardian('+963944000400')],
+        }),
+      );
       expect(invites).toEqual([
         { phone: PENDING, inviteWithheld: true },
         { phone: '+963944000400', invite: expect.objectContaining({ code: expect.any(String) }) },

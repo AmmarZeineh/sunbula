@@ -151,9 +151,10 @@ out or hit a deadlock; nothing was written, so the request may simply be retried
   (`PUT /recitations/:id`) lets its original recorder correct it within 24 hours even after they
   stopped teaching the circle or it was archived; the manager of the recitation's mosque any time.
 - `POST /circles/:circleId/students` takes an optional `idempotencyKey`: a retry of the same
-  request answers 200 with the first student. Invite codes are shown only once, so the retry
-  lists the guardian numbers without codes; reissue a code per guardian if the first response was
-  lost.
+  request answers 200 with the first student and `replayed: true` (a new student is 201 with
+  `replayed: false`). Invite codes are shown only once, so the replay's `invites` entries carry
+  only the guardian numbers, never `invite` or `inviteWithheld`; reissue a code per guardian if
+  the first response was lost.
 - A deactivated student keeps its last mosque. That mosque's manager brings it back with
   `POST /students/:id/reactivate` (a circle of the same mosque; recorded as a STUDENT revision),
   or releases it to another mosque with a transfer code, whose redeem reactivates it. Guardians

@@ -1,6 +1,6 @@
 jest.mock('@nestjs-cls/transactional', () => ({ Transactional: () => () => undefined }));
 
-import { studentsTestBed } from '../../../../test/support/students-test-bed';
+import { asNew, studentsTestBed } from '../../../../test/support/students-test-bed';
 import { PhoneNumber } from '../../../shared/domain/phone-number';
 
 const guardians = (...phones: string[]) => phones.map((phone) => ({ phone, name: 'Fatima Saleh' }));
@@ -12,13 +12,15 @@ describe('CreateStudentUseCase', () => {
     const active = accounts.add(PhoneNumber.parse('+963944000201'), 'hashed:pw');
     active.rename('Huda Saleh');
 
-    const result = await create.execute(teacherA, circleA.id, {
-      fullName: '  Omar  ',
-      guardians: [
-        { phone: '0944 000 200', name: ' Fatima Saleh ' },
-        { phone: '+963944000201', name: 'Someone Else' },
-      ],
-    });
+    const result = asNew(
+      await create.execute(teacherA, circleA.id, {
+        fullName: '  Omar  ',
+        guardians: [
+          { phone: '0944 000 200', name: ' Fatima Saleh ' },
+          { phone: '+963944000201', name: 'Someone Else' },
+        ],
+      }),
+    );
     const fresh = await accounts.findByPhone(PhoneNumber.parse('+963944000200'));
     expect(fresh?.fullName).toBe('Fatima Saleh');
     expect(active.fullName).toBe('Huda Saleh');
@@ -49,14 +51,16 @@ describe('CreateStudentUseCase', () => {
 
   it('collapses the same guardian number written differently into one guardian and one invite', async () => {
     const { create, accounts, guardianships, circleA, teacherA } = await studentsTestBed();
-    const { student, invites } = await create.execute(teacherA, circleA.id, {
-      fullName: 'Omar',
-      guardians: [
-        { phone: '0944 000 200', name: 'Fatima Saleh' },
-        { phone: '+963 944 000 200', name: 'Second Name' },
-        { phone: '00963944000200', name: 'Third Name' },
-      ],
-    });
+    const { student, invites } = asNew(
+      await create.execute(teacherA, circleA.id, {
+        fullName: 'Omar',
+        guardians: [
+          { phone: '0944 000 200', name: 'Fatima Saleh' },
+          { phone: '+963 944 000 200', name: 'Second Name' },
+          { phone: '00963944000200', name: 'Third Name' },
+        ],
+      }),
+    );
     expect(invites).toHaveLength(1);
     const account = await accounts.findByPhone(PhoneNumber.parse('+963944000200'));
     expect(account?.fullName).toBe('Fatima Saleh');
@@ -132,10 +136,12 @@ describe('CreateStudentUseCase', () => {
   it('locks the guardian accounts in E.164 order and answers in request order', async () => {
     const { create, accounts, circleA, teacherA } = await studentsTestBed();
     const before = accounts.lockedIds.length;
-    const { invites } = await create.execute(teacherA, circleA.id, {
-      fullName: 'Omar',
-      guardians: guardians('+963944000209', '+963944000201', '+963944000205'),
-    });
+    const { invites } = asNew(
+      await create.execute(teacherA, circleA.id, {
+        fullName: 'Omar',
+        guardians: guardians('+963944000209', '+963944000201', '+963944000205'),
+      }),
+    );
     expect(invites.map((i) => i.phone)).toEqual([
       '+963944000209',
       '+963944000201',
@@ -163,7 +169,7 @@ describe('CreateStudentUseCase', () => {
     it('creates once: a retry with the same body returns the first student and writes nothing', async () => {
       const { create, students, guardianships, invites, circleA, teacherA } =
         await studentsTestBed();
-      const first = await create.execute(teacherA, circleA.id, body());
+      const first = asNew(await create.execute(teacherA, circleA.id, body()));
       expect(first.created).toBe(true);
       expect(first.invites.every((i) => i.invite !== undefined)).toBe(true);
       const invitesBefore = invites.byId.size;
@@ -177,7 +183,11 @@ describe('CreateStudentUseCase', () => {
       expect(retry.created).toBe(false);
       expect(retry.student.toProps()).toEqual(first.student.toProps());
       // Codes are shown once: the replay names the guardians without repeating any code.
-      expect(retry.invites).toEqual([{ phone: '+963944000200' }, { phone: '+963944000201' }]);
+      expect(retry).toEqual({
+        created: false,
+        student: retry.student,
+        guardianPhones: ['+963944000200', '+963944000201'],
+      });
       expect(students.rows.size).toBe(1);
       expect(await guardianships.countActive(first.student.id)).toBe(2);
       expect(invites.byId.size).toBe(invitesBefore);

@@ -343,6 +343,27 @@ describe('buildOpenApiDocument', () => {
     expect(Object.keys(submit?.responses ?? {}).sort()).toEqual(['200', '201', 'default']);
   });
 
+  it('documents the student create replay as its own shape, with no invite fields', () => {
+    const create = doc.paths['/api/v1/circles/{circleId}/students']?.post as Operation | undefined;
+    const schemas = (doc.components?.schemas ?? {}) as Record<string, Json>;
+    const bodyOf = (status: string): Json => {
+      const ref = (create?.responses[status]?.content?.['application/json']?.schema ?? {}) as Json;
+      return schemas[String(ref['$ref']).slice(REF_PREFIX.length)] ?? {};
+    };
+    const properties = (schema: Json) => (schema['properties'] ?? {}) as Record<string, Json>;
+    const created = bodyOf('201');
+    const replayed = bodyOf('200');
+    expect(properties(created)['replayed']).toMatchObject({ enum: [false] });
+    expect(properties(replayed)['replayed']).toMatchObject({ enum: [true] });
+    expect(replayed['required']).toEqual(
+      expect.arrayContaining(['replayed', 'student', 'invites']),
+    );
+    const replayEntry = properties(replayed)['invites']?.['items'] as Json;
+    expect(Object.keys(properties(replayEntry))).toEqual(['phone']);
+    const createdEntry = properties(created)['invites']?.['items'] as Json;
+    expect(Object.keys(properties(createdEntry))).toEqual(['phone', 'invite', 'inviteWithheld']);
+  });
+
   it('documents the shared error body as the default response of every route', () => {
     expect(doc.components?.responses?.['Error']).toEqual({
       description: expect.any(String),

@@ -1,5 +1,9 @@
 import { Circle } from '../../src/modules/circles/domain/circle';
-import { CreateStudentUseCase } from '../../src/modules/students/application/create-student.use-case';
+import {
+  type CreatedStudent,
+  CreateStudentUseCase,
+  type NewStudent,
+} from '../../src/modules/students/application/create-student.use-case';
 import type { Student } from '../../src/modules/students/domain/student';
 import { AccessPolicy } from '../../src/shared/application/access-policy';
 import type { Actor } from '../../src/shared/application/actor';
@@ -15,6 +19,12 @@ import {
 } from './student-fakes';
 
 export { UNKNOWN_ID } from './circles-test-bed';
+
+/** The result of a create that must have made a new student (not a replay). */
+export function asNew(result: CreatedStudent): NewStudent {
+  if (!result.created) throw new Error('expected a new student, got a replay');
+  return result;
+}
 
 /**
  * Wires students use cases against in-memory stores: mosque `mosque` (manager `manager`) has

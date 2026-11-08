@@ -120,10 +120,32 @@ export const guardianInviteSchema = z.object({
 });
 export type GuardianInviteResponse = z.infer<typeof guardianInviteSchema>;
 
-export const createStudentResponseSchema = z.object({
+/** 201: the new student (`replayed: false`), with one entry per distinct guardian number. */
+export const createdStudentResponseSchema = z.object({
+  replayed: z.literal(false),
   student: studentSchema,
   invites: z.array(guardianInviteSchema),
 });
+export type CreatedStudentResponse = z.infer<typeof createdStudentResponseSchema>;
+
+/**
+ * 200: a retry with the same `idempotencyKey` and request (`replayed: true`): the student the
+ * first request created, nothing written. Invite codes are shown only once, so each entry is the
+ * guardian's number alone, never `invite` / `inviteWithheld`: the first response's codes stay
+ * valid; a lost one is reissued per guardian (POST /students/:id/guardians/:accountId/invite).
+ */
+export const replayedStudentResponseSchema = z.object({
+  replayed: z.literal(true),
+  student: studentSchema,
+  invites: z.array(z.object({ phone: z.string() })),
+});
+export type ReplayedStudentResponse = z.infer<typeof replayedStudentResponseSchema>;
+
+/** POST /circles/:circleId/students: the 201 or the 200 body, told apart by `replayed`. */
+export const createStudentResponseSchema = z.discriminatedUnion('replayed', [
+  createdStudentResponseSchema,
+  replayedStudentResponseSchema,
+]);
 export type CreateStudentResponse = z.infer<typeof createStudentResponseSchema>;
 
 /**

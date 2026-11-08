@@ -33,12 +33,13 @@ import {
   AddGuardianResponseDto,
   CircleStudentsParamsDto,
   CreateStudentDto,
-  CreateStudentResponseDto,
+  CreatedStudentResponseDto,
   MosqueStudentsParamsDto,
   MoveStudentDto,
   ReactivateStudentDto,
   type ReissuedGuardianInviteDto,
   RenameStudentDto,
+  ReplayedStudentResponseDto,
   StudentDetailDto,
   StudentDto,
   StudentGuardianParamsDto,
@@ -74,18 +75,19 @@ export class StudentsController {
   ) {}
 
   @Post('circles/:circleId/students')
-  @ApiResponseBody(HttpStatus.CREATED, CreateStudentResponseDto, 'Created.')
+  @ApiResponseBody(HttpStatus.CREATED, CreatedStudentResponseDto, 'Created (`replayed: false`).')
   @ApiResponseBody(
     HttpStatus.OK,
-    CreateStudentResponseDto,
-    'A retry with the same idempotencyKey: the first student, no invite codes.',
+    ReplayedStudentResponseDto,
+    'A retry with the same idempotencyKey (`replayed: true`): the first student, and only the ' +
+      'guardian numbers, since invite codes are shown once.',
   )
   async create(
     @CurrentActor() actor: Actor,
     @Param() params: CircleStudentsParamsDto,
     @Body() body: CreateStudentDto,
     @Res({ passthrough: true }) response: Response,
-  ): Promise<CreateStudentResponseDto> {
+  ): Promise<CreatedStudentResponseDto | ReplayedStudentResponseDto> {
     const result = await this.createStudent.execute(actor, params.circleId, body);
     setIdempotentStatus(response, result.created);
     return presentCreatedStudent(result);
