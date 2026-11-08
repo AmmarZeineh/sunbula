@@ -23,6 +23,7 @@ import {
   StudentAttendanceEntryDto,
   StudentAttendanceQueryDto,
   SyncAttendanceDto,
+  SyncAttendanceResponseDto,
   TodaySessionResponseDto,
 } from './attendance.dto';
 import {
@@ -30,6 +31,7 @@ import {
   presentSession,
   presentSessionSheet,
   presentStudentAttendance,
+  presentSyncedAttendance,
 } from './attendance.presenter';
 
 /** Sessions and attendance. Every use case asserts its own access rule. */
@@ -68,13 +70,13 @@ export class AttendanceController {
 
   /** The offline queue's attendance: by circle and date, opening the session if needed. */
   @Put('circles/:id/sessions/:date/attendance')
-  @ApiResponseBody(HttpStatus.OK, TodaySessionResponseDto)
+  @ApiResponseBody(HttpStatus.OK, SyncAttendanceResponseDto)
   async sync(
     @CurrentActor() actor: Actor,
     @Param() params: CircleSessionDateParamsDto,
     @Body() body: SyncAttendanceDto,
-  ): Promise<TodaySessionResponseDto> {
-    const sheet = await this.syncAttendance.execute(actor, {
+  ): Promise<SyncAttendanceResponseDto> {
+    const synced = await this.syncAttendance.execute(actor, {
       circleId: params.id,
       date: params.date,
       records: body.records.map((record) => ({
@@ -84,7 +86,7 @@ export class AttendanceController {
         recordedAt: new Date(record.recordedAt),
       })),
     });
-    return presentSessionSheet(sheet);
+    return presentSyncedAttendance(synced);
   }
 
   @Get('circles/:id/sessions')

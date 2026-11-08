@@ -167,6 +167,9 @@ export class Recitation {
   get grade(): Grade {
     return this.props.grade;
   }
+  get recordedBy(): string {
+    return this.props.recordedBy;
+  }
   get recordedAt(): Date {
     return this.props.recordedAt;
   }

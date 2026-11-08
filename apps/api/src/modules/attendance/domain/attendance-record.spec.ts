@@ -21,6 +21,7 @@ describe('AttendanceRecord', () => {
       recordedBy: 't',
       recordedAt: clock.now(),
       updatedAt: clock.now(),
+      arrivedAt: clock.now(),
       clientRecordId: null,
     });
     expect(recorded('ABSENT').isAbsent).toBe(true);
@@ -56,6 +57,7 @@ describe('AttendanceRecord', () => {
     expect(record.toProps()).toMatchObject({
       recordedAt: inClass,
       updatedAt: clock.now(),
+      arrivedAt: clock.now(),
       clientRecordId: 'client-1',
     });
   });
@@ -72,6 +74,7 @@ describe('AttendanceRecord', () => {
       recordedBy: 't',
       recordedAt: clock.now(),
       updatedAt: later.now(),
+      arrivedAt: clock.now(),
       clientRecordId: 'client-2',
     });
   });
@@ -100,6 +103,7 @@ describe('AttendanceRecord', () => {
     });
     expect(record.editable).toEqual({ recordedBy: 'teacher', recordedAt: inClass, mosqueId: 'm' });
     expect(record.updatedAt).toEqual(later.now());
+    expect(record.arrivedAt).toEqual(later.now());
   });
 
   it('exposes what EditWindow checks', () => {

@@ -26,6 +26,20 @@ interface SheetBody {
   students: { id: string; fullName: string; status?: string }[];
 }
 
+interface SyncBody extends SheetBody {
+  results: { clientRecordId: string; outcome: string; code?: string }[];
+}
+
+/** Each record's outcome, `rejected:CODE` for a rejected one. */
+const outcomes = (body: unknown) =>
+  (body as SyncBody).results.map((r) => (r.code ? `${r.outcome}:${r.code}` : r.outcome));
+
+/** The sheet part of a sync answer (what GET /circles/:id/sessions/:date shows). */
+const sheetOf = (body: unknown): SheetBody => {
+  const { date, scheduled, session, students } = body as SyncBody;
+  return { date, scheduled, session, students };
+};
+
 function expectStatus(r: request.Response, status: number): request.Response {
   if (r.status !== status) {
     throw new Error(`expected ${status}, got ${r.status}: ${JSON.stringify(r.body)}`);
@@ -97,10 +111,10 @@ describe('offline sync', () => {
     as(by).put(`/circles/${circleId}/sessions/${date}/attendance`, { records });
 
   /** A new Sunday circle taught by `teacher`, whose `count` students joined on JOINING. */
-  async function freshCircle(count = 2) {
+  async function freshCircle(count = 2, inMosque = mosqueId) {
     clock.set(JOINING);
     const created = expectStatus(
-      await as(manager).post(`/mosques/${mosqueId}/circles`, {
+      await as(manager).post(`/mosques/${inMosque}/circles`, {
         name: 'Circle',
         teacherPhone: TEACHER_PHONE,
         teacherName: 'Teacher',
@@ -164,7 +178,8 @@ describe('offline sync', () => {
     ];
 
     const r = expectStatus(await sync(teacher, circleId, CLASS_DATE, body), 200);
-    const sheet = r.body as SheetBody;
+    expect(outcomes(r.body)).toEqual(['applied', 'applied', 'applied']);
+    const sheet = sheetOf(r.body);
     expect(sheet).toMatchObject({
       date: CLASS_DATE,
       scheduled: true,
@@ -189,9 +204,14 @@ describe('offline sync', () => {
     expect(outbox.events).toHaveLength(2);
 
     // The phone, killed before it saw the answer, sends the same queue again.
-    expect(expectStatus(await sync(teacher, circleId, CLASS_DATE, body), 200).body).toEqual(sheet);
+    const retried = expectStatus(await sync(teacher, circleId, CLASS_DATE, body), 200);
+    expect(outcomes(retried.body)).toEqual(['unchanged', 'unchanged', 'unchanged']);
+    expect(sheetOf(retried.body)).toEqual(sheet);
     expect(outbox.events).toHaveLength(2);
-    expect(await t.prisma.revision.count({ where: { entityType: 'ATTENDANCE' } })).toBe(0);
+    const recordIds = (
+      await t.prisma.attendanceRecord.findMany({ where: { sessionId: sheet.session?.id } })
+    ).map((row) => row.id);
+    expect(await t.prisma.revision.count({ where: { entityId: { in: recordIds } } })).toBe(0);
     // The GET sheet agrees, and the live endpoint keeps its 7-day rule.
     expect(
       expectStatus(await as(teacher).get(`/circles/${circleId}/sessions/${CLASS_DATE}`), 200).body,
@@ -273,7 +293,7 @@ describe('offline sync', () => {
     expect(absencesOf(student)).toHaveLength(1);
   });
 
-  it('the teacher is replaced between recording and sync: their class is accepted, later records are 403', async () => {
+  it('the teacher is replaced between recording and sync: their class is accepted, later records are rejected', async () => {
     const { circleId, students } = await freshCircle(1);
     const [student = ''] = students;
     const handover = later(120);
@@ -292,11 +312,11 @@ describe('offline sync', () => {
       200,
     );
     expect((r.body as SheetBody).students[0]?.status).toBe('LATE');
-    await expectError(
-      sync(teacher, circleId, CLASS_DATE, [record(student, 'PRESENT', later(121))]),
-      403,
-      'NOT_ALLOWED',
+    const afterHandover = expectStatus(
+      await sync(teacher, circleId, CLASS_DATE, [record(student, 'PRESENT', later(121))]),
+      200,
     );
+    expect(outcomes(afterHandover.body)).toEqual(['rejected:NOT_ALLOWED']);
     expectStatus(
       await as(teacher).post(
         `/students/${student}/recitations`,
@@ -318,27 +338,42 @@ describe('offline sync', () => {
     ]);
   });
 
-  it('refuses bad times and malformed bodies with specific codes', async () => {
+  it('a mixed batch applies every valid record and rejects only the others, each with its code', async () => {
+    const { circleId, students } = await freshCircle(3);
+    const [student = '', other = '', third = ''] = students;
+    const mixed = expectStatus(
+      await sync(teacher, circleId, CLASS_DATE, [
+        record(student, 'ABSENT', IN_CLASS),
+        record(newId(), 'PRESENT', IN_CLASS),
+        record(other, 'PRESENT', new Date(NOW.getTime() + 6 * 60_000)),
+        record(third, 'PRESENT', new Date('2026-10-24T20:59:00Z')),
+      ]),
+      200,
+    );
+    expect(outcomes(mixed.body)).toEqual([
+      'applied',
+      'rejected:STUDENT_NOT_IN_CIRCLE',
+      'rejected:RECORDED_AT_IN_FUTURE',
+      'rejected:RECORDED_AT_BEFORE_DATE',
+    ]);
+    expect(absencesOf(student)).toHaveLength(1);
+    // A record made on a later day (the class entered the day after) still syncs.
+    const nextDay = expectStatus(
+      await sync(teacher, circleId, CLASS_DATE, [
+        record(other, 'LATE', new Date('2026-10-26T08:00:00Z')),
+      ]),
+      200,
+    );
+    expect(outcomes(nextDay.body)).toEqual(['applied']);
+  });
+
+  it('refuses a whole request only for the date, the body or the actor', async () => {
     const { circleId, students } = await freshCircle(1);
     const [student = ''] = students;
     await expectError(
       sync(teacher, circleId, '2026-11-05', [record(student, 'PRESENT', NOW)]),
       400,
       'SESSION_DATE_IN_FUTURE',
-    );
-    await expectError(
-      sync(teacher, circleId, '2026-11-04', [
-        record(student, 'PRESENT', new Date(NOW.getTime() + 6 * 60_000)),
-      ]),
-      400,
-      'RECORDED_AT_IN_FUTURE',
-    );
-    await expectError(
-      sync(teacher, circleId, CLASS_DATE, [
-        record(student, 'PRESENT', new Date('2026-10-25T21:30:00Z')),
-      ]),
-      400,
-      'RECORDED_AT_NOT_ON_DATE',
     );
     const twice = newId();
     await expectError(
@@ -350,6 +385,12 @@ describe('offline sync', () => {
       'VALIDATION_FAILED',
     );
     await expectError(sync(teacher, circleId, CLASS_DATE, []), 400, 'VALIDATION_FAILED');
+    const outsider = (await seedAccount(t, newPhone())).accountId;
+    await expectError(
+      sync(outsider, circleId, CLASS_DATE, [record(student, 'PRESENT', IN_CLASS)]),
+      403,
+      'NOT_ALLOWED',
+    );
     await expectError(
       as(teacher).post(
         `/students/${student}/recitations`,
@@ -363,5 +404,45 @@ describe('offline sync', () => {
       'SESSION_REF_CONFLICT',
     );
     expect(await t.prisma.session.count({ where: { circleId } })).toBe(0);
+  });
+
+  it('retries replay after the circle was archived and the mosque deactivated; new records are refused', async () => {
+    // A mosque of its own, since it gets deactivated.
+    const created = expectStatus(
+      await as(admin).post('/admin/mosques', {
+        name: 'Closing',
+        managerPhone: '+963944810001',
+        managerName: 'Manager',
+      }),
+      201,
+    );
+    const closing = (created.body as { mosque: { id: string } }).mosque.id;
+    const { circleId, students } = await freshCircle(1, closing);
+    const [student = ''] = students;
+    const attendance = [record(student, 'ABSENT', IN_CLASS)];
+    const lesson = recitation({ sessionDate: CLASS_DATE, recordedAt: later(10).toISOString() });
+    expectStatus(await sync(teacher, circleId, CLASS_DATE, attendance), 200);
+    const first = expectStatus(
+      await as(teacher).post(`/students/${student}/recitations`, lesson),
+      201,
+    );
+
+    // The student leaves, the circle is archived, the mosque is closed.
+    expectStatus(await as(manager).post(`/students/${student}/deactivate`, {}), 200);
+    expectStatus(await as(manager).post(`/circles/${circleId}/archive`, {}), 200);
+    expectStatus(await as(admin).post(`/admin/mosques/${closing}/deactivate`, {}), 200);
+
+    const retried = expectStatus(await sync(teacher, circleId, CLASS_DATE, attendance), 200);
+    expect(outcomes(retried.body)).toEqual(['unchanged']);
+    const again = expectStatus(
+      await as(teacher).post(`/students/${student}/recitations`, lesson),
+      200,
+    );
+    expect((again.body as { id: string }).id).toBe((first.body as { id: string }).id);
+    await expectError(
+      sync(teacher, circleId, CLASS_DATE, [record(student, 'PRESENT', later(1))]),
+      409,
+      'CIRCLE_ARCHIVED',
+    );
   });
 });

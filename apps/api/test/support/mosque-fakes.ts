@@ -3,6 +3,7 @@ import type {
   CircleAccess,
   MosqueAccessStatus,
   StudentPlacement,
+  TeachingStint,
 } from '../../src/shared/application/access-read.port';
 import type { MosqueRepository } from '../../src/modules/mosques/application/mosque.repository.port';
 import { Mosque } from '../../src/modules/mosques/domain/mosque';
@@ -60,11 +61,7 @@ export class FakeAccessRead implements AccessReadPort {
       mosqueId: string,
     ) => Promise<boolean> = async () => false,
     private readonly staff: (accountId: string) => Promise<boolean> = async () => false,
-    private readonly taught: (
-      accountId: string,
-      circleId: string,
-      at: Date,
-    ) => Promise<boolean> = async () => false,
+    private readonly history: (circleId: string) => Promise<TeachingStint[]> = async () => [],
   ) {}
   async isPlatformAdmin(accountId: string): Promise<boolean> {
     return this.admins.includes(accountId);
@@ -78,8 +75,8 @@ export class FakeAccessRead implements AccessReadPort {
   circle(circleId: string): Promise<CircleAccess | null> {
     return this.circles(circleId);
   }
-  wasTeacherOf(accountId: string, circleId: string, at: Date): Promise<boolean> {
-    return this.taught(accountId, circleId, at);
+  teachingHistory(circleId: string): Promise<TeachingStint[]> {
+    return this.history(circleId);
   }
   studentPlacement(studentId: string): Promise<StudentPlacement | null> {
     return this.students.studentPlacement(studentId);

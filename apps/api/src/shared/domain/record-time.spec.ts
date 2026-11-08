@@ -22,14 +22,13 @@ describe('record time', () => {
     expect(() => assertRecordedAt(new Date('2025-01-01T00:00:00Z'), clock)).not.toThrow();
   });
 
-  it('recordedAt must fall on the session date in Damascus', () => {
+  it('recordedAt must not be before the session date began in Damascus; later days are fine', () => {
     const date = LocalDate.parse('2026-11-03');
-    expect(() => assertRecordedAt(new Date('2026-11-03T20:59:59Z'), clock, date)).not.toThrow();
-    expect(() => assertRecordedAt(new Date('2026-11-03T21:00:00Z'), clock, date)).toThrow(
-      expect.objectContaining({ code: 'RECORDED_AT_NOT_ON_DATE', kind: 'validation' }),
-    );
-    expect(() => assertRecordedAt(new Date('2026-11-02T20:59:59Z'), clock, date)).toThrow(
-      expect.objectContaining({ code: 'RECORDED_AT_NOT_ON_DATE' }),
+    // 2026-11-02T21:00Z is midnight starting 2026-11-03 in Damascus.
+    expect(() => assertRecordedAt(new Date('2026-11-02T21:00:00Z'), clock, date)).not.toThrow();
+    expect(() => assertRecordedAt(new Date('2026-11-04T09:00:00Z'), clock, date)).not.toThrow();
+    expect(() => assertRecordedAt(new Date('2026-11-02T20:59:59.999Z'), clock, date)).toThrow(
+      expect.objectContaining({ code: 'RECORDED_AT_BEFORE_DATE', kind: 'validation' }),
     );
   });
 });

@@ -82,9 +82,12 @@ describe('RedeemTransferUseCase', () => {
     const code = await bed.newCode();
     bed.students.lockedIds.length = 0;
     bed.circles.lockedIds.length = 0;
+    bed.lockLog.length = 0;
     await bed.transfer(code);
     expect(bed.students.lockedIds).toEqual([bed.student.id]);
     expect(bed.circles.lockedIds).toEqual([bed.otherCircle.id]);
+    // Circle → Student, the order every write follows.
+    expect(bed.lockLog).toEqual([`circle:${bed.otherCircle.id}`, `student:${bed.student.id}`]);
   });
 
   it('accepts the code typed in lower case with spaces or dashes', async () => {

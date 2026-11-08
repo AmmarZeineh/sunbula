@@ -2003,6 +2003,85 @@
         ],
         "type": "object"
       },
+      "SyncAttendanceResponseDto": {
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "scheduled": {
+            "type": "boolean"
+          },
+          "session": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SessionDto"
+              }
+            ],
+            "nullable": true
+          },
+          "students": {
+            "items": {
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "fullName": {
+                  "type": "string"
+                },
+                "status": {
+                  "enum": [
+                    "PRESENT",
+                    "ABSENT",
+                    "LATE",
+                    "EXCUSED"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "fullName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "results": {
+            "items": {
+              "properties": {
+                "clientRecordId": {
+                  "type": "string"
+                },
+                "outcome": {
+                  "enum": [
+                    "applied",
+                    "unchanged",
+                    "rejected"
+                  ],
+                  "type": "string"
+                },
+                "code": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "clientRecordId",
+                "outcome"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "date",
+          "scheduled",
+          "session",
+          "students",
+          "results"
+        ],
+        "type": "object"
+      },
       "TodaySessionResponseDto": {
         "properties": {
           "date": {
@@ -3930,7 +4009,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TodaySessionResponseDto"
+                  "$ref": "#/components/schemas/SyncAttendanceResponseDto"
                 }
               }
             },

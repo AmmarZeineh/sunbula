@@ -25,8 +25,11 @@ export class InMemoryCircles implements CircleRepository {
   }
   /** Records lock requests so tests can check that writes lock the circle. */
   readonly lockedIds: string[] = [];
+  /** Every row lock taken, as `circle:<id>`; test beds share it across stores to check order. */
+  lockLog: string[] = [];
   findByIdForUpdate(id: string): Promise<Circle | null> {
     this.lockedIds.push(id);
+    this.lockLog.push(`circle:${id}`);
     return this.findById(id);
   }
   async listByMosque(mosqueId: string, options: { includeArchived: boolean }): Promise<Circle[]> {
@@ -86,16 +89,7 @@ export class InMemoryTeacherAssignments implements TeacherAssignmentRepository {
     this.rows.set(row.id, row);
   }
 
-  /** Backs FakeAccessRead.wasTeacherOf, like PrismaAccessReadAdapter. */
-  async covers(accountId: string, circleId: string, at: Date): Promise<boolean> {
-    return [...this.rows.values()].some(
-      (row) =>
-        row.accountId === accountId &&
-        row.circleId === circleId &&
-        TeacherAssignment.restore(row).covers(at),
-    );
-  }
-  /** The circle's assignments, oldest first. */
+  /** The circle's assignments, oldest first (backs FakeAccessRead.teachingHistory). */
   historyOf(circleId: string): TeacherAssignmentProps[] {
     return [...this.rows.values()]
       .filter((row) => row.circleId === circleId)

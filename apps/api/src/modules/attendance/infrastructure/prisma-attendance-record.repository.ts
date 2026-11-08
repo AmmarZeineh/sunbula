@@ -92,6 +92,7 @@ export class PrismaAttendanceRecordRepository implements AttendanceRecordReposit
         recordedBy: data.recordedBy,
         recordedAt: data.recordedAt,
         updatedAt: data.updatedAt,
+        arrivedAt: data.arrivedAt,
         clientRecordId: data.clientRecordId,
       },
     });

@@ -86,6 +86,18 @@ describe('student management use cases', () => {
     expect(circles.lockedIds).toEqual([circleA.id, circleB.id]);
   });
 
+  it('locks the circle before the student (Circle → Student) on move and reactivate', async () => {
+    const { move, deactivate, reactivate, lockLog, seedStudent, circleB, manager } = await setup();
+    const student = await seedStudent();
+    lockLog.length = 0;
+    await move.execute(manager, student.id, circleB.id);
+    expect(lockLog).toEqual([`circle:${circleB.id}`, `student:${student.id}`]);
+    await deactivate.execute(manager, student.id);
+    lockLog.length = 0;
+    await reactivate.execute(manager, student.id, circleB.id);
+    expect(lockLog).toEqual([`circle:${circleB.id}`, `student:${student.id}`]);
+  });
+
   it('locks the student row on every write', async () => {
     const { rename, move, deactivate, reactivate, students, seedStudent, circleB, manager } =
       await setup();
@@ -311,15 +323,13 @@ describe('student management use cases', () => {
       expect(bed.revisions.rows).toEqual([]);
     });
 
-    it('refuses an active student with 409 STUDENT_ALREADY_ACTIVE, before the circle', async () => {
-      const { reactivate, circles, revisions, seedStudent, circleB, manager } = await setup();
+    it('refuses an active student with 409 STUDENT_ALREADY_ACTIVE', async () => {
+      const { reactivate, revisions, seedStudent, circleB, manager } = await setup();
       const student = await seedStudent();
-      const locked = circles.lockedIds.length;
       await expect(reactivate.execute(manager, student.id, circleB.id)).rejects.toMatchObject({
         code: 'STUDENT_ALREADY_ACTIVE',
         kind: 'conflict',
       });
-      expect(circles.lockedIds).toHaveLength(locked);
       expect(revisions.rows).toEqual([]);
     });
 

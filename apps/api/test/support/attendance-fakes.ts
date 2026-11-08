@@ -33,6 +33,8 @@ export class InMemorySessions implements SessionRepository {
   readonly rows = new Map<string, SessionProps>();
   /** Records lock requests so tests can check that attendance saves lock the session. */
   readonly lockedIds: string[] = [];
+  /** Every row lock taken, as `session:<id>` (see InMemoryCircles.lockLog). */
+  lockLog: string[] = [];
 
   async findById(id: string): Promise<Session | null> {
     const row = this.rows.get(id);
@@ -40,6 +42,7 @@ export class InMemorySessions implements SessionRepository {
   }
   findByIdForUpdate(id: string): Promise<Session | null> {
     this.lockedIds.push(id);
+    this.lockLog.push(`session:${id}`);
     return this.findById(id);
   }
   async findByCircleAndDate(circleId: string, date: string): Promise<Session | null> {
@@ -146,11 +149,14 @@ export class RecordingOutbox implements NotificationOutbox {
 export class InMemoryRoster implements AttendanceRoster {
   /** Each lockStudents call's ids, so tests can check the lock order. */
   readonly lockedStudentIds: string[][] = [];
+  /** Every row lock taken, as `student:<id>` (see InMemoryCircles.lockLog). */
+  lockLog: string[] = [];
 
   constructor(private readonly students: InMemoryStudents) {}
 
   async lockStudents(studentIds: readonly string[]): Promise<void> {
     this.lockedStudentIds.push([...studentIds]);
+    this.lockLog.push(...studentIds.map((id) => `student:${id}`));
   }
 
   async currentStudents(circleId: string): Promise<RosterStudent[]> {

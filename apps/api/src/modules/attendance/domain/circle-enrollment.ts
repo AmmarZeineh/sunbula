@@ -18,12 +18,3 @@ export function enrollmentCovers(enrollment: CircleEnrollment, date: LocalDate):
   if (LocalDate.ofInstant(enrollment.startedAt).isAfter(date)) return false;
   return enrollment.endedAt === null || !LocalDate.ofInstant(enrollment.endedAt).isBefore(date);
 }
-
-/**
- * Whether the stay includes the instant: it started at or before it and had not ended by it
- * (the end is exclusive, as a move's end is the next stay's start).
- */
-export function enrollmentCoversAt(enrollment: CircleEnrollment, at: Date): boolean {
-  if (enrollment.startedAt.getTime() > at.getTime()) return false;
-  return enrollment.endedAt === null || at.getTime() < enrollment.endedAt.getTime();
-}

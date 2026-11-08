@@ -4,7 +4,12 @@ import { circleArchived, circleNotFound } from '../domain/circle-errors';
 import { DomainError } from '../domain/domain-error';
 import { mosqueDeactivated, mosqueNotFound } from '../domain/mosque-errors';
 import { studentNotFound } from '../domain/student-errors';
-import { ACCESS_READ_PORT, type AccessReadPort, type StudentPlacement } from './access-read.port';
+import {
+  ACCESS_READ_PORT,
+  type AccessReadPort,
+  type StudentPlacement,
+  type TeachingStint,
+} from './access-read.port';
 import type { Actor } from './actor';
 
 export interface RecordScope {
@@ -30,7 +35,30 @@ export interface InviteTarget {
   hasPassword: boolean;
 }
 
-function notAllowed(): DomainError {
+/**
+ * Who may write a circle's records made at some instant (see AccessPolicy.recordingAccess).
+ * Every check is in memory.
+ */
+export interface RecordingAccess {
+  readonly mosqueId: string;
+  /** The circle is archived now (writes answer 409 CIRCLE_ARCHIVED). */
+  readonly isArchived: boolean;
+  /** The actor manages the circle's mosque now. */
+  readonly isManager: boolean;
+  /** The account taught the circle at the instant (a handover instant is the new teacher's). */
+  wasTeacherOf(accountId: string, at: Date): boolean;
+  actorTaughtAt(at: Date): boolean;
+  /** A record made at the instant passes: the actor taught the circle then or manages it now. */
+  mayRecordAt(at: Date): boolean;
+}
+
+function stintCovers(stint: TeachingStint, at: Date): boolean {
+  if (stint.startedAt.getTime() > at.getTime()) return false;
+  return stint.endedAt === null || at.getTime() < stint.endedAt.getTime();
+}
+
+/** 403 NOT_ALLOWED, as every rule here answers it. */
+export function notAllowed(): DomainError {
   return new DomainError('NOT_ALLOWED', 'You are not allowed to do this', 'forbidden');
 }
 
@@ -109,40 +137,31 @@ export class AccessPolicy {
   }
 
   /**
-   * Writes of records made earlier, possibly offline (attendance, recitations), judged at the
-   * time each record was made: for every instant, the actor was the circle's teacher then (its
-   * teacher history, so a teacher replaced since is still accepted for their classes) or is now
-   * the manager of its mosque; 404 CIRCLE_NOT_FOUND, then 403 NOT_ALLOWED. At arrival the
-   * circle must still be active (409 CIRCLE_ARCHIVED, checked after authorization); writes must
-   * also call assertMosqueWritable. Returns, per instant in order, whether the actor was the
-   * circle's teacher at it.
+   * For writes of records made earlier, possibly offline (attendance, recitations), which are
+   * judged at the time each record was made. 404 CIRCLE_NOT_FOUND; 403 NOT_ALLOWED unless the
+   * actor manages the circle's mosque now or taught the circle at some time (its teacher
+   * history, loaded once). Whether a given record passes is then RecordingAccess.mayRecordAt.
+   * The circle's state at arrival (archived, mosque deactivated) is left to the caller, so that
+   * a retry of a write already applied can still be answered.
    */
-  async assertCanRecordAt(
-    actor: Actor,
-    circleId: string,
-    instants: readonly Date[],
-  ): Promise<boolean[]> {
+  async recordingAccess(actor: Actor, circleId: string): Promise<RecordingAccess> {
     const circle = await this.read.circle(circleId);
     if (circle === null) throw circleNotFound();
     const isManager = await this.isManager(actor, circle.mosqueId);
-    const taughtAt = new Map<number, boolean>();
-    const asTeacher: boolean[] = [];
-    for (const at of instants) {
-      let taught = taughtAt.get(at.getTime());
-      if (taught === undefined) {
-        taught = await this.read.wasTeacherOf(actor.accountId, circleId, at);
-        taughtAt.set(at.getTime(), taught);
-      }
-      if (!taught && !isManager) throw notAllowed();
-      asTeacher.push(taught);
+    const history = await this.read.teachingHistory(circleId);
+    if (!isManager && !history.some((stint) => stint.accountId === actor.accountId)) {
+      throw notAllowed();
     }
-    if (circle.status === 'ARCHIVED') throw circleArchived();
-    return asTeacher;
-  }
-
-  /** Whether the account was the circle's teacher at the instant (see assertCanRecordAt). */
-  async wasTeacherOf(accountId: string, circleId: string, at: Date): Promise<boolean> {
-    return this.read.wasTeacherOf(accountId, circleId, at);
+    const wasTeacherOf = (accountId: string, at: Date): boolean =>
+      history.some((stint) => stint.accountId === accountId && stintCovers(stint, at));
+    return {
+      mosqueId: circle.mosqueId,
+      isArchived: circle.status === 'ARCHIVED',
+      isManager,
+      wasTeacherOf,
+      actorTaughtAt: (at) => wasTeacherOf(actor.accountId, at),
+      mayRecordAt: (at) => isManager || wasTeacherOf(actor.accountId, at),
+    };
   }
 
   /**

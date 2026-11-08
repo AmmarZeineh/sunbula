@@ -11,6 +11,7 @@ import type {
 import type { SessionCircleLookup } from '../../src/modules/recitation/application/session-circle-lookup.port';
 import { Recitation, type RecitationProps } from '../../src/modules/recitation/domain/recitation';
 import type { AyahRange } from '../../src/modules/quran';
+import type { InMemorySessions } from './attendance-fakes';
 import type { InMemoryStudents } from './student-fakes';
 
 /** Newest first by (recordedAt, id), like the list query. */
@@ -88,11 +89,22 @@ export class InMemoryRecitations implements RecitationRepository {
   }
 }
 
-/** SessionCircleLookup over a plain map of session id → circle id. */
+/**
+ * SessionCircleLookup over a plain map of session id → circle id, and the rows of an optional
+ * sessions store (the one late recitations open sessions in).
+ */
 export class InMemorySessionCircles implements SessionCircleLookup {
   readonly circleOfSession = new Map<string, string>();
+
+  constructor(private readonly sessions?: InMemorySessions) {}
+
   async circleOf(sessionId: string): Promise<string | null> {
-    return this.circleOfSession.get(sessionId) ?? null;
+    return (
+      this.circleOfSession.get(sessionId) ?? this.sessions?.rows.get(sessionId)?.circleId ?? null
+    );
+  }
+  async sessionOn(circleId: string, date: string): Promise<string | null> {
+    return (await this.sessions?.findByCircleAndDate(circleId, date))?.id ?? null;
   }
 }
 

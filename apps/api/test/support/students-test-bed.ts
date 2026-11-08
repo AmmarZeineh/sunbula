@@ -48,9 +48,11 @@ export async function studentsTestBed() {
       studentAccessLookup(students, guardianships),
       rolesConfinedToMosque({ ...bed, students, guardianships }),
       isStaff(bed),
-      (accountId, circleId, at) => bed.teacherAssignments.covers(accountId, circleId, at),
+      async (circleId) => bed.teacherAssignments.historyOf(circleId),
     ),
   );
+  // One journal of row locks across circles and students, to check the lock order.
+  students.lockLog = bed.circles.lockLog;
   bed.circles.activeStudentsIn = async (circleId) =>
     (await students.listByCircle(circleId)).length > 0;
 
@@ -145,6 +147,7 @@ export async function studentsTestBed() {
     addCircle,
     assignTeacher,
     archive,
+    lockLog: bed.circles.lockLog,
     accountIdOf,
   };
 }
