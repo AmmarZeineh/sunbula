@@ -322,6 +322,30 @@ This is run by the controller with the owner, in the visual companion, using the
 - [ ] **Step 2:** The owner approves each set, or asks for changes. Record the approved file names in `apps/mobile/docs/screens.md`, one line per screen. Tasks 7–13 build only from those files.
 - [ ] **Step 3: Commit** `docs(mobile): approved screen mockups index`.
 
+### Task 6b: Backend: student gender and gendered notification text (owner, added 2026-11-09)
+
+The owner chose boy/girl wording ("سمّع / غاب" for boys, "سمّعت / غابت" for girls). Runs right after Task 6, before Task 7.
+
+**Files:**
+- Modify: `apps/api/prisma/schema.prisma` (`Student.gender`, enum `StudentGender { MALE FEMALE }`, nullable) plus a migration; the students module (create, `PATCH /students/{id}`, presenters); `packages/contracts/src/students.ts`; `apps/api/src/modules/notifications/domain/notification-text.ts` and the directory that feeds it; e2e and unit specs; `openapi.json`; regenerate `apps/mobile/packages/sunbula_api`.
+
+**Interfaces:**
+- `studentSchema.gender`: `'MALE' | 'FEMALE' | null` (null only for students created before this task).
+- `createStudentRequestSchema.gender`: required, `'MALE' | 'FEMALE'`. Idempotent replay compares it like the other fields.
+- `PATCH /students/{id}` body becomes `{ fullName?, gender? }`, at least one present (VALIDATION_FAILED otherwise); same authorization as today's rename.
+- Notification text (Eastern Arabic digits; "اليوم" when the session date is today in Asia/Damascus, otherwise "يوم <d MMMM>" in Arabic):
+  - recitation, title = student's full name, body: MALE `سمّع {name} اليوم {from} إلى {to}، التقدير: {grade}`; FEMALE `سمّعت …`; null keeps today's neutral `تسميع جديد لـ {name}` title and `{from} إلى {to}، التقدير: {grade}` body.
+  - absence, title = student's full name, body: MALE `غاب {name} اليوم عن {circleName}`; FEMALE `غابت …`; null `سُجّل غياب {name} عن {circleName}`.
+  - `{from}`/`{to}` are `{surahName} {ayah}`; when both are in one surah, `{surahName} {fromAyah} إلى {toAyah}`.
+
+- [ ] **Step 1: Failing tests:** `create requires gender`; `patch updates gender only`; `patch with empty body is 400`; `male recitation text`; `female recitation text`; `null gender keeps neutral text`; `same-surah range collapses`; `not-today uses the date`; `absence text by gender`.
+- [ ] **Step 2: Run.** Expected: FAIL.
+- [ ] **Step 3: Implement.**
+- [ ] **Step 4: Run the backend gate**, regenerate openapi and the Dart client; the mobile gate still passes.
+- [ ] **Step 5: Commit** `feat(api): student gender and gendered notification text`.
+
+The app side (a required ولد / بنت choice on "add a student", an edit on the student page, gendered verbs in UI copy with the neutral fallback for null) belongs to Tasks 12 and 13.
+
 ### Task 7: Auth and role entry
 
 **Files:**

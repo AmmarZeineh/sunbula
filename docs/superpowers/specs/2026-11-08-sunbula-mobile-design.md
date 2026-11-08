@@ -161,7 +161,8 @@ These go into Plan 2 as backend tasks before the matching app features:
    - Offline writes address the session by **circle and date**, never by a server id. Attendance goes to a date-keyed endpoint that opens the session if needed. A recitation may name its session by date.
    - Opening a session is already idempotent per circle and date, so a class recorded offline on two phones merges into one session, and the app never has to remap ids.
    - Every queued write carries a client-generated UUID: the idempotency key for a recitation, a client record id for each attendance record. The server treats a repeat as the same write, so a retry, even after a manager's later correction, never re-applies an old record.
-6. Regenerate `openapi.json` and the Dart client after each change.
+6. **Student gender (owner, 2026-11-09):** each student is a boy or a girl, chosen when the student is added and editable later, so the app and the notifications say "سمّع / غاب" or "سمّعت / غابت". Students added before this have no gender and get neutral wording.
+7. Regenerate `openapi.json` and the Dart client after each change.
 
 ## 11. How it is built
 
