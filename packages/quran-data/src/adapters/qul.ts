@@ -10,6 +10,7 @@ export interface QulLayoutLine {
   pageNumber: number;
   lineNumber: number;
   lineType: string;
+  isCentered: boolean;
   firstWordId: number | null;
   lastWordId: number | null;
   surahNumber: number | null;
@@ -64,6 +65,12 @@ function intOrNull(row: Row, column: string): number | null {
   return v === null || v === '' ? null : int(row, column);
 }
 
+function bool(row: Row, column: string): boolean {
+  const n = int(row, column);
+  if (n !== 0 && n !== 1) throw new Error(`Expected 0 or 1 in column ${column}, got ${n}`);
+  return n === 1;
+}
+
 function str(row: Row, column: string): string {
   const v = row[column];
   if (typeof v !== 'string') throw new Error(`Expected text in column ${column}, got ${String(v)}`);
@@ -75,6 +82,7 @@ export function readQulLayout(path: string): QulLayoutLine[] {
     'page_number',
     'line_number',
     'line_type',
+    'is_centered',
     'first_word_id',
     'last_word_id',
     'surah_number',
@@ -83,6 +91,7 @@ export function readQulLayout(path: string): QulLayoutLine[] {
     pageNumber: int(r, 'page_number'),
     lineNumber: int(r, 'line_number'),
     lineType: str(r, 'line_type'),
+    isCentered: bool(r, 'is_centered'),
     firstWordId: intOrNull(r, 'first_word_id'),
     lastWordId: intOrNull(r, 'last_word_id'),
     surahNumber: intOrNull(r, 'surah_number'),

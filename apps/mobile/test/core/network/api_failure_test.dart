@@ -70,6 +70,31 @@ void main() {
       }
     });
 
+    test('a 2xx response the client could not parse is UnexpectedFailure', () {
+      // What the generated client throws when deserializing a success fails.
+      final cause = StateError('Deserializing failed');
+      for (final status in [200, 201, 204]) {
+        final failure = ApiFailure.fromDioException(
+          DioException(
+            requestOptions: request,
+            type: DioExceptionType.unknown,
+            error: cause,
+            response: Response<Object?>(
+              requestOptions: request,
+              statusCode: status,
+              data: '{"id":',
+            ),
+          ),
+        );
+
+        expect(
+          failure,
+          isA<UnexpectedFailure>().having((f) => f.cause, 'cause', cause),
+          reason: '$status',
+        );
+      }
+    });
+
     test('timeouts and connection errors are NetworkFailure', () {
       for (final type in [
         DioExceptionType.connectionTimeout,

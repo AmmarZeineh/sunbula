@@ -7,14 +7,15 @@ import 'package:dio/dio.dart';
 sealed class ApiFailure implements Exception {
   const ApiFailure();
 
-  /// Maps a dio error. A response is a [ServerFailure] (its code read from the
-  /// API's `{error: {code, message}}` body); no response because of the
-  /// network is a [NetworkFailure]; anything else is an [UnexpectedFailure].
+  /// Maps a dio error. An error response is a [ServerFailure] (its code read
+  /// from the API's `{error: {code, message}}` body); no response because of
+  /// the network is a [NetworkFailure]; anything else, such as a 2xx response
+  /// the client could not parse, is an [UnexpectedFailure].
   factory ApiFailure.fromDioException(DioException e) {
-    final response = e.response;
-    if (response != null && response.statusCode != null) {
-      final (code, message) = _errorBody(response.data);
-      return ServerFailure(response.statusCode!, code, message);
+    final status = e.response?.statusCode;
+    if (status != null && (status < 200 || status >= 300)) {
+      final (code, message) = _errorBody(e.response!.data);
+      return ServerFailure(status, code, message);
     }
     return switch (e.type) {
       DioExceptionType.connectionTimeout ||

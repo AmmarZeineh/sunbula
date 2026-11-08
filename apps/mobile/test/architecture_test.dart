@@ -11,6 +11,12 @@ void main() {
     expect(violations, isEmpty, reason: violations.join('\n'));
   });
 
+  test('lib/core/domain is plain Dart', () {
+    final violations = scanFeatures(Directory('lib/core/domain'));
+
+    expect(violations, isEmpty, reason: violations.join('\n'));
+  });
+
   group('domain', () {
     const path = 'lib/features/auth/domain/session.dart';
 
@@ -32,6 +38,16 @@ import 'package:sunbula/features/roles/domain/role_set.dart';
       );
     });
 
+    test('may import the shared domain under lib/core/domain', () {
+      expect(
+        problems('''
+import 'package:sunbula/core/domain/local_date.dart';
+import '../../../core/domain/local_date.dart';
+'''),
+        isEmpty,
+      );
+    });
+
     for (final uri in [
       'package:flutter/foundation.dart',
       'package:dio/dio.dart',
@@ -42,6 +58,8 @@ import 'package:sunbula/features/roles/domain/role_set.dart';
       '../presentation/sign_in_screen.dart',
       'package:sunbula/features/auth/data/token_api.dart',
       'package:sunbula/core/network/dio_factory.dart',
+      'package:sunbula/core/time/damascus_clock.dart',
+      '../../../core/design/tokens.dart',
     ]) {
       test('must not import $uri', () {
         expect(problems("import '$uri';"), hasLength(1));
@@ -66,6 +84,19 @@ import 'session_io.dart'
       );
 
       expect(violations.single.line, 3);
+    });
+  });
+
+  group('core domain', () {
+    test('is held to the domain rules', () {
+      final violations = checkFeatureFile('lib/core/domain/local_date.dart', '''
+import 'package:meta/meta.dart';
+import 'other_value.dart';
+import 'package:flutter/foundation.dart';
+import '../time/damascus_clock.dart';
+''');
+
+      expect([for (final v in violations) v.line], [3, 4]);
     });
   });
 

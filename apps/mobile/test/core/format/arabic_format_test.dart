@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sunbula/core/format/arabic_format.dart';
-import 'package:sunbula/core/time/local_date.dart';
+import 'package:sunbula/core/domain/local_date.dart';
 
 final RegExp latinDigit = RegExp('[0-9]');
 

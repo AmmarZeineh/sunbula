@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sunbula/core/time/local_date.dart';
+import 'package:sunbula/core/domain/local_date.dart';
 
 void main() {
   test('equal dates are equal and share a hash code', () {

@@ -5,7 +5,8 @@ import 'package:path/path.dart' as p;
 /// The app's own package name, as used in `package:` imports.
 const String appPackage = 'sunbula';
 
-/// One broken rule, at a line of a file under `lib/features`.
+/// One broken rule, at a line of a file under `lib/features` or
+/// `lib/core/domain`.
 class Violation {
   const Violation(this.path, this.line, this.message);
 
@@ -17,7 +18,8 @@ class Violation {
   String toString() => '$path:$line: $message';
 }
 
-/// Checks every Dart file under [featuresDir] (normally `lib/features`).
+/// Checks every Dart file under [featuresDir] (`lib/features`, or
+/// `lib/core/domain`, which is held to the domain rules).
 ///
 /// Paths are reported relative to [packageRoot].
 List<Violation> scanFeatures(
@@ -43,8 +45,9 @@ List<Violation> scanFeatures(
   ];
 }
 
-/// Checks one feature file. [path] is relative to the package root and uses
-/// forward slashes, for example `lib/features/auth/domain/user.dart`.
+/// Checks one feature (or `lib/core/domain`) file. [path] is relative to the
+/// package root and uses forward slashes, for example
+/// `lib/features/auth/domain/user.dart`.
 List<Violation> checkFeatureFile(String path, String source) {
   final layer = _layerOf(path);
   final violations = <Violation>[];
@@ -98,9 +101,16 @@ String _withoutLineComment(String line) {
   return start < 0 ? line : line.substring(0, start);
 }
 
-/// The layer segment after `lib/features/<feature>/`, or null.
+/// The layer segment after `lib/features/<feature>/`, `domain` for the shared
+/// pure-Dart concepts under `lib/core/domain/`, or null.
 String? _layerOf(String path) {
   final segments = path.split('/');
+  if (segments.length >= 4 &&
+      segments[0] == 'lib' &&
+      segments[1] == 'core' &&
+      segments[2] == 'domain') {
+    return 'domain';
+  }
   if (segments.length < 5 ||
       segments[0] != 'lib' ||
       segments[1] != 'features') {

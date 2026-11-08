@@ -15,6 +15,28 @@ issue (`CODE message`) and exits with code 1. The output is deterministic: rebui
 sources gives a byte-identical file and the same sha256 (`shasum -a 256 -c mushaf-v1.json.sha256`
 inside `dist/`).
 
+## Mobile export
+
+```
+pnpm --filter quran-data export:mobile   # dist/mushaf-v1.json + sources/qul/mushaf-layout-v1.db → dist/mushaf-pages-v1.json + .sha256
+```
+
+`src/export-mobile.ts` lays the verified dataset out page by page for the app
+(`apps/mobile/tool/sync_mushaf.sh` copies it to `apps/mobile/assets/mushaf/`). It never re-derives
+text: it checks `dist/mushaf-v1.json` against its sha256, runs `validate` on it again (with the
+Tanzil juz and page starts), and copies each word's `text`, `glyph`, page and line verbatim. The
+layout adds each line's `line_type`, `is_centered` and, on `surah_name` lines, `surah_number`. It
+fails, writing nothing, unless there are 604 pages, 114 surahs, 6236 ayahs and 77432 words, every
+page's lines are 1..n, every word is on an `ayah` line and every `ayah` line has words.
+
+```
+{"version", "surahs":[{number, nameAr, ayahCount, startPage}], "ayahs":[{surah, ayah, page}],
+ "pages":[{page, lines:[{line, type, centered, surah?, words:[[surah, ayah, wordIndex, glyph, text]]}]}]}
+```
+
+`ayahs[].page` and `surahs[].startPage` are the page of the first word of the ayah (of ayah 1). In
+this print the `surah_name` line of 21 surahs (e.g. 80) ends the page before that one.
+
 ## Obtaining the sources
 
 `sources/` is gitignored. Place the files exactly at these paths:
@@ -62,7 +84,7 @@ page, font `v1`), which is not used. Empty cells are stored as `''` (not `NULL`)
 | `line_number`                   | `words[].line`; distinct line numbers per page → `pages[].lineCount`                                        |
 | `line_type`                     | `ayah` lines place words; `surah_name` and `basmallah` lines hold no words; any other value fails the build |
 | `first_word_id`, `last_word_id` | inclusive range of word ids (`words.id`) on an `ayah` line                                                  |
-| `surah_number`, `is_centered`   | not used                                                                                                    |
+| `surah_number`, `is_centered`   | not used by the build; the mobile export copies them to each line (`surah`, `centered`)                     |
 
 ### QUL word-by-word text database, table `words(id, location, surah, ayah, word, text)`
 
