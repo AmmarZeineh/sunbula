@@ -7,13 +7,12 @@ import {
   CIRCLE_REPOSITORY,
   type CircleRepository,
 } from '../../circles/application/circle.repository.port';
-import { isScheduledOn } from '../domain/session';
 import {
   ATTENDANCE_RECORD_REPOSITORY,
   type AttendanceRecordRepository,
 } from './attendance-record.repository.port';
 import { ATTENDANCE_ROSTER, type AttendanceRoster } from './attendance-roster.port';
-import { type SessionSheet, withStatuses } from './session-sheet';
+import { type SessionSheet, sessionSheetOn } from './session-sheet';
 import { SESSION_REPOSITORY, type SessionRepository } from './session.repository.port';
 
 /**
@@ -38,21 +37,7 @@ export class GetSessionSheetUseCase {
     await this.access.assertCanReadCircle(actor, circleId);
     const circle = await this.circles.findById(circleId);
     if (!circle) throw circleNotFound();
-    const date = LocalDate.parse(rawDate);
-    const session = await this.sessions.findByCircleAndDate(circle.id, date.iso);
-    const records = session ? await this.records.listBySession(session.id) : [];
-    const statusOf = new Map(records.map((record) => [record.studentId, record.status]));
-    const enrolled = await this.roster.studentsEnrolledOn(circle.id, date);
-    const onSheet = enrolled.filter(
-      (student) =>
-        statusOf.has(student.id) ||
-        (student.status === 'ACTIVE' && student.currentMosqueId === circle.mosqueId),
-    );
-    return {
-      date,
-      scheduled: isScheduledOn(circle.scheduleDays, date),
-      session,
-      students: withStatuses(onSheet, statusOf),
-    };
+    const { sessions, records, roster } = this;
+    return sessionSheetOn({ sessions, records, roster }, circle, LocalDate.parse(rawDate));
   }
 }

@@ -1,6 +1,7 @@
 import type { Clock } from '../../../shared/domain/clock';
 import { newId } from '../../../shared/domain/ids';
 import { LocalDate } from '../../../shared/domain/local-date';
+import { assertSessionDateNotInFuture } from '../../../shared/domain/record-time';
 import { invalidDateRange, sessionDateOutOfRange } from './errors';
 
 /** How many days back a session may still be opened (today itself is always allowed). */
@@ -32,6 +33,12 @@ export interface SessionCircle {
   scheduleDays: readonly number[];
 }
 
+export interface SessionOpening {
+  circle: SessionCircle;
+  date: LocalDate;
+  openedBy: string;
+}
+
 export function isScheduledOn(scheduleDays: readonly number[], date: LocalDate): boolean {
   return scheduleDays.includes(date.weekday());
 }
@@ -55,11 +62,22 @@ export function assertSessionListRange(from: LocalDate, to: LocalDate): void {
 export class Session {
   private constructor(private readonly props: SessionProps) {}
 
-  static open(
-    input: { circle: SessionCircle; date: LocalDate; openedBy: string },
-    clock: Clock,
-  ): Session {
+  /** POST /circles/:id/sessions: today and the 7 days before only. */
+  static open(input: SessionOpening, clock: Clock): Session {
     assertSessionDateAllowed(input.date, clock);
+    return Session.create(input, clock);
+  }
+
+  /**
+   * For records made in class and sent later, possibly days later from an offline phone: any
+   * date up to today (400 SESSION_DATE_IN_FUTURE after it).
+   */
+  static openForRecords(input: SessionOpening, clock: Clock): Session {
+    assertSessionDateNotInFuture(input.date, clock);
+    return Session.create(input, clock);
+  }
+
+  private static create(input: SessionOpening, clock: Clock): Session {
     return new Session({
       id: newId(),
       circleId: input.circle.id,

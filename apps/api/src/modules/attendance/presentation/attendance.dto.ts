@@ -10,6 +10,7 @@ import {
   studentAttendanceEntrySchema,
   studentAttendanceQuerySchema,
   studentIdParamsSchema,
+  syncAttendanceRequestSchema,
   todaySessionResponseSchema,
 } from 'contracts';
 import { createZodDto } from 'nestjs-zod';
@@ -21,6 +22,7 @@ export class AttendanceSessionParamsDto extends createZodDto(sessionIdParamsSche
 export class AttendanceStudentParamsDto extends createZodDto(studentIdParamsSchema) {}
 export class OpenSessionDto extends createZodDto(openSessionRequestSchema) {}
 export class SaveAttendanceDto extends createZodDto(saveAttendanceRequestSchema) {}
+export class SyncAttendanceDto extends createZodDto(syncAttendanceRequestSchema) {}
 export class StudentAttendanceQueryDto extends createZodDto(studentAttendanceQuerySchema) {}
 export class SessionDto extends createZodDto(sessionSchema) {}
 export class TodaySessionResponseDto extends createZodDto(todaySessionResponseSchema) {}

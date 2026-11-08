@@ -37,6 +37,19 @@ export class PrismaAccessReadAdapter implements AccessReadPort {
     });
   }
 
+  async wasTeacherOf(accountId: string, circleId: string, at: Date): Promise<boolean> {
+    if (!isUuid(accountId) || !isUuid(circleId)) return false;
+    const covering = await this.txHost.tx.circleTeacherAssignment.count({
+      where: {
+        circleId,
+        accountId,
+        startedAt: { lte: at },
+        OR: [{ endedAt: null }, { endedAt: { gt: at } }],
+      },
+    });
+    return covering > 0;
+  }
+
   async studentPlacement(studentId: string): Promise<StudentPlacement | null> {
     if (!isUuid(studentId)) return null;
     return this.txHost.tx.student.findUnique({

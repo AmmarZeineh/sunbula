@@ -46,8 +46,8 @@ const NO_STUDENTS: StudentAccessLookup = {
 };
 
 /**
- * AccessReadPort over a fixed admin list, an InMemoryMosques store and optional circle and
- * student lookups.
+ * AccessReadPort over a fixed admin list, an InMemoryMosques store and optional circle, student
+ * and teacher-history lookups.
  */
 export class FakeAccessRead implements AccessReadPort {
   constructor(
@@ -60,6 +60,11 @@ export class FakeAccessRead implements AccessReadPort {
       mosqueId: string,
     ) => Promise<boolean> = async () => false,
     private readonly staff: (accountId: string) => Promise<boolean> = async () => false,
+    private readonly taught: (
+      accountId: string,
+      circleId: string,
+      at: Date,
+    ) => Promise<boolean> = async () => false,
   ) {}
   async isPlatformAdmin(accountId: string): Promise<boolean> {
     return this.admins.includes(accountId);
@@ -72,6 +77,9 @@ export class FakeAccessRead implements AccessReadPort {
   }
   circle(circleId: string): Promise<CircleAccess | null> {
     return this.circles(circleId);
+  }
+  wasTeacherOf(accountId: string, circleId: string, at: Date): Promise<boolean> {
+    return this.taught(accountId, circleId, at);
   }
   studentPlacement(studentId: string): Promise<StudentPlacement | null> {
     return this.students.studentPlacement(studentId);

@@ -22,6 +22,11 @@ export interface AttendanceRoster {
    * (see enrollmentCovers), oldest first.
    */
   studentsEnrolledOn(circleId: string, date: LocalDate): Promise<DatedRosterStudent[]>;
+  /**
+   * Locks the students' rows (SELECT ... FOR UPDATE, in id order) until the surrounding
+   * transaction ends, so their enrollments hold still while records are checked against them.
+   */
+  lockStudents(studentIds: readonly string[]): Promise<void>;
   /** Every enrollment, past and open, of the given students in the circle. */
   enrollmentsInCircle(circleId: string, studentIds: readonly string[]): Promise<CircleEnrollment[]>;
 }

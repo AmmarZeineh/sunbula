@@ -1,13 +1,19 @@
 jest.mock('@nestjs-cls/transactional', () => ({ Transactional: () => () => undefined }));
 
-import { InMemoryRevisions, RecordingOutbox } from '../../../../test/support/attendance-fakes';
+import {
+  InMemoryRevisions,
+  InMemorySessions,
+  RecordingOutbox,
+} from '../../../../test/support/attendance-fakes';
 import { sharedMushafIndex } from '../../../../test/support/mushaf';
 import {
+  InMemoryPlacementHistory,
   InMemoryRecitations,
   InMemorySessionCircles,
 } from '../../../../test/support/recitation-fakes';
 import { UNKNOWN_ID, studentsTestBed } from '../../../../test/support/students-test-bed';
 import type { Actor } from '../../../shared/application/actor';
+import { RecordedSessionOpener } from '../../attendance';
 import { Recitation } from '../domain/recitation';
 import { CorrectRecitationUseCase } from './correct-recitation.use-case';
 import { GetRecitationUseCase } from './get-recitation.use-case';
@@ -44,6 +50,7 @@ async function setup() {
   const otherGuardian: Actor = { accountId: await bed.accountIdOf('+963944000101') };
   const recitations = new InMemoryRecitations();
   const sessions = new InMemorySessionCircles();
+  const sessionRows = new InMemorySessions();
   const revisions = new InMemoryRevisions();
   const outbox = new RecordingOutbox();
   return {
@@ -55,6 +62,7 @@ async function setup() {
     otherGuardian,
     recitations,
     sessions,
+    sessionRows,
     revisions,
     outbox,
     submit: new SubmitRecitationUseCase(
@@ -62,6 +70,9 @@ async function setup() {
       bed.students,
       recitations,
       sessions,
+      new InMemoryPlacementHistory(bed.students),
+      bed.circles,
+      new RecordedSessionOpener(sessionRows, bed.clock),
       outbox,
       mushaf,
       bed.clock,
@@ -288,6 +299,207 @@ describe('recitation use cases', () => {
       await expect(submit.execute(teacherA, UNKNOWN_ID, submission())).rejects.toMatchObject({
         code: 'STUDENT_NOT_FOUND',
       });
+    });
+  });
+
+  describe('SubmitRecitationUseCase, recorded in class and sent later', () => {
+    // The bed's circles (and their teachers' assignments) date from 2026-11-07T10:00Z; the
+    // students joined circle A on 2026-11-04. Arrival is three days after the class.
+    const IN_CLASS = new Date('2026-11-17T07:00:00Z'); // 10:00 on 2026-11-17 in Damascus
+    const ARRIVAL = new Date('2026-11-20T10:00:00Z');
+
+    async function lateSetup() {
+      const t = await setup();
+      t.clock.set(ARRIVAL);
+      return t;
+    }
+
+    it('accepts recordedAt days ago and notifies on arrival', async () => {
+      const { submit, correct, outbox, student, teacherA, circleA, mosque } = await lateSetup();
+      const { view, created } = await submit.execute(
+        teacherA,
+        student.id,
+        submission({ recordedAt: IN_CLASS }),
+      );
+      expect(created).toBe(true);
+      expect(view.recitation.toProps()).toMatchObject({
+        circleId: circleA.id,
+        mosqueId: mosque.id,
+        sessionId: null,
+        recordedBy: teacherA.accountId,
+        recordedAt: IN_CLASS,
+        updatedAt: ARRIVAL,
+      });
+      expect(outbox.events).toEqual([
+        expect.objectContaining({
+          type: 'RECITATION_RECORDED',
+          payload: expect.objectContaining({ recitationId: view.recitation.id }),
+        }),
+      ]);
+      // The 24-hour correction window counts from the class, not from the arrival.
+      await expect(
+        correct.execute(teacherA, view.recitation.id, {
+          range: NABA,
+          grade: 'GOOD',
+          mistakes: [],
+        }),
+      ).rejects.toMatchObject({ code: 'EDIT_WINDOW_CLOSED' });
+    });
+
+    it('sessionDate resolves the circle session at recordedAt', async () => {
+      const { submit, sessionRows, students, student, teacherA, circleA, circleB, clock } =
+        await lateSetup();
+      // The student moved to circle B after the class.
+      clock.set(new Date('2026-11-18T09:00:00Z'));
+      const moved = await students.findById(student.id);
+      moved?.moveTo({ id: circleB.id, mosqueId: circleB.mosqueId, isActive: true }, clock);
+      if (moved) await students.save(moved);
+      clock.set(ARRIVAL);
+
+      const { view } = await submit.execute(
+        teacherA,
+        student.id,
+        submission({ recordedAt: IN_CLASS, sessionDate: '2026-11-17' }),
+      );
+
+      const [session] = [...sessionRows.rows.values()];
+      expect(session).toMatchObject({
+        circleId: circleA.id,
+        date: '2026-11-17',
+        openedBy: teacherA.accountId,
+      });
+      expect(view.recitation.toProps()).toMatchObject({
+        circleId: circleA.id,
+        sessionId: session?.id,
+        recordedAt: IN_CLASS,
+      });
+      expect(students.lockedIds).toContain(student.id);
+    });
+
+    it('sessionId with sessionDate is 400 SESSION_REF_CONFLICT', async () => {
+      const { submit, recitations, student, teacherA } = await lateSetup();
+      await expect(
+        submit.execute(
+          teacherA,
+          student.id,
+          submission({ sessionId: UNKNOWN_ID, sessionDate: '2026-11-17', recordedAt: IN_CLASS }),
+        ),
+      ).rejects.toMatchObject({ code: 'SESSION_REF_CONFLICT', kind: 'validation' });
+      expect(recitations.rows.size).toBe(0);
+    });
+
+    it('manager and teacher recitations for the same day are both kept', async () => {
+      const { submit, recitations, sessionRows, outbox, student, teacherA, manager } =
+        await lateSetup();
+      const late = { recordedAt: IN_CLASS, sessionDate: '2026-11-17' };
+      await submit.execute(teacherA, student.id, submission(late));
+      await submit.execute(
+        manager,
+        student.id,
+        submission({
+          ...late,
+          idempotencyKey: OTHER_KEY,
+          recordedAt: new Date(IN_CLASS.getTime() + 60_000),
+        }),
+      );
+      const rows = [...recitations.rows.values()];
+      expect(rows.map((row) => row.recordedBy).sort()).toEqual(
+        [teacherA.accountId, manager.accountId].sort(),
+      );
+      expect(new Set(rows.map((row) => row.sessionId)).size).toBe(1);
+      expect(sessionRows.rows.size).toBe(1);
+      expect(outbox.events).toHaveLength(2);
+    });
+
+    it('a retry with sessionDate replays the first recitation', async () => {
+      const { submit, recitations, outbox, student, teacherA } = await lateSetup();
+      const late = submission({ recordedAt: IN_CLASS, sessionDate: '2026-11-17' });
+      const first = await submit.execute(teacherA, student.id, late);
+      const again = await submit.execute(teacherA, student.id, late);
+      expect(again).toMatchObject({ created: false });
+      expect(again.view.recitation.id).toBe(first.view.recitation.id);
+      expect(recitations.rows.size).toBe(1);
+      expect(outbox.events).toHaveLength(1);
+    });
+
+    it('accepts a student deactivated since; refuses one who was in no circle then', async () => {
+      const { submit, students, student, sibling, teacherA, clock } = await lateSetup();
+      for (const id of [student.id, sibling.id]) {
+        const leaving = await students.findById(id);
+        leaving?.deactivate(clock);
+        if (leaving) await students.save(leaving);
+      }
+      await expect(
+        submit.execute(teacherA, student.id, submission({ recordedAt: IN_CLASS })),
+      ).resolves.toMatchObject({ created: true });
+      await expect(
+        submit.execute(
+          teacherA,
+          sibling.id,
+          submission({ idempotencyKey: OTHER_KEY, recordedAt: ARRIVAL }),
+        ),
+      ).rejects.toMatchObject({ code: 'STUDENT_NOT_IN_CIRCLE', kind: 'validation' });
+      await expect(
+        submit.execute(
+          teacherA,
+          UNKNOWN_ID,
+          submission({ idempotencyKey: OTHER_KEY, recordedAt: IN_CLASS }),
+        ),
+      ).rejects.toMatchObject({ code: 'STUDENT_NOT_FOUND' });
+    });
+
+    it('judges the teacher at recordedAt: before a handover accepted, after it 403', async () => {
+      const { submit, assignTeacher, student, teacherA, manager, circleA, clock } =
+        await lateSetup();
+      clock.set(new Date('2026-11-18T09:00:00Z'));
+      await assignTeacher.execute(manager, circleA.id, {
+        teacherPhone: '+963944000030',
+        teacherName: 'New teacher',
+      });
+      clock.set(ARRIVAL);
+      await expect(
+        submit.execute(teacherA, student.id, submission({ recordedAt: IN_CLASS })),
+      ).resolves.toMatchObject({ created: true });
+      await expect(
+        submit.execute(
+          teacherA,
+          student.id,
+          submission({ idempotencyKey: OTHER_KEY, recordedAt: new Date('2026-11-19T07:00:00Z') }),
+        ),
+      ).rejects.toMatchObject({ code: 'NOT_ALLOWED' });
+    });
+
+    it.each([
+      [{ recordedAt: new Date(ARRIVAL.getTime() + 300_001) }, 'RECORDED_AT_IN_FUTURE'],
+      [{ recordedAt: IN_CLASS, sessionDate: '2026-11-21' }, 'SESSION_DATE_IN_FUTURE'],
+      [{ recordedAt: IN_CLASS, sessionDate: '2026-11-16' }, 'RECORDED_AT_NOT_ON_DATE'],
+      [{ sessionDate: '2026-11-17' }, 'RECORDED_AT_NOT_ON_DATE'],
+    ])('refuses %p with 400 %s', async (overrides, code) => {
+      const { submit, recitations, student, teacherA } = await lateSetup();
+      await expect(
+        submit.execute(teacherA, student.id, submission(overrides)),
+      ).rejects.toMatchObject({ code, kind: 'validation' });
+      expect(recitations.rows.size).toBe(0);
+    });
+
+    it('refuses at arrival in an archived circle or a deactivated mosque', async () => {
+      const t = await lateSetup();
+      for (const id of [t.student.id, t.sibling.id]) {
+        const leaving = await t.students.findById(id);
+        leaving?.deactivate(t.clock);
+        if (leaving) await t.students.save(leaving);
+      }
+      const circle = await t.circles.findById(t.circleA.id);
+      if (circle) await t.archive(circle);
+      await expect(
+        t.submit.execute(t.teacherA, t.student.id, submission({ recordedAt: IN_CLASS })),
+      ).rejects.toMatchObject({ code: 'CIRCLE_ARCHIVED' });
+
+      const u = await lateSetup();
+      await u.deactivateMosque();
+      await expect(
+        u.submit.execute(u.teacherA, u.student.id, submission({ recordedAt: IN_CLASS })),
+      ).rejects.toMatchObject({ code: 'MOSQUE_DEACTIVATED' });
     });
   });
 

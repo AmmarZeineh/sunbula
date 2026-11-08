@@ -4,9 +4,14 @@ import {
   type RecordMosqueFilter,
   type RecitationRepository,
 } from '../../src/modules/recitation/application/recitation.repository.port';
+import type {
+  PastPlacement,
+  PlacementHistory,
+} from '../../src/modules/recitation/application/placement-history.port';
 import type { SessionCircleLookup } from '../../src/modules/recitation/application/session-circle-lookup.port';
 import { Recitation, type RecitationProps } from '../../src/modules/recitation/domain/recitation';
 import type { AyahRange } from '../../src/modules/quran';
+import type { InMemoryStudents } from './student-fakes';
 
 /** Newest first by (recordedAt, id), like the list query. */
 const newestFirst = (a: RecitationProps, b: RecitationProps) =>
@@ -88,5 +93,21 @@ export class InMemorySessionCircles implements SessionCircleLookup {
   readonly circleOfSession = new Map<string, string>();
   async circleOf(sessionId: string): Promise<string | null> {
     return this.circleOfSession.get(sessionId) ?? null;
+  }
+}
+
+/** PlacementHistory over the students fake's enrollments, like PrismaPlacementHistory. */
+export class InMemoryPlacementHistory implements PlacementHistory {
+  constructor(private readonly students: InMemoryStudents) {}
+
+  async placementAt(studentId: string, at: Date): Promise<PastPlacement | null> {
+    const covering = this.students
+      .enrollmentsOf(studentId)
+      .find(
+        (e) =>
+          e.startedAt.getTime() <= at.getTime() &&
+          (e.endedAt === null || at.getTime() < e.endedAt.getTime()),
+      );
+    return covering ? { circleId: covering.circleId, mosqueId: covering.mosqueId } : null;
   }
 }

@@ -35,3 +35,12 @@ export function invalidDateRange(maxDays: number): DomainError {
     'validation',
   );
 }
+
+/** An offline write's clientRecordId was already applied to another student's record. */
+export function clientRecordIdReused(): DomainError {
+  return new DomainError(
+    'IDEMPOTENCY_KEY_REUSED',
+    'This clientRecordId was already used for another attendance record',
+    'conflict',
+  );
+}

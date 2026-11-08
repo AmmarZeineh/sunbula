@@ -222,6 +222,7 @@ describe('attendance use cases', () => {
           recordedBy: teacherA.accountId,
           recordedAt: clock.now(),
           updatedAt: clock.now(),
+          clientRecordId: null,
         },
         expect.objectContaining({ studentId: student.id, status: 'EXCUSED' }),
       ]);
@@ -677,6 +678,7 @@ describe('attendance use cases', () => {
           recordedBy: UNKNOWN_ID,
           recordedAt: new Date(),
           updatedAt: new Date(),
+          clientRecordId: null,
         });
       };
       seed('s1', otherMosque.id, otherCircle.id);

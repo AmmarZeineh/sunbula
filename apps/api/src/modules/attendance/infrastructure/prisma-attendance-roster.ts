@@ -10,7 +10,7 @@ import type {
 } from '../application/attendance-roster.port';
 import type { CircleEnrollment } from '../domain/circle-enrollment';
 
-/** Reads the students module's Student and Enrollment tables; never writes them. */
+/** Reads (and row-locks) the students module's Student and Enrollment tables; never writes them. */
 @Injectable()
 export class PrismaAttendanceRoster implements AttendanceRoster {
   constructor(private readonly txHost: TransactionHost<TransactionalAdapterPrisma>) {}
@@ -40,6 +40,14 @@ export class PrismaAttendanceRoster implements AttendanceRoster {
       orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
       select: { id: true, fullName: true, status: true, currentMosqueId: true },
     });
+  }
+
+  async lockStudents(studentIds: readonly string[]): Promise<void> {
+    const ids = [...new Set(studentIds.filter((id) => isUuid(id)))].sort();
+    if (ids.length === 0) return;
+    // The locks are taken in id order (the sort runs below the row locking).
+    await this.txHost.tx.$queryRaw`
+      SELECT "id" FROM "Student" WHERE "id" = ANY(${ids}::uuid[]) ORDER BY "id" FOR UPDATE`;
   }
 
   async enrollmentsInCircle(

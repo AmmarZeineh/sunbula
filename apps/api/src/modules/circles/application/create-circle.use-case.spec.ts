@@ -11,6 +11,7 @@ function setup() {
     bed.circles,
     bed.resolver,
     bed.profiles,
+    bed.teacherAssignments,
     bed.clock,
   );
   return { ...bed, useCase };
@@ -47,6 +48,20 @@ describe('CreateCircleUseCase', () => {
       manager.accountId,
     );
     expect(await circles.findById(result.circle.id)).not.toBeNull();
+  });
+
+  it("starts the circle's teacher history with the teacher's open assignment", async () => {
+    const { useCase, teacherAssignments, manager, mosque, clock } = setup();
+    const result = await useCase.execute(manager, mosque.id, command);
+    expect(teacherAssignments.historyOf(result.circle.id)).toEqual([
+      {
+        id: expect.any(String),
+        circleId: result.circle.id,
+        accountId: result.circle.teacherAccountId,
+        startedAt: clock.now(),
+        endedAt: null,
+      },
+    ]);
   });
 
   it("lets the manager be the teacher, without an invite or touching the manager's name", async () => {

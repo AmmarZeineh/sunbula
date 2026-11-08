@@ -9,6 +9,7 @@ import { ListCircleSessionsUseCase } from '../application/list-circle-sessions.u
 import { ListStudentAttendanceUseCase } from '../application/list-student-attendance.use-case';
 import { OpenSessionUseCase } from '../application/open-session.use-case';
 import { SaveAttendanceUseCase } from '../application/save-attendance.use-case';
+import { SyncAttendanceUseCase } from '../application/sync-attendance.use-case';
 import {
   AttendanceCircleParamsDto,
   AttendanceSessionParamsDto,
@@ -21,6 +22,7 @@ import {
   SessionDto,
   StudentAttendanceEntryDto,
   StudentAttendanceQueryDto,
+  SyncAttendanceDto,
   TodaySessionResponseDto,
 } from './attendance.dto';
 import {
@@ -41,6 +43,7 @@ export class AttendanceController {
     private readonly listCircleSessions: ListCircleSessionsUseCase,
     private readonly openSession: OpenSessionUseCase,
     private readonly saveAttendance: SaveAttendanceUseCase,
+    private readonly syncAttendance: SyncAttendanceUseCase,
     private readonly listStudentAttendance: ListStudentAttendanceUseCase,
   ) {}
 
@@ -61,6 +64,27 @@ export class AttendanceController {
     @Param() params: CircleSessionDateParamsDto,
   ): Promise<TodaySessionResponseDto> {
     return presentSessionSheet(await this.getSessionSheet.execute(actor, params.id, params.date));
+  }
+
+  /** The offline queue's attendance: by circle and date, opening the session if needed. */
+  @Put('circles/:id/sessions/:date/attendance')
+  @ApiResponseBody(HttpStatus.OK, TodaySessionResponseDto)
+  async sync(
+    @CurrentActor() actor: Actor,
+    @Param() params: CircleSessionDateParamsDto,
+    @Body() body: SyncAttendanceDto,
+  ): Promise<TodaySessionResponseDto> {
+    const sheet = await this.syncAttendance.execute(actor, {
+      circleId: params.id,
+      date: params.date,
+      records: body.records.map((record) => ({
+        clientRecordId: record.clientRecordId,
+        studentId: record.studentId,
+        status: record.status,
+        recordedAt: new Date(record.recordedAt),
+      })),
+    });
+    return presentSessionSheet(sheet);
   }
 
   @Get('circles/:id/sessions')

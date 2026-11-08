@@ -12,6 +12,16 @@ interface FakeMosque {
   status: MosqueAccessStatus;
 }
 
+interface FakeAssignment {
+  accountId: string;
+  from: Date;
+  to: Date | null;
+}
+
+// Teacher `former-teacher` handed circle `circle` over to `teacher` at HANDOVER.
+const FOUNDED = new Date('2026-09-01T00:00:00Z');
+const HANDOVER = new Date('2026-10-01T00:00:00Z');
+
 interface FakeStudent extends StudentPlacement {
   /** Active guardians only; a removed guardian is simply not listed. */
   guardians: string[];
@@ -26,7 +36,14 @@ class FakeAccessRead implements AccessReadPort {
     private readonly students: Record<string, FakeStudent> = {},
     /** accountId → the only mosque all its roles lie in (absent: not confined anywhere). */
     private readonly confinedTo: Record<string, string> = {},
+    /** circleId → who taught it when (`to` exclusive, null while current). */
+    private readonly teachers: Record<string, FakeAssignment[]> = {},
   ) {}
+  async wasTeacherOf(accountId: string, circleId: string, at: Date): Promise<boolean> {
+    return (this.teachers[circleId] ?? []).some(
+      (a) => a.accountId === accountId && a.from <= at && (a.to === null || at < a.to),
+    );
+  }
   async isPlatformAdmin(accountId: string): Promise<boolean> {
     return this.admins.includes(accountId);
   }
@@ -124,6 +141,13 @@ describe('AccessPolicy', () => {
         },
       },
       { guardian: 'active', teacher: 'active', 'fresh-account': 'active' },
+      {
+        circle: [
+          { accountId: 'former-teacher', from: FOUNDED, to: HANDOVER },
+          { accountId: 'teacher', from: HANDOVER, to: null },
+        ],
+        archived: [{ accountId: 'teacher', from: FOUNDED, to: null }],
+      },
     ),
   );
 
@@ -248,6 +272,50 @@ describe('AccessPolicy', () => {
       await expect(policy.assertCanReadCircle(manager, 'missing')).rejects.toMatchObject<
         Partial<DomainError>
       >({ code: 'CIRCLE_NOT_FOUND', kind: 'not_found' });
+    });
+  });
+
+  describe('assertCanRecordAt', () => {
+    const before = new Date(HANDOVER.getTime() - 1);
+    const formerTeacher = { accountId: 'former-teacher' };
+
+    it('tells, per instant, whether the actor taught the circle then', async () => {
+      await expect(
+        policy.assertCanRecordAt(teacher, 'circle', [HANDOVER, new Date('2027-01-01')]),
+      ).resolves.toEqual([true, true]);
+      await expect(policy.assertCanRecordAt(formerTeacher, 'circle', [before])).resolves.toEqual([
+        true,
+      ]);
+    });
+
+    it("lets the mosque's manager record at any instant, as a non-teacher", async () => {
+      await expect(
+        policy.assertCanRecordAt(manager, 'circle', [FOUNDED, HANDOVER]),
+      ).resolves.toEqual([false, false]);
+    });
+
+    it('refuses an instant the actor did not teach the circle (the handover belongs to the new teacher)', async () => {
+      await expectNotAllowed(policy.assertCanRecordAt(formerTeacher, 'circle', [before, HANDOVER]));
+      await expectNotAllowed(policy.assertCanRecordAt(teacher, 'circle', [before]));
+    });
+
+    it.each([someone, admin, otherManager, otherTeacher, guardian])(
+      'rejects anyone else with NOT_ALLOWED, without revealing an archived circle (%o)',
+      async (actor) => {
+        await expectNotAllowed(policy.assertCanRecordAt(actor, 'circle', [HANDOVER]));
+        await expectNotAllowed(policy.assertCanRecordAt(actor, 'archived', [HANDOVER]));
+      },
+    );
+
+    it('answers CIRCLE_NOT_FOUND, then CIRCLE_ARCHIVED after authorization', async () => {
+      await expect(policy.assertCanRecordAt(manager, 'missing', [HANDOVER])).rejects.toMatchObject<
+        Partial<DomainError>
+      >({ code: 'CIRCLE_NOT_FOUND', kind: 'not_found' });
+      for (const actor of [teacher, manager]) {
+        await expect(policy.assertCanRecordAt(actor, 'archived', [HANDOVER])).rejects.toMatchObject<
+          Partial<DomainError>
+        >({ code: 'CIRCLE_ARCHIVED', kind: 'conflict' });
+      }
     });
   });
 
