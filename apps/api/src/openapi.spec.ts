@@ -63,6 +63,7 @@ const ROUTES = [
   'POST /api/v1/students/{id}/guardians/{accountId}/invite',
   'POST /api/v1/students/{id}/move',
   'POST /api/v1/students/{id}/paper-history',
+  'POST /api/v1/students/{id}/reactivate',
   'POST /api/v1/students/{id}/recitations',
   'POST /api/v1/students/{id}/transfer-codes',
   'PUT /api/v1/admin/mosques/{id}/manager',

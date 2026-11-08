@@ -49,6 +49,13 @@ export type RenameStudentRequest = z.infer<typeof renameStudentRequestSchema>;
 export const moveStudentRequestSchema = z.object({ circleId: z.uuid() });
 export type MoveStudentRequest = z.infer<typeof moveStudentRequestSchema>;
 
+/**
+ * POST /students/:id/reactivate by the manager of a deactivated student's last mosque: an active
+ * circle of that mosque (another mosque takes the student through a transfer code).
+ */
+export const reactivateStudentRequestSchema = z.object({ circleId: z.uuid() });
+export type ReactivateStudentRequest = z.infer<typeof reactivateStudentRequestSchema>;
+
 export const addGuardianRequestSchema = guardianInputSchema;
 export type AddGuardianRequest = z.infer<typeof addGuardianRequestSchema>;
 
@@ -76,8 +83,9 @@ export const guardianSchema = z.object({
 export type GuardianResponse = z.infer<typeof guardianSchema>;
 
 /**
- * GET /students/:id for guardians and the student's current manager or teacher. `view` tells it
- * apart from the history view (the OpenAPI discriminator of the response).
+ * GET /students/:id for guardians and the student's current manager or teacher, and the answer
+ * of POST /students/:id/reactivate. `view` tells it apart from the history view (the OpenAPI
+ * discriminator of the GET response).
  */
 export const studentDetailSchema = studentSchema.extend({
   view: z.literal('current'),
@@ -128,7 +136,10 @@ export const addGuardianResponseSchema = z.object({
 });
 export type AddGuardianResponse = z.infer<typeof addGuardianResponseSchema>;
 
-/** POST /students/:id/transfer-codes: shown once; valid 7 days, single use. */
+/**
+ * POST /students/:id/transfer-codes: shown once; valid 7 days, single use. A deactivated student
+ * is released only by the manager of its last mosque; the redeem reactivates it.
+ */
 export const transferCodeResponseSchema = z.object({ code: z.string(), expiresAt: z.string() });
 export type TransferCodeResponse = z.infer<typeof transferCodeResponseSchema>;
 
@@ -145,6 +156,6 @@ export const redeemTransferRequestSchema = z.object({
 });
 export type RedeemTransferRequest = z.infer<typeof redeemTransferRequestSchema>;
 
-/** The student in its new mosque and circle. */
+/** The student, ACTIVE in its new mosque and circle. */
 export const redeemTransferResponseSchema = z.object({ student: studentSchema });
 export type RedeemTransferResponse = z.infer<typeof redeemTransferResponseSchema>;

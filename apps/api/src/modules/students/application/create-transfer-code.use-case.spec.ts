@@ -89,13 +89,44 @@ describe('CreateTransferCodeUseCase', () => {
     });
   });
 
-  it('refuses a deactivated student with 409 STUDENT_INACTIVE', async () => {
+  it('lets only the last manager release a deactivated student; a guardian gets 409', async () => {
     const { createCode, student, guardian, manager, access, students, clock } = await setup();
     await new DeactivateStudentUseCase(access, students, clock).execute(manager, student.id);
-    for (const actor of [guardian, manager]) {
+    await expect(createCode.execute(guardian, student.id)).rejects.toMatchObject({
+      code: 'STUDENT_INACTIVE',
+      kind: 'conflict',
+    });
+    await expect(createCode.execute(manager, student.id)).resolves.toHaveProperty('code');
+  });
+
+  it('lets a manager who is also a guardian release a deactivated student', async () => {
+    const { createCode, transferCodes, seedStudent, manager, access, students, clock, accounts } =
+      await setup();
+    const managerPhone = (await accounts.findById(manager.accountId))?.phone;
+    if (!managerPhone) throw new Error('manager has no account');
+    const child = await seedStudent([managerPhone]);
+    await new DeactivateStudentUseCase(access, students, clock).execute(manager, child.id);
+    await expect(createCode.execute(manager, child.id)).resolves.toHaveProperty('code');
+    expect(transferCodes.ofStudent(child.id)).toHaveLength(1);
+  });
+
+  it('refuses the manager to release a deactivated student while the mosque is deactivated', async () => {
+    const { createCode, student, manager, access, students, clock, deactivateMosque } =
+      await setup();
+    await new DeactivateStudentUseCase(access, students, clock).execute(manager, student.id);
+    await deactivateMosque();
+    await expect(createCode.execute(manager, student.id)).rejects.toMatchObject({
+      code: 'MOSQUE_DEACTIVATED',
+    });
+  });
+
+  it('refuses the teacher and another manager for a deactivated student', async () => {
+    const { createCode, student, manager, teacherA, otherManager, access, students, clock } =
+      await setup();
+    await new DeactivateStudentUseCase(access, students, clock).execute(manager, student.id);
+    for (const actor of [teacherA, otherManager]) {
       await expect(createCode.execute(actor, student.id)).rejects.toMatchObject({
-        code: 'STUDENT_INACTIVE',
-        kind: 'conflict',
+        code: 'NOT_ALLOWED',
       });
     }
   });

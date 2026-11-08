@@ -39,6 +39,7 @@ async function setup() {
     guardian,
     transfer,
     redeem,
+    createCode,
     newCode: async () => (await createCode.execute(guardian, student.id)).code,
   };
 }
@@ -165,14 +166,39 @@ describe('RedeemTransferUseCase', () => {
     await expect(bed.transfer(code)).rejects.toMatchObject({ code: 'CIRCLE_ARCHIVED' });
   });
 
-  it('refuses a student deactivated after the code was made with 409 STUDENT_INACTIVE', async () => {
+  it('reactivates a deactivated student into the target circle', async () => {
+    const bed = await setup();
+    await new DeactivateStudentUseCase(bed.access, bed.students, bed.clock).execute(
+      bed.manager,
+      bed.student.id,
+    );
+    const { code } = await bed.createCode.execute(bed.manager, bed.student.id);
+    bed.clock.set(new Date('2026-11-10T08:00:00Z'));
+    const moved = await bed.transfer(code);
+
+    expect(moved.toProps()).toMatchObject({
+      status: 'ACTIVE',
+      currentMosqueId: bed.otherMosque.id,
+      currentCircleId: bed.otherCircle.id,
+    });
+    expect(bed.students.enrollmentsOf(bed.student.id)).toEqual([
+      expect.objectContaining({ mosqueId: bed.mosque.id, endedAt: expect.any(Date) }),
+      expect.objectContaining({
+        circleId: bed.otherCircle.id,
+        startedAt: new Date('2026-11-10T08:00:00Z'),
+        endedAt: null,
+      }),
+    ]);
+  });
+
+  it('also reactivates a student deactivated after the family made the code', async () => {
     const bed = await setup();
     const code = await bed.newCode();
     await new DeactivateStudentUseCase(bed.access, bed.students, bed.clock).execute(
       bed.manager,
       bed.student.id,
     );
-    await expect(bed.transfer(code)).rejects.toMatchObject({ code: 'STUDENT_INACTIVE' });
+    await expect(bed.transfer(code)).resolves.toMatchObject({ status: 'ACTIVE' });
   });
 
   it('is for the target mosque manager only, before the code is looked at', async () => {

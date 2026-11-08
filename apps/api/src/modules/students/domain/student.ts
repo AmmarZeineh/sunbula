@@ -3,7 +3,7 @@ import type { Clock } from '../../../shared/domain/clock';
 import { DomainError } from '../../../shared/domain/domain-error';
 import { newId } from '../../../shared/domain/ids';
 import { Enrollment, type EnrollmentProps } from './enrollment';
-import { circleNotInMosque, sameMosque, studentInactive } from './errors';
+import { circleNotInMosque, sameMosque, studentAlreadyActive, studentInactive } from './errors';
 
 export const STUDENT_NAME_MAX_LENGTH = 120;
 
@@ -116,6 +116,11 @@ export class Student {
     if (!this.isActive) throw studentInactive();
   }
 
+  /** Throws 409 STUDENT_ALREADY_ACTIVE. */
+  assertInactive(): void {
+    if (this.isActive) throw studentAlreadyActive();
+  }
+
   rename(fullName: string): void {
     this.assertActive();
     this.props.fullName = normalizeName(fullName);
@@ -136,17 +141,32 @@ export class Student {
   }
 
   /**
-   * Moves to an active circle of another mosque: ends the open enrollment and opens one in
-   * the target, which becomes the current mosque. 400 SAME_MOSQUE for the current mosque (use
-   * moveTo), 400 CIRCLE_NOT_IN_MOSQUE when the circle is not in `mosqueId`.
+   * Moves to an active circle of another mosque: ends the open enrollment, if any, and opens one
+   * in the target, which becomes the current mosque; a deactivated student becomes ACTIVE again.
+   * 400 SAME_MOSQUE for the current mosque (use moveTo or reactivateInto), 400
+   * CIRCLE_NOT_IN_MOSQUE when the circle is not in `mosqueId`.
    */
   transferTo(mosqueId: string, circle: CirclePlacement, clock: Clock): void {
-    this.assertActive();
     if (mosqueId === this.props.currentMosqueId) throw sameMosque();
     if (circle.mosqueId !== mosqueId) throw circleNotInMosque();
     if (!circle.isActive) throw circleArchived();
     this.endOpenEnrollment(clock);
+    this.props.status = 'ACTIVE';
     this.props.currentMosqueId = mosqueId;
+    this.props.currentCircleId = circle.id;
+    this.enroll(circle, clock);
+  }
+
+  /**
+   * Places a deactivated student in an active circle of its last mosque again: opens an
+   * enrollment there and makes it ACTIVE. 409 STUDENT_ALREADY_ACTIVE, 400 CIRCLE_NOT_IN_MOSQUE,
+   * 409 CIRCLE_ARCHIVED.
+   */
+  reactivateInto(circle: CirclePlacement, clock: Clock): void {
+    this.assertInactive();
+    if (circle.mosqueId !== this.props.currentMosqueId) throw circleNotInMosque();
+    if (!circle.isActive) throw circleArchived();
+    this.props.status = 'ACTIVE';
     this.props.currentCircleId = circle.id;
     this.enroll(circle, clock);
   }

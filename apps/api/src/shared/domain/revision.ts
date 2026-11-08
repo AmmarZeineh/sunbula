@@ -1,16 +1,19 @@
 import type { Clock } from './clock';
 import { newId } from './ids';
 
-/** The kinds of records whose corrections are kept (attendance now, recitation in Task 15). */
-export type RevisionEntityType = 'RECITATION' | 'ATTENDANCE';
+/**
+ * The kinds of records whose changes are kept: corrections of recitations and attendance, and
+ * reactivations of students (their status and circle).
+ */
+export type RevisionEntityType = 'RECITATION' | 'ATTENDANCE' | 'STUDENT';
 
 export type JsonValue =
   string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
 
-/** The corrected fields of a record, before or after the edit. */
+/** The changed fields of a record, before or after the edit. */
 export type RevisionSnapshot = { [key: string]: JsonValue };
 
-/** One correction of a record: who changed it, when, and what it was before and after. */
+/** One change of a record: who made it, when, and what it was before and after. */
 export interface Revision {
   readonly id: string;
   readonly entityType: RevisionEntityType;

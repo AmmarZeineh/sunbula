@@ -288,16 +288,41 @@ describe('transfers between mosques', () => {
     await transfer(code).expect(201);
   });
 
-  it('refuses codes for a deactivated student with 409 STUDENT_INACTIVE', async () => {
+  it("lets only a deactivated student's last manager release it; the redeem reactivates it", async () => {
     const { student, guardianToken } = await studentWithGuardian();
-    const code = await createCode(guardianToken, student.id);
     await as(managerA.accessToken).post(`/students/${student.id}/deactivate`).expect(200);
     await expectError(
       as(guardianToken).post(`/students/${student.id}/transfer-codes`),
       409,
       'STUDENT_INACTIVE',
     );
-    await expectError(transfer(code), 409, 'STUDENT_INACTIVE');
+    for (const outsider of [teacherA, managerB]) {
+      await expectError(
+        as(outsider.accessToken).post(`/students/${student.id}/transfer-codes`),
+        403,
+        'NOT_ALLOWED',
+      );
+    }
+    const code = await createCode(managerA.accessToken, student.id);
+    const r = await transfer(code).expect(201);
+    expect(r.body.student).toMatchObject({
+      status: 'ACTIVE',
+      currentMosqueId: mosqueB,
+      currentCircleId: circleB,
+    });
+    const open = await t.prisma.enrollment.findMany({
+      where: { studentId: student.id, endedAt: null },
+    });
+    expect(open.map((e) => e.circleId)).toEqual([circleB]);
+    await as(guardianToken).get(`/students/${student.id}`).expect(200);
+  });
+
+  it('reactivates on redeem a student deactivated after the family made the code', async () => {
+    const { student, guardianToken } = await studentWithGuardian();
+    const code = await createCode(guardianToken, student.id);
+    await as(managerA.accessToken).post(`/students/${student.id}/deactivate`).expect(200);
+    const r = await transfer(code).expect(201);
+    expect(r.body.student).toMatchObject({ status: 'ACTIVE', currentCircleId: circleB });
   });
 
   it('validates the body and ids', async () => {

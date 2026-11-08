@@ -10,13 +10,18 @@ import {
 } from './guardianship.repository.port';
 import { STUDENT_REPOSITORY, type StudentRepository } from './student.repository.port';
 
+/** The full record of a student with its active guardians. */
+export interface StudentDetail {
+  student: Student;
+  guardians: GuardianView[];
+}
+
 /**
  * `current`: the full record with its active guardians. `history`: a former mosque's manager
  * sees only who the student is, not where they are now nor their families' numbers.
  */
 export type StudentView =
-  | { scope: 'current'; student: Student; guardians: GuardianView[] }
-  | { scope: 'history'; student: Student };
+  ({ scope: 'current' } & StudentDetail) | { scope: 'history'; student: Student };
 
 /** Anyone AccessPolicy.studentViewScope lets through, with the view it grants. */
 @Injectable()
