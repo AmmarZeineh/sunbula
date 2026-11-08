@@ -82,6 +82,7 @@ describe('progress', () => {
     const r = expectStatus(
       await as(teacherA).post(`/circles/${circleA}/students`, {
         fullName: 'Omar',
+        gender: 'MALE',
         guardians: [{ phone, name: 'Guardian' }],
       }),
       201,

@@ -73,6 +73,7 @@ describe('admin accounts', () => {
     const child = await as(managerB.accessToken)
       .post(`/circles/${(circleB.body as { circle: { id: string } }).circle.id}/students`, {
         fullName: 'Child',
+        gender: 'MALE',
         guardians: [{ phone: '0944 810 001', name: 'Father' }],
       })
       .expect(201);

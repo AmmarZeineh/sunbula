@@ -172,6 +172,7 @@ export class SubmitRecitationUseCase {
         from: { ...recitation.range.from },
         to: { ...recitation.range.to },
         grade: recitation.grade,
+        date: input.sessionDate ?? LocalDate.ofInstant(recitation.recordedAt).iso,
       },
     });
     return { view: viewOf(this.mushaf, recitation), created: true };

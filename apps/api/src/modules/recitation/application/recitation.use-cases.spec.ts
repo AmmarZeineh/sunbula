@@ -128,6 +128,7 @@ describe('recitation use cases', () => {
             from: NABA.from,
             to: NABA.to,
             grade: 'VERY_GOOD',
+            date: '2026-11-04',
           },
         },
       ]);
@@ -347,7 +348,7 @@ describe('recitation use cases', () => {
     });
 
     it('sessionDate resolves the circle session at recordedAt', async () => {
-      const { submit, sessionRows, students, student, teacherA, circleA, circleB, clock } =
+      const { submit, sessionRows, students, outbox, student, teacherA, circleA, circleB, clock } =
         await lateSetup();
       // The student moved to circle B after the class.
       clock.set(new Date('2026-11-18T09:00:00Z'));
@@ -374,6 +375,10 @@ describe('recitation use cases', () => {
         recordedAt: IN_CLASS,
       });
       expect(students.lockedIds).toContain(student.id);
+      // The notification names the class's day, not the day it arrived.
+      expect(outbox.events.map((e) => e.payload)).toEqual([
+        expect.objectContaining({ date: '2026-11-17' }),
+      ]);
     });
 
     it('sessionId with sessionDate is 400 SESSION_REF_CONFLICT', async () => {

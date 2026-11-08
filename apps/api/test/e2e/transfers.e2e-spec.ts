@@ -87,6 +87,7 @@ describe('transfers between mosques', () => {
     const r = await as(teacherA.accessToken)
       .post(`/circles/${circleA}/students`, {
         fullName: 'Omar',
+        gender: 'MALE',
         guardians: [{ phone, name: 'Guardian' }],
       })
       .expect(201);
@@ -354,6 +355,7 @@ describe('transfers between mosques', () => {
       const r = await as(manager.accessToken)
         .post(`/circles/${circleId}/students`, {
           fullName,
+          gender: 'MALE',
           guardians: [{ phone: newPhone(), name: 'Guardian' }],
         })
         .expect(201);

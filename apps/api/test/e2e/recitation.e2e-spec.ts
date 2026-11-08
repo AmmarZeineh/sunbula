@@ -148,6 +148,7 @@ describe('recitations', () => {
     const r = expectStatus(
       await as(by).post(`/circles/${circleId}/students`, {
         fullName: 'Omar',
+        gender: 'MALE',
         guardians: [{ phone, name: 'Guardian' }],
       }),
       201,
@@ -251,6 +252,7 @@ describe('recitations', () => {
           from: NABA.from,
           to: NABA.to,
           grade: 'VERY_GOOD',
+          date: '2026-11-04',
         },
       },
     ]);

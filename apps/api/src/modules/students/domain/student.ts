@@ -2,6 +2,7 @@ import { circleArchived } from '../../../shared/domain/circle-errors';
 import type { Clock } from '../../../shared/domain/clock';
 import { DomainError } from '../../../shared/domain/domain-error';
 import { newId } from '../../../shared/domain/ids';
+import type { StudentGender } from '../../../shared/domain/student-gender';
 import { Enrollment, type EnrollmentProps } from './enrollment';
 import { circleNotInMosque, sameMosque, studentAlreadyActive, studentInactive } from './errors';
 
@@ -12,6 +13,8 @@ export type StudentStatus = 'ACTIVE' | 'INACTIVE';
 export interface StudentProps {
   id: string;
   fullName: string;
+  /** Null only for students added before genders were recorded. */
+  gender: StudentGender | null;
   status: StudentStatus;
   /** Null exactly when the student is INACTIVE. */
   currentCircleId: string | null;
@@ -54,12 +57,16 @@ export class Student {
     private open: Enrollment | null,
   ) {}
 
-  static create(input: { fullName: string; circle: CirclePlacement }, clock: Clock): Student {
+  static create(
+    input: { fullName: string; gender: StudentGender; circle: CirclePlacement },
+    clock: Clock,
+  ): Student {
     if (!input.circle.isActive) throw circleArchived();
     const student = new Student(
       {
         id: newId(),
         fullName: normalizeName(input.fullName),
+        gender: input.gender,
         status: 'ACTIVE',
         currentCircleId: input.circle.id,
         currentMosqueId: input.circle.mosqueId,
@@ -91,6 +98,9 @@ export class Student {
   }
   get fullName(): string {
     return this.props.fullName;
+  }
+  get gender(): StudentGender | null {
+    return this.props.gender;
   }
   get status(): StudentStatus {
     return this.props.status;
@@ -124,6 +134,11 @@ export class Student {
   rename(fullName: string): void {
     this.assertActive();
     this.props.fullName = normalizeName(fullName);
+  }
+
+  changeGender(gender: StudentGender): void {
+    this.assertActive();
+    this.props.gender = gender;
   }
 
   /**

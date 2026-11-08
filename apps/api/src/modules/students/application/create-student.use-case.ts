@@ -5,6 +5,7 @@ import type { Actor } from '../../../shared/application/actor';
 import { circleNotFound } from '../../../shared/domain/circle-errors';
 import { CLOCK, type Clock } from '../../../shared/domain/clock';
 import { studentNotFound } from '../../../shared/domain/student-errors';
+import type { StudentGender } from '../../../shared/domain/student-gender';
 import {
   CIRCLE_REPOSITORY,
   type CircleRepository,
@@ -34,6 +35,7 @@ import { STUDENT_REPOSITORY, type StudentRepository } from './student.repository
 
 export interface CreateStudentCommand {
   fullName: string;
+  gender: StudentGender;
   guardians: readonly GuardianInput[];
   /** A fresh UUID per student, reused on every retry of the request. */
   idempotencyKey?: string;
@@ -68,7 +70,7 @@ const byE164 = (a: ParsedGuardian, b: ParsedGuardian) =>
  * deadlock; the answer lists them in request order.
  *
  * Idempotent per optional `idempotencyKey`, like recitations: a retry of the same request (same
- * circle, name and guardians, numbers in any format) returns the first student and writes
+ * circle, name, gender and guardians, numbers in any format) returns the first student and writes
  * nothing; the key with anything else is 409 IDEMPOTENCY_KEY_REUSED. Invite codes are stored
  * hashed and shown once, so a retry (a ReplayedStudent) lists only the guardian numbers (reissue
  * codes per guardian). A replay also needs the actor's current view of the student (see
@@ -124,7 +126,10 @@ export class CreateStudentUseCase {
       if (existing) return this.replay(actor, existing, circle.id, command);
     }
 
-    const student = Student.create({ fullName: command.fullName, circle }, this.clock);
+    const student = Student.create(
+      { fullName: command.fullName, gender: command.gender, circle },
+      this.clock,
+    );
     await this.students.save(student);
 
     const mayIssueInvite = (accountId: string) =>
@@ -195,6 +200,7 @@ function fingerprintOf(
   return studentCreationFingerprint({
     circleId,
     fullName: command.fullName,
+    gender: command.gender,
     guardians: guardians.map((g) => ({ e164: g.phone.e164, name: g.name })),
   });
 }

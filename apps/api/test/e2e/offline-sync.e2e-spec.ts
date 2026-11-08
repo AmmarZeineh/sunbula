@@ -128,6 +128,7 @@ describe('offline sync', () => {
       const r = expectStatus(
         await as(teacher).post(`/circles/${circleId}/students`, {
           fullName: 'Omar',
+          gender: 'MALE',
           guardians: [{ phone: newPhone(), name: 'Guardian' }],
         }),
         201,

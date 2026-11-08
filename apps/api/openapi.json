@@ -544,6 +544,13 @@
             "minLength": 1,
             "type": "string"
           },
+          "gender": {
+            "enum": [
+              "MALE",
+              "FEMALE"
+            ],
+            "type": "string"
+          },
           "guardians": {
             "items": {
               "$ref": "#/components/schemas/AddGuardianDto"
@@ -560,6 +567,7 @@
         },
         "required": [
           "fullName",
+          "gender",
           "guardians"
         ],
         "type": "object"
@@ -1395,19 +1403,6 @@
         ],
         "type": "object"
       },
-      "RenameStudentDto": {
-        "properties": {
-          "fullName": {
-            "maxLength": 120,
-            "minLength": 1,
-            "type": "string"
-          }
-        },
-        "required": [
-          "fullName"
-        ],
-        "type": "object"
-      },
       "ReplayedStudentResponseDto": {
         "properties": {
           "replayed": {
@@ -1641,6 +1636,14 @@
           "fullName": {
             "type": "string"
           },
+          "gender": {
+            "enum": [
+              "MALE",
+              "FEMALE"
+            ],
+            "nullable": true,
+            "type": "string"
+          },
           "status": {
             "enum": [
               "ACTIVE",
@@ -1695,6 +1698,7 @@
         "required": [
           "id",
           "fullName",
+          "gender",
           "status",
           "currentCircleId",
           "currentMosqueId",
@@ -1710,6 +1714,14 @@
             "type": "string"
           },
           "fullName": {
+            "type": "string"
+          },
+          "gender": {
+            "enum": [
+              "MALE",
+              "FEMALE"
+            ],
+            "nullable": true,
             "type": "string"
           },
           "status": {
@@ -1733,6 +1745,7 @@
         "required": [
           "id",
           "fullName",
+          "gender",
           "status",
           "currentCircleId",
           "currentMosqueId",
@@ -2218,6 +2231,23 @@
         "required": [
           "fullName"
         ],
+        "type": "object"
+      },
+      "UpdateStudentDto": {
+        "properties": {
+          "fullName": {
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "gender": {
+            "enum": [
+              "MALE",
+              "FEMALE"
+            ],
+            "type": "string"
+          }
+        },
         "type": "object"
       }
     },
@@ -3345,7 +3375,7 @@
         ]
       },
       "patch": {
-        "operationId": "StudentsController_rename",
+        "operationId": "StudentsController_update",
         "parameters": [
           {
             "in": "path",
@@ -3362,7 +3392,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/RenameStudentDto"
+                "$ref": "#/components/schemas/UpdateStudentDto"
               }
             }
           },

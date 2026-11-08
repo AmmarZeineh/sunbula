@@ -127,11 +127,18 @@ enum StudentStatus {
   INACTIVE
 }
 
+/// Null only for students added before genders were recorded.
+enum StudentGender {
+  MALE
+  FEMALE
+}
+
 /// A student has no account; guardians follow them. Never deleted: deactivated instead.
 /// An INACTIVE student keeps currentMosqueId (their last mosque) and has no currentCircleId.
 model Student {
   id              String              @id @db.Uuid
   fullName        String
+  gender          StudentGender?
   status          StudentStatus       @default(ACTIVE)
   currentCircleId String?             @db.Uuid
   currentCircle   Circle?             @relation(fields: [currentCircleId], references: [id], onDelete: Restrict)

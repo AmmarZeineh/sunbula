@@ -63,6 +63,7 @@ describe('paper history', () => {
     const r = await as(teacherA.accessToken)
       .post(`/circles/${circleA}/students`, {
         fullName: 'Omar',
+        gender: 'MALE',
         guardians: [{ phone, name: 'Guardian' }],
       })
       .expect(201);

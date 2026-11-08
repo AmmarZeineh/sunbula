@@ -17,6 +17,11 @@ export interface RecitationRecordedPayload {
   from: { surah: number; ayah: number };
   to: { surah: number; ayah: number };
   grade: Grade;
+  /**
+   * The local date (YYYY-MM-DD, Asia/Damascus) of the class it was recited in: the session's
+   * date for one sent later with a sessionDate, else the day it was recorded.
+   */
+  date: string;
 }
 
 export type OutboxEvent =

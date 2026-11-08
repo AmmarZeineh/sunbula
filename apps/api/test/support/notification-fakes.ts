@@ -2,7 +2,10 @@ import type {
   DeviceRegistration,
   DeviceTokenRepository,
 } from '../../src/modules/notifications/application/device-token.repository.port';
-import type { NotificationDirectory } from '../../src/modules/notifications/application/notification-directory.port';
+import type {
+  NotificationDirectory,
+  NotifiedStudent,
+} from '../../src/modules/notifications/application/notification-directory.port';
 import type {
   DeliveryReport,
   NotificationSender,
@@ -127,13 +130,13 @@ export class InMemoryDeviceTokens implements DeviceTokenRepository {
 
 /** NotificationDirectory over explicit students, circles, guardianships and the device fake. */
 export class FakeNotificationDirectory implements NotificationDirectory {
-  readonly students = new Map<string, string>();
+  readonly students = new Map<string, NotifiedStudent>();
   readonly circles = new Map<string, string>();
   readonly guardianships: { studentId: string; accountId: string; removed: boolean }[] = [];
 
   constructor(private readonly devices: InMemoryDeviceTokens) {}
 
-  async studentName(studentId: string): Promise<string | null> {
+  async student(studentId: string): Promise<NotifiedStudent | null> {
     return this.students.get(studentId) ?? null;
   }
 

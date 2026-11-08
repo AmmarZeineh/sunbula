@@ -406,6 +406,7 @@ describe('circles (manager)', () => {
     const created = await as(managerA)
       .post(`/circles/${circle.id}/students`, {
         fullName: 'Omar',
+        gender: 'MALE',
         guardians: [{ phone: '+963944400050', name: 'Guardian' }],
       })
       .expect(201);

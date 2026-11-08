@@ -9,6 +9,7 @@ async function setup() {
     (
       await bed.create.execute(bed.manager, circleId, {
         fullName,
+        gender: 'MALE',
         guardians: [{ phone: '+963944000100', name: 'Guardian' }],
       })
     ).student;
@@ -39,6 +40,7 @@ describe('AdminListMosqueStudentsUseCase', () => {
     await add('Omar');
     await create.execute(otherManager, otherCircle.id, {
       fullName: 'Ali',
+      gender: 'MALE',
       guardians: [{ phone: '+963944000101', name: 'Guardian' }],
     });
     expect((await list.execute(admin, otherMosque.id)).map((s) => s.fullName)).toEqual(['Ali']);

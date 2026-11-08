@@ -16,6 +16,7 @@ describe('CreateStudentUseCase', () => {
     const result = asNew(
       await create.execute(teacherA, circleA.id, {
         fullName: '  Omar  ',
+        gender: 'MALE',
         guardians: [
           { phone: '0944 000 200', name: ' Fatima Saleh ' },
           { phone: '+963944000201', name: 'Someone Else' },
@@ -28,6 +29,7 @@ describe('CreateStudentUseCase', () => {
 
     expect(result.student.toProps()).toMatchObject({
       fullName: 'Omar',
+      gender: 'MALE',
       status: 'ACTIVE',
       currentCircleId: circleA.id,
       currentMosqueId: mosque.id,
@@ -45,6 +47,7 @@ describe('CreateStudentUseCase', () => {
     const { create, circleB, manager } = await studentsTestBed();
     const { student } = await create.execute(manager, circleB.id, {
       fullName: 'Ali',
+      gender: 'MALE',
       guardians: guardians('+963944000200'),
     });
     expect(student.currentCircleId).toBe(circleB.id);
@@ -55,6 +58,7 @@ describe('CreateStudentUseCase', () => {
     const { student, invites } = asNew(
       await create.execute(teacherA, circleA.id, {
         fullName: 'Omar',
+        gender: 'MALE',
         guardians: [
           { phone: '0944 000 200', name: 'Fatima Saleh' },
           { phone: '+963 944 000 200', name: 'Second Name' },
@@ -78,6 +82,7 @@ describe('CreateStudentUseCase', () => {
     await expect(
       bed.create.execute(bed[key], bed.circleA.id, {
         fullName: 'Omar',
+        gender: 'MALE',
         guardians: guardians('+963944000200'),
       }),
     ).rejects.toMatchObject({ code: 'NOT_ALLOWED', kind: 'forbidden' });
@@ -88,7 +93,11 @@ describe('CreateStudentUseCase', () => {
   it('refuses an archived circle (409) and a deactivated mosque (409)', async () => {
     const { create, circleA, circleB, teacherA, manager, archive, deactivateMosque } =
       await studentsTestBed();
-    const body = { fullName: 'Omar', guardians: guardians('+963944000200') };
+    const body = {
+      fullName: 'Omar',
+      gender: 'MALE' as const,
+      guardians: guardians('+963944000200'),
+    };
     await archive(circleA);
     await expect(create.execute(teacherA, circleA.id, body)).rejects.toMatchObject({
       code: 'CIRCLE_ARCHIVED',
@@ -104,21 +113,28 @@ describe('CreateStudentUseCase', () => {
     await expect(
       create.execute(teacherA, circleA.id, {
         fullName: ' ',
+        gender: 'MALE',
         guardians: guardians('+963944000200'),
       }),
     ).rejects.toMatchObject({ code: 'INVALID_STUDENT_NAME' });
     await expect(
-      create.execute(teacherA, circleA.id, { fullName: 'Omar', guardians: guardians('123') }),
+      create.execute(teacherA, circleA.id, {
+        fullName: 'Omar',
+        gender: 'MALE',
+        guardians: guardians('123'),
+      }),
     ).rejects.toMatchObject({ code: 'INVALID_PHONE' });
     await expect(
       create.execute(teacherA, circleA.id, {
         fullName: 'Omar',
+        gender: 'MALE',
         guardians: [{ phone: '+963944000200', name: 'a'.repeat(121) }],
       }),
     ).rejects.toMatchObject({ code: 'INVALID_NAME' });
     await expect(
       create.execute(teacherA, circleA.id, {
         fullName: 'Omar',
+        gender: 'MALE',
         guardians: guardians(...[1, 2, 3, 4, 5].map((n) => `+96394400020${n}`)),
       }),
     ).rejects.toMatchObject({ code: 'TOO_MANY_GUARDIANS' });
@@ -129,6 +145,7 @@ describe('CreateStudentUseCase', () => {
     await expect(
       create.execute(teacherA, '019a4f00-0000-7000-8000-000000000000', {
         fullName: 'Omar',
+        gender: 'MALE',
         guardians: guardians('+963944000200'),
       }),
     ).rejects.toMatchObject({ code: 'CIRCLE_NOT_FOUND' });
@@ -140,6 +157,7 @@ describe('CreateStudentUseCase', () => {
     const { invites } = asNew(
       await create.execute(teacherA, circleA.id, {
         fullName: 'Omar',
+        gender: 'MALE',
         guardians: guardians('+963944000209', '+963944000201', '+963944000205'),
       }),
     );
@@ -162,6 +180,7 @@ describe('CreateStudentUseCase', () => {
     const KEY = '019a5100-0000-7000-8000-000000000001';
     const body = (overrides: object = {}) => ({
       fullName: 'Omar',
+      gender: 'MALE' as const,
       guardians: guardians('0944 000 200', '+963944000201'),
       idempotencyKey: KEY,
       ...overrides,
@@ -197,6 +216,7 @@ describe('CreateStudentUseCase', () => {
 
     it.each([
       ['another name', { fullName: 'Ali' }],
+      ['another gender', { gender: 'FEMALE' }],
       ['other guardians', { guardians: guardians('+963944000202') }],
       ['another guardian name', { guardians: [{ phone: '0944 000 200', name: 'Other' }] }],
     ])('refuses the key with %s → 409 IDEMPOTENCY_KEY_REUSED', async (_what, overrides) => {
@@ -277,7 +297,11 @@ describe('CreateStudentUseCase', () => {
 
     it('without a key, every request creates a student', async () => {
       const { create, students, circleA, teacherA } = await studentsTestBed();
-      const plain = { fullName: 'Omar', guardians: guardians('+963944000200') };
+      const plain = {
+        fullName: 'Omar',
+        gender: 'MALE' as const,
+        guardians: guardians('+963944000200'),
+      };
       expect((await create.execute(teacherA, circleA.id, plain)).created).toBe(true);
       expect((await create.execute(teacherA, circleA.id, plain)).created).toBe(true);
       expect(students.rows.size).toBe(2);

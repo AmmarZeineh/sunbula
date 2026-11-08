@@ -18,6 +18,7 @@ export function presentStudent(student: Student): StudentDto {
   return {
     id: student.id,
     fullName: student.fullName,
+    gender: student.gender,
     status: student.status,
     currentCircleId: student.currentCircleId,
     currentMosqueId: student.currentMosqueId,

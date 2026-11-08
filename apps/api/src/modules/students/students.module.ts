@@ -19,7 +19,7 @@ import { MoveStudentUseCase } from './application/move-student.use-case';
 import { ReactivateStudentUseCase } from './application/reactivate-student.use-case';
 import { RedeemTransferUseCase } from './application/redeem-transfer.use-case';
 import { RemoveGuardianUseCase } from './application/remove-guardian.use-case';
-import { RenameStudentUseCase } from './application/rename-student.use-case';
+import { UpdateStudentUseCase } from './application/update-student.use-case';
 import { STUDENT_CREATION_KEY_REPOSITORY } from './application/student-creation-key.repository.port';
 import { STUDENT_REPOSITORY } from './application/student.repository.port';
 import { TransferCodeIssuer } from './application/transfer-code-issuer';
@@ -50,7 +50,7 @@ import { TransfersController } from './presentation/transfers.controller';
     ListCircleStudentsUseCase,
     ListMosqueStudentsUseCase,
     GetStudentUseCase,
-    RenameStudentUseCase,
+    UpdateStudentUseCase,
     MoveStudentUseCase,
     DeactivateStudentUseCase,
     ReactivateStudentUseCase,
