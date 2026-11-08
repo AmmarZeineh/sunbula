@@ -6,6 +6,34 @@ part of 'students_controller_get200_response.dart';
 // BuiltValueGenerator
 // **************************************************************************
 
+const StudentsControllerGet200ResponseGenderEnum
+_$studentsControllerGet200ResponseGenderEnum_MALE =
+    const StudentsControllerGet200ResponseGenderEnum._('MALE');
+const StudentsControllerGet200ResponseGenderEnum
+_$studentsControllerGet200ResponseGenderEnum_FEMALE =
+    const StudentsControllerGet200ResponseGenderEnum._('FEMALE');
+
+StudentsControllerGet200ResponseGenderEnum
+_$studentsControllerGet200ResponseGenderEnumValueOf(String name) {
+  switch (name) {
+    case 'MALE':
+      return _$studentsControllerGet200ResponseGenderEnum_MALE;
+    case 'FEMALE':
+      return _$studentsControllerGet200ResponseGenderEnum_FEMALE;
+    default:
+      throw ArgumentError(name);
+  }
+}
+
+final BuiltSet<StudentsControllerGet200ResponseGenderEnum>
+_$studentsControllerGet200ResponseGenderEnumValues =
+    BuiltSet<StudentsControllerGet200ResponseGenderEnum>(
+      const <StudentsControllerGet200ResponseGenderEnum>[
+        _$studentsControllerGet200ResponseGenderEnum_MALE,
+        _$studentsControllerGet200ResponseGenderEnum_FEMALE,
+      ],
+    );
+
 const StudentsControllerGet200ResponseStatusEnum
 _$studentsControllerGet200ResponseStatusEnum_ACTIVE =
     const StudentsControllerGet200ResponseStatusEnum._('ACTIVE');
@@ -56,12 +84,50 @@ _$studentsControllerGet200ResponseViewEnumValues =
       ],
     );
 
+Serializer<StudentsControllerGet200ResponseGenderEnum>
+_$studentsControllerGet200ResponseGenderEnumSerializer =
+    _$StudentsControllerGet200ResponseGenderEnumSerializer();
 Serializer<StudentsControllerGet200ResponseStatusEnum>
 _$studentsControllerGet200ResponseStatusEnumSerializer =
     _$StudentsControllerGet200ResponseStatusEnumSerializer();
 Serializer<StudentsControllerGet200ResponseViewEnum>
 _$studentsControllerGet200ResponseViewEnumSerializer =
     _$StudentsControllerGet200ResponseViewEnumSerializer();
+
+class _$StudentsControllerGet200ResponseGenderEnumSerializer
+    implements PrimitiveSerializer<StudentsControllerGet200ResponseGenderEnum> {
+  static const Map<String, Object> _toWire = const <String, Object>{
+    'MALE': 'MALE',
+    'FEMALE': 'FEMALE',
+  };
+  static const Map<Object, String> _fromWire = const <Object, String>{
+    'MALE': 'MALE',
+    'FEMALE': 'FEMALE',
+  };
+
+  @override
+  final Iterable<Type> types = const <Type>[
+    StudentsControllerGet200ResponseGenderEnum,
+  ];
+  @override
+  final String wireName = 'StudentsControllerGet200ResponseGenderEnum';
+
+  @override
+  Object serialize(
+    Serializers serializers,
+    StudentsControllerGet200ResponseGenderEnum object, {
+    FullType specifiedType = FullType.unspecified,
+  }) => _toWire[object.name] ?? object.name;
+
+  @override
+  StudentsControllerGet200ResponseGenderEnum deserialize(
+    Serializers serializers,
+    Object serialized, {
+    FullType specifiedType = FullType.unspecified,
+  }) => StudentsControllerGet200ResponseGenderEnum.valueOf(
+    _fromWire[serialized] ?? (serialized is String ? serialized : ''),
+  );
+}
 
 class _$StudentsControllerGet200ResponseStatusEnumSerializer
     implements PrimitiveSerializer<StudentsControllerGet200ResponseStatusEnum> {

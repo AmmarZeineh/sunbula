@@ -15,6 +15,7 @@ part 'student_detail_dto.g.dart';
 /// Properties:
 /// * [id]
 /// * [fullName]
+/// * [gender]
 /// * [status]
 /// * [currentCircleId]
 /// * [currentMosqueId]
@@ -29,6 +30,10 @@ abstract class StudentDetailDto
 
   @BuiltValueField(wireName: r'fullName')
   String get fullName;
+
+  @BuiltValueField(wireName: r'gender')
+  StudentDetailDtoGenderEnum? get gender;
+  // enum genderEnum {  MALE,  FEMALE,  };
 
   @BuiltValueField(wireName: r'status')
   StudentDetailDtoStatusEnum get status;
@@ -86,6 +91,13 @@ class _$StudentDetailDtoSerializer
       object.fullName,
       specifiedType: const FullType(String),
     );
+    yield r'gender';
+    yield object.gender == null
+        ? null
+        : serializers.serialize(
+            object.gender,
+            specifiedType: const FullType.nullable(StudentDetailDtoGenderEnum),
+          );
     yield r'status';
     yield serializers.serialize(
       object.status,
@@ -164,6 +176,18 @@ class _$StudentDetailDtoSerializer
                   )
                   as String;
           result.fullName = valueDes;
+          break;
+        case r'gender':
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType.nullable(
+                      StudentDetailDtoGenderEnum,
+                    ),
+                  )
+                  as StudentDetailDtoGenderEnum?;
+          if (valueDes == null) continue;
+          result.gender = valueDes;
           break;
         case r'status':
           final valueDes =
@@ -249,6 +273,25 @@ class _$StudentDetailDtoSerializer
     );
     return result.build();
   }
+}
+
+class StudentDetailDtoGenderEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'MALE')
+  static const StudentDetailDtoGenderEnum MALE =
+      _$studentDetailDtoGenderEnum_MALE;
+  @BuiltValueEnumConst(wireName: r'FEMALE')
+  static const StudentDetailDtoGenderEnum FEMALE =
+      _$studentDetailDtoGenderEnum_FEMALE;
+
+  static Serializer<StudentDetailDtoGenderEnum> get serializer =>
+      _$studentDetailDtoGenderEnumSerializer;
+
+  const StudentDetailDtoGenderEnum._(String name) : super(name);
+
+  static BuiltSet<StudentDetailDtoGenderEnum> get values =>
+      _$studentDetailDtoGenderEnumValues;
+  static StudentDetailDtoGenderEnum valueOf(String name) =>
+      _$studentDetailDtoGenderEnumValueOf(name);
 }
 
 class StudentDetailDtoStatusEnum extends EnumClass {

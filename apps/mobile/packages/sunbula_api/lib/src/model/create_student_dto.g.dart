@@ -6,9 +6,69 @@ part of 'create_student_dto.dart';
 // BuiltValueGenerator
 // **************************************************************************
 
+const CreateStudentDtoGenderEnum _$createStudentDtoGenderEnum_MALE =
+    const CreateStudentDtoGenderEnum._('MALE');
+const CreateStudentDtoGenderEnum _$createStudentDtoGenderEnum_FEMALE =
+    const CreateStudentDtoGenderEnum._('FEMALE');
+
+CreateStudentDtoGenderEnum _$createStudentDtoGenderEnumValueOf(String name) {
+  switch (name) {
+    case 'MALE':
+      return _$createStudentDtoGenderEnum_MALE;
+    case 'FEMALE':
+      return _$createStudentDtoGenderEnum_FEMALE;
+    default:
+      throw ArgumentError(name);
+  }
+}
+
+final BuiltSet<CreateStudentDtoGenderEnum> _$createStudentDtoGenderEnumValues =
+    BuiltSet<CreateStudentDtoGenderEnum>(const <CreateStudentDtoGenderEnum>[
+      _$createStudentDtoGenderEnum_MALE,
+      _$createStudentDtoGenderEnum_FEMALE,
+    ]);
+
+Serializer<CreateStudentDtoGenderEnum> _$createStudentDtoGenderEnumSerializer =
+    _$CreateStudentDtoGenderEnumSerializer();
+
+class _$CreateStudentDtoGenderEnumSerializer
+    implements PrimitiveSerializer<CreateStudentDtoGenderEnum> {
+  static const Map<String, Object> _toWire = const <String, Object>{
+    'MALE': 'MALE',
+    'FEMALE': 'FEMALE',
+  };
+  static const Map<Object, String> _fromWire = const <Object, String>{
+    'MALE': 'MALE',
+    'FEMALE': 'FEMALE',
+  };
+
+  @override
+  final Iterable<Type> types = const <Type>[CreateStudentDtoGenderEnum];
+  @override
+  final String wireName = 'CreateStudentDtoGenderEnum';
+
+  @override
+  Object serialize(
+    Serializers serializers,
+    CreateStudentDtoGenderEnum object, {
+    FullType specifiedType = FullType.unspecified,
+  }) => _toWire[object.name] ?? object.name;
+
+  @override
+  CreateStudentDtoGenderEnum deserialize(
+    Serializers serializers,
+    Object serialized, {
+    FullType specifiedType = FullType.unspecified,
+  }) => CreateStudentDtoGenderEnum.valueOf(
+    _fromWire[serialized] ?? (serialized is String ? serialized : ''),
+  );
+}
+
 class _$CreateStudentDto extends CreateStudentDto {
   @override
   final String fullName;
+  @override
+  final CreateStudentDtoGenderEnum gender;
   @override
   final BuiltList<AddGuardianDto> guardians;
   @override
@@ -20,6 +80,7 @@ class _$CreateStudentDto extends CreateStudentDto {
 
   _$CreateStudentDto._({
     required this.fullName,
+    required this.gender,
     required this.guardians,
     this.idempotencyKey,
   }) : super._();
@@ -36,6 +97,7 @@ class _$CreateStudentDto extends CreateStudentDto {
     if (identical(other, this)) return true;
     return other is CreateStudentDto &&
         fullName == other.fullName &&
+        gender == other.gender &&
         guardians == other.guardians &&
         idempotencyKey == other.idempotencyKey;
   }
@@ -44,6 +106,7 @@ class _$CreateStudentDto extends CreateStudentDto {
   int get hashCode {
     var _$hash = 0;
     _$hash = $jc(_$hash, fullName.hashCode);
+    _$hash = $jc(_$hash, gender.hashCode);
     _$hash = $jc(_$hash, guardians.hashCode);
     _$hash = $jc(_$hash, idempotencyKey.hashCode);
     _$hash = $jf(_$hash);
@@ -54,6 +117,7 @@ class _$CreateStudentDto extends CreateStudentDto {
   String toString() {
     return (newBuiltValueToStringHelper(r'CreateStudentDto')
           ..add('fullName', fullName)
+          ..add('gender', gender)
           ..add('guardians', guardians)
           ..add('idempotencyKey', idempotencyKey))
         .toString();
@@ -67,6 +131,10 @@ class CreateStudentDtoBuilder
   String? _fullName;
   String? get fullName => _$this._fullName;
   set fullName(String? fullName) => _$this._fullName = fullName;
+
+  CreateStudentDtoGenderEnum? _gender;
+  CreateStudentDtoGenderEnum? get gender => _$this._gender;
+  set gender(CreateStudentDtoGenderEnum? gender) => _$this._gender = gender;
 
   ListBuilder<AddGuardianDto>? _guardians;
   ListBuilder<AddGuardianDto> get guardians =>
@@ -87,6 +155,7 @@ class CreateStudentDtoBuilder
     final $v = _$v;
     if ($v != null) {
       _fullName = $v.fullName;
+      _gender = $v.gender;
       _guardians = $v.guardians.toBuilder();
       _idempotencyKey = $v.idempotencyKey;
       _$v = null;
@@ -117,6 +186,11 @@ class CreateStudentDtoBuilder
               fullName,
               r'CreateStudentDto',
               'fullName',
+            ),
+            gender: BuiltValueNullFieldError.checkNotNull(
+              gender,
+              r'CreateStudentDto',
+              'gender',
             ),
             guardians: guardians.build(),
             idempotencyKey: idempotencyKey,

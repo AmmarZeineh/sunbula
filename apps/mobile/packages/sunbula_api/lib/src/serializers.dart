@@ -68,7 +68,6 @@ import 'package:sunbula_api/src/model/redeem_transfer_response_dto.dart';
 import 'package:sunbula_api/src/model/refresh_dto.dart';
 import 'package:sunbula_api/src/model/register_device_dto.dart';
 import 'package:sunbula_api/src/model/rename_mosque_dto.dart';
-import 'package:sunbula_api/src/model/rename_student_dto.dart';
 import 'package:sunbula_api/src/model/replayed_student_response_dto.dart';
 import 'package:sunbula_api/src/model/replayed_student_response_dto_invites_inner.dart';
 import 'package:sunbula_api/src/model/save_attendance_dto.dart';
@@ -96,6 +95,7 @@ import 'package:sunbula_api/src/model/token_pair_dto.dart';
 import 'package:sunbula_api/src/model/transfer_code_dto.dart';
 import 'package:sunbula_api/src/model/update_circle_dto.dart';
 import 'package:sunbula_api/src/model/update_me_dto.dart';
+import 'package:sunbula_api/src/model/update_student_dto.dart';
 
 part 'serializers.g.dart';
 
@@ -154,7 +154,6 @@ part 'serializers.g.dart';
   RefreshDto,
   RegisterDeviceDto,
   RenameMosqueDto,
-  RenameStudentDto,
   ReplayedStudentResponseDto,
   ReplayedStudentResponseDtoInvitesInner,
   SaveAttendanceDto,
@@ -182,6 +181,7 @@ part 'serializers.g.dart';
   TransferCodeDto,
   UpdateCircleDto,
   UpdateMeDto,
+  UpdateStudentDto,
 ])
 Serializers serializers =
     (_$serializers.toBuilder()

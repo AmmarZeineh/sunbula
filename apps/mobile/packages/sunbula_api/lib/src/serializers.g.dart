@@ -41,6 +41,7 @@ Serializers _$serializers =
           ..add(CreatePaperHistoryDtoEntriesInnerKindEnum.serializer)
           ..add(CreatePaperHistoryResponseDto.serializer)
           ..add(CreateStudentDto.serializer)
+          ..add(CreateStudentDtoGenderEnum.serializer)
           ..add(CreatedStudentResponseDto.serializer)
           ..add(CreatedStudentResponseDtoInvitesInner.serializer)
           ..add(ErrorResponseDto.serializer)
@@ -77,7 +78,6 @@ Serializers _$serializers =
           ..add(RegisterDeviceDto.serializer)
           ..add(RegisterDeviceDtoPlatformEnum.serializer)
           ..add(RenameMosqueDto.serializer)
-          ..add(RenameStudentDto.serializer)
           ..add(ReplayedStudentResponseDto.serializer)
           ..add(ReplayedStudentResponseDtoInvitesInner.serializer)
           ..add(SaveAttendanceDto.serializer)
@@ -92,10 +92,12 @@ Serializers _$serializers =
           ..add(StudentAttendanceEntryDtoKindEnum.serializer)
           ..add(StudentAttendanceEntryDtoStatusEnum.serializer)
           ..add(StudentDetailDto.serializer)
+          ..add(StudentDetailDtoGenderEnum.serializer)
           ..add(StudentDetailDtoGuardiansInner.serializer)
           ..add(StudentDetailDtoStatusEnum.serializer)
           ..add(StudentDetailDtoViewEnum.serializer)
           ..add(StudentDto.serializer)
+          ..add(StudentDtoGenderEnum.serializer)
           ..add(StudentDtoStatusEnum.serializer)
           ..add(StudentHistoryViewDto.serializer)
           ..add(StudentHistoryViewDtoStatusEnum.serializer)
@@ -121,6 +123,8 @@ Serializers _$serializers =
           ..add(TransferCodeDto.serializer)
           ..add(UpdateCircleDto.serializer)
           ..add(UpdateMeDto.serializer)
+          ..add(UpdateStudentDto.serializer)
+          ..add(UpdateStudentDtoGenderEnum.serializer)
           ..addBuilderFactory(
             const FullType(BuiltList, const [const FullType(AddGuardianDto)]),
             () => ListBuilder<AddGuardianDto>(),

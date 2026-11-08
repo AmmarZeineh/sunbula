@@ -18,6 +18,7 @@ part 'students_controller_get200_response.g.dart';
 /// Properties:
 /// * [id]
 /// * [fullName]
+/// * [gender]
 /// * [status]
 /// * [currentCircleId]
 /// * [currentMosqueId]
@@ -166,6 +167,25 @@ class _$StudentsControllerGet200ResponseSerializer
     );
     return result.build();
   }
+}
+
+class StudentsControllerGet200ResponseGenderEnum extends EnumClass {
+  @BuiltValueEnumConst(wireName: r'MALE')
+  static const StudentsControllerGet200ResponseGenderEnum MALE =
+      _$studentsControllerGet200ResponseGenderEnum_MALE;
+  @BuiltValueEnumConst(wireName: r'FEMALE')
+  static const StudentsControllerGet200ResponseGenderEnum FEMALE =
+      _$studentsControllerGet200ResponseGenderEnum_FEMALE;
+
+  static Serializer<StudentsControllerGet200ResponseGenderEnum>
+  get serializer => _$studentsControllerGet200ResponseGenderEnumSerializer;
+
+  const StudentsControllerGet200ResponseGenderEnum._(String name) : super(name);
+
+  static BuiltSet<StudentsControllerGet200ResponseGenderEnum> get values =>
+      _$studentsControllerGet200ResponseGenderEnumValues;
+  static StudentsControllerGet200ResponseGenderEnum valueOf(String name) =>
+      _$studentsControllerGet200ResponseGenderEnumValueOf(name);
 }
 
 class StudentsControllerGet200ResponseStatusEnum extends EnumClass {
