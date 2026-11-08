@@ -110,7 +110,13 @@ describe('admin mosques', () => {
 
     const token = await redeem('+963 944 300 001', created.invite?.code ?? '');
     expect(await rolesOf(token)).toEqual([
-      { role: 'MANAGER', mosqueId: created.mosque.id, mosqueName: 'Al-Noor' },
+      {
+        role: 'MANAGER',
+        mosqueId: created.mosque.id,
+        mosqueName: 'Al-Noor',
+        activeCircleCount: 0,
+        activeStudentCount: 0,
+      },
     ]);
   });
 
@@ -153,7 +159,13 @@ describe('admin mosques', () => {
     expect(created).not.toHaveProperty('invite');
     expect(created.mosque.managerAccountId).toBe(existing.accountId);
     expect(await rolesOf(existing.accessToken)).toEqual([
-      { role: 'MANAGER', mosqueId: created.mosque.id, mosqueName: 'Al-Rahma' },
+      {
+        role: 'MANAGER',
+        mosqueId: created.mosque.id,
+        mosqueName: 'Al-Rahma',
+        activeCircleCount: 0,
+        activeStudentCount: 0,
+      },
     ]);
   });
 
@@ -180,7 +192,13 @@ describe('admin mosques', () => {
 
     expect(await rolesOf(oldManager.accessToken)).toEqual([]);
     expect(await rolesOf(newManager.accessToken)).toEqual([
-      { role: 'MANAGER', mosqueId: mosque.id, mosqueName: 'Al-Fajr' },
+      {
+        role: 'MANAGER',
+        mosqueId: mosque.id,
+        mosqueName: 'Al-Fajr',
+        activeCircleCount: 0,
+        activeStudentCount: 0,
+      },
     ]);
     expect(await t.prisma.account.count({ where: { id: oldManager.accountId } })).toBe(1);
   });
@@ -199,7 +217,13 @@ describe('admin mosques', () => {
     expect(r.body.mosque.managerAccountId).toBe(account.id);
     const token = await redeem('+963944300009', r.body.invite.code as string);
     expect(await rolesOf(token)).toEqual([
-      { role: 'MANAGER', mosqueId: mosque.id, mosqueName: 'Al-Iman' },
+      {
+        role: 'MANAGER',
+        mosqueId: mosque.id,
+        mosqueName: 'Al-Iman',
+        activeCircleCount: 0,
+        activeStudentCount: 0,
+      },
     ]);
   });
 
@@ -227,7 +251,13 @@ describe('admin mosques', () => {
     const reactivated = await asAdmin.post(`/admin/mosques/${mosque.id}/reactivate`).expect(200);
     expect(reactivated.body).toMatchObject({ status: 'ACTIVE', deactivatedAt: null });
     expect(await rolesOf(manager.accessToken)).toEqual([
-      { role: 'MANAGER', mosqueId: mosque.id, mosqueName: 'Al-Salam' },
+      {
+        role: 'MANAGER',
+        mosqueId: mosque.id,
+        mosqueName: 'Al-Salam',
+        activeCircleCount: 0,
+        activeStudentCount: 0,
+      },
     ]);
     await http().post(scoped).set(bearer(manager.accessToken)).expect(200);
   });
@@ -260,7 +290,13 @@ describe('admin mosques', () => {
       .expect(200);
     expect(r.body).toMatchObject({ id: mosque.id, name: 'New Name' });
     expect(await rolesOf(manager.accessToken)).toEqual([
-      { role: 'MANAGER', mosqueId: mosque.id, mosqueName: 'New Name' },
+      {
+        role: 'MANAGER',
+        mosqueId: mosque.id,
+        mosqueName: 'New Name',
+        activeCircleCount: 0,
+        activeStudentCount: 0,
+      },
     ]);
 
     for (const name of ['   ', 'x'.repeat(121)]) {

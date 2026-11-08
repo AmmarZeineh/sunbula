@@ -18,6 +18,7 @@ describe('CircleRoleSource', () => {
         circleName: 'A',
         mosqueId: mosque.id,
         mosqueName: 'Al-Noor',
+        scheduleDays: [0, 2],
       },
     ]);
     await deactivateMosque();

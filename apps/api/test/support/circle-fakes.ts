@@ -48,6 +48,7 @@ export class InMemoryCircles implements CircleRepository {
         circleName: circle.name,
         mosqueId: mosque.id,
         mosqueName: mosque.name,
+        scheduleDays: [...circle.scheduleDays],
       });
     }
     return taught;
