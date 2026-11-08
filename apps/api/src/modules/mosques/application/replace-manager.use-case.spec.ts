@@ -9,7 +9,7 @@ const by = (managerPhone: string, managerName = 'Ahmad Khalil') => ({ managerPho
 
 function setup() {
   const bed = mosquesTestBed();
-  const useCase = new ReplaceManagerUseCase(bed.access, bed.mosques, bed.resolver);
+  const useCase = new ReplaceManagerUseCase(bed.access, bed.mosques, bed.resolver, bed.profiles);
   return { ...bed, useCase };
 }
 
@@ -20,8 +20,13 @@ describe('ReplaceManagerUseCase', () => {
     const next = accounts.add(PhoneNumber.parse('+963944000002'), 'hashed:pw');
 
     const result = await useCase.execute(ADMIN, mosque.id, by('0944 000 002'));
-    expect(result).toEqual({ mosque: expect.objectContaining({ managerAccountId: next.id }) });
+    expect(result).toEqual({
+      mosque: expect.objectContaining({ managerAccountId: next.id }),
+      manager: { accountId: next.id, phone: '+963944000002', fullName: 'Ahmad Khalil' },
+    });
     expect((await mosques.findById(mosque.id))?.managerAccountId).toBe(next.id);
+    // Mosque before account: the mosque row is locked first (see the lock order).
+    expect(mosques.lockedIds).toEqual([mosque.id]);
     expect(await accounts.findById(mosque.managerAccountId)).not.toBeNull();
   });
 

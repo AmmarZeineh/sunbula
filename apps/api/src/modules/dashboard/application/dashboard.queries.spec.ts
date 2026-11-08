@@ -34,14 +34,19 @@ function setup(now = '2026-11-20T09:00:00Z') {
     scheduleDays: [],
     createdAt: LONG_AGO,
   });
-  const student = (id: string, fullName: string, enrollmentStartedAt = LONG_AGO) =>
+  const student = (
+    id: string,
+    fullName: string,
+    startedAt = LONG_AGO,
+    earlier: { mosqueId: string; startedAt: Date; endedAt: Date }[] = [],
+  ) =>
     read.students.push({
       id,
       fullName,
       mosqueId: MOSQUE,
       circleId: 'circle-a',
       circleName: 'حلقة أ',
-      enrollmentStartedAt,
+      enrollments: [...earlier, { mosqueId: MOSQUE, startedAt, endedAt: null }],
     });
   const recite = (
     studentId: string,
@@ -159,6 +164,16 @@ describe('NeedsAttentionQuery', () => {
     const { attention, student } = setup();
     student('s1', 'أحمد', new Date('2026-11-15T08:00:00Z'));
     expect((await attention.execute(MANAGER, MOSQUE)).studentsWithoutRecitation).toEqual([]);
+  });
+
+  it('a move between circles 5 days ago does not restart the 14 days', async () => {
+    const { attention, student } = setup();
+    const moved = new Date('2026-11-15T08:00:00Z');
+    student('s1', 'أحمد', moved, [{ mosqueId: MOSQUE, startedAt: LONG_AGO, endedAt: moved }]);
+    // A transfer in 5 days ago does restart it: the student is new to this mosque.
+    student('s2', 'بلال', moved, [{ mosqueId: OTHER_MOSQUE, startedAt: LONG_AGO, endedAt: moved }]);
+    const flagged = (await attention.execute(MANAGER, MOSQUE)).studentsWithoutRecitation;
+    expect(flagged.map((s) => s.studentId)).toEqual(['s1']);
   });
 
   it('student whose last recitation was 15 days ago is flagged', async () => {

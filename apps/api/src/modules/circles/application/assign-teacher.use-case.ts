@@ -3,7 +3,7 @@ import { Transactional } from '@nestjs-cls/transactional';
 import { AccessPolicy } from '../../../shared/application/access-policy';
 import type { Actor } from '../../../shared/application/actor';
 import { PhoneNumber } from '../../../shared/domain/phone-number';
-import { AccountByPhoneResolver } from '../../identity';
+import { AccountByPhoneResolver, AccountProfiles } from '../../identity';
 import { CIRCLE_REPOSITORY, type CircleRepository } from './circle.repository.port';
 import { type CircleWithInvite, withTeacherInvite } from './circle-with-invite';
 import { loadCircleForManagerWrite } from './load-managed-circle';
@@ -20,6 +20,7 @@ export class AssignTeacherUseCase {
     private readonly access: AccessPolicy,
     @Inject(CIRCLE_REPOSITORY) private readonly circles: CircleRepository,
     private readonly accounts: AccountByPhoneResolver,
+    private readonly profiles: AccountProfiles,
   ) {}
 
   @Transactional()
@@ -41,6 +42,7 @@ export class AssignTeacherUseCase {
     );
     circle.assignTeacher(teacher.accountId);
     await this.circles.save(circle);
-    return withTeacherInvite(circle, teacher);
+    const profile = await this.profiles.byId(circle.teacherAccountId);
+    return withTeacherInvite({ circle, teacher: profile }, teacher);
   }
 }

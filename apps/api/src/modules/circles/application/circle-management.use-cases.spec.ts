@@ -19,16 +19,16 @@ function setup() {
   const bed = circlesTestBed();
   return {
     ...bed,
-    update: new UpdateCircleUseCase(bed.access, bed.circles),
-    assign: new AssignTeacherUseCase(bed.access, bed.circles, bed.resolver),
-    archive: new ArchiveCircleUseCase(bed.access, bed.circles, bed.clock),
+    update: new UpdateCircleUseCase(bed.access, bed.circles, bed.profiles),
+    assign: new AssignTeacherUseCase(bed.access, bed.circles, bed.resolver, bed.profiles),
+    archive: new ArchiveCircleUseCase(bed.access, bed.circles, bed.profiles, bed.clock),
     invite: new IssueTeacherInviteUseCase(
       bed.access,
       bed.circles,
       bed.issueInvite,
       bed.accountStatus,
     ),
-    list: new ListCirclesUseCase(bed.access, bed.circles),
+    list: new ListCirclesUseCase(bed.access, bed.circles, bed.profiles),
   };
 }
 
@@ -38,7 +38,12 @@ describe('circle management use cases', () => {
     const circle = await seedCircle();
     await update.execute(manager, circle.id, { scheduleDays: [6, 3] });
     const updated = await update.execute(manager, circle.id, { name: ' Renamed ' });
-    expect(updated.toProps()).toMatchObject({ name: 'Renamed', scheduleDays: [3, 6] });
+    expect(updated.circle.toProps()).toMatchObject({ name: 'Renamed', scheduleDays: [3, 6] });
+    expect(updated.teacher).toEqual({
+      accountId: circle.teacherAccountId,
+      phone: '+963944000010',
+      fullName: null,
+    });
     expect((await circles.findById(circle.id))?.toProps()).toMatchObject({
       name: 'Renamed',
       scheduleDays: [3, 6],
@@ -51,6 +56,7 @@ describe('circle management use cases', () => {
     const toManager = await assign.execute(manager, circle.id, teacher('0944 000 001'));
     expect(toManager).toEqual({
       circle: expect.objectContaining({ teacherAccountId: manager.accountId }),
+      teacher: { accountId: manager.accountId, phone: '+963944000001', fullName: 'Bilal Haddad' },
     });
     const toNew = await assign.execute(manager, circle.id, teacher('+963944000099'));
     const created = await accounts.findByPhone(PhoneNumber.parse('+963944000099'));
@@ -61,17 +67,28 @@ describe('circle management use cases', () => {
   });
 
   it('archives idempotently and then refuses changes with CIRCLE_ARCHIVED', async () => {
-    const { archive, update, assign, invite, access, circles, clock, manager, seedCircle } =
-      setup();
+    const {
+      archive,
+      update,
+      assign,
+      invite,
+      access,
+      circles,
+      profiles,
+      clock,
+      manager,
+      seedCircle,
+    } = setup();
     const circle = await seedCircle();
     const first = await archive.execute(manager, circle.id);
     const later = new FixedClock(new Date('2026-12-01T00:00:00Z'));
-    const again = await new ArchiveCircleUseCase(access, circles, later).execute(
+    const again = await new ArchiveCircleUseCase(access, circles, profiles, later).execute(
       manager,
       circle.id,
     );
-    expect(first.archivedAt).toEqual(clock.now());
-    expect(again.archivedAt).toEqual(clock.now());
+    expect(first.circle.archivedAt).toEqual(clock.now());
+    expect(again.circle.archivedAt).toEqual(clock.now());
+    expect(again.teacher.accountId).toBe(circle.teacherAccountId);
     for (const attempt of [
       update.execute(manager, circle.id, {}),
       update.execute(manager, circle.id, { name: 'X' }),
@@ -107,6 +124,7 @@ describe('circle management use cases', () => {
       const result = await bed.assign.execute(bed.manager, circle.id, teacher('+963944000077'));
       expect(result).toEqual({
         circle: expect.objectContaining({ teacherAccountId: account.id }),
+        teacher: expect.objectContaining({ accountId: account.id }),
         inviteWithheld: true,
       });
       expect(await bed.invites.findActiveByAccount(account.id)).not.toBeNull();
@@ -192,8 +210,16 @@ describe('circle management use cases', () => {
     const b = await seedCircle('B');
     await archive.execute(manager, b.id);
     await deactivateMosque();
-    expect((await list.execute(manager, mosque.id, false)).map((c) => c.id)).toEqual([a.id]);
-    expect((await list.execute(manager, mosque.id, true)).map((c) => c.id)).toEqual([a.id, b.id]);
+    const ids = async (includeArchived: boolean) =>
+      (await list.execute(manager, mosque.id, includeArchived)).map(({ circle, teacher }) => [
+        circle.id,
+        teacher.phone,
+      ]);
+    expect(await ids(false)).toEqual([[a.id, '+963944000010']]);
+    expect(await ids(true)).toEqual([
+      [a.id, '+963944000010'],
+      [b.id, '+963944000010'],
+    ]);
   });
 
   it.each(['update', 'assign', 'archive', 'invite'] as const)(

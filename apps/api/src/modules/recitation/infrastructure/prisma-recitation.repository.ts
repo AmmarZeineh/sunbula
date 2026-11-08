@@ -192,13 +192,4 @@ export class PrismaRecitationRepository implements RecitationRepository {
     });
     return rows.map(rangeOf);
   }
-
-  async lastRecordedAt(studentId: string): Promise<Date | null> {
-    if (!isUuid(studentId)) return null;
-    const result = await this.txHost.tx.recitation.aggregate({
-      where: { studentId },
-      _max: { recordedAt: true },
-    });
-    return result._max.recordedAt;
-  }
 }

@@ -1,10 +1,9 @@
-import type { AccountProfile, IssuedInvite, WithheldInvite } from '../../identity';
-import type { CircleWithInvite } from '../application/circle-with-invite';
-import type { Circle } from '../domain/circle';
+import type { IssuedInvite, WithheldInvite } from '../../identity';
+import type { CircleWithInvite, TaughtCircle } from '../application/circle-with-invite';
 import type { IssuedInviteDto } from '../../../shared/presentation/invite.dto';
 import type { CircleDto, CircleWithInviteDto, ReissuedTeacherInviteDto } from './circles.dto';
 
-export function presentCircle(circle: Circle, teacher: AccountProfile): CircleDto {
+export function presentCircle({ circle, teacher }: TaughtCircle): CircleDto {
   return {
     id: circle.id,
     mosqueId: circle.mosqueId,
@@ -29,11 +28,8 @@ export function presentInvite(invite: IssuedInvite): IssuedInviteDto {
 }
 
 /** `invite` / `inviteWithheld` are omitted entirely (not null) when not set. */
-export function presentCircleWithInvite(
-  result: CircleWithInvite,
-  teacher: AccountProfile,
-): CircleWithInviteDto {
-  const circle = presentCircle(result.circle, teacher);
+export function presentCircleWithInvite(result: CircleWithInvite): CircleWithInviteDto {
+  const circle = presentCircle(result);
   if (result.invite) return { circle, invite: presentInvite(result.invite) };
   if (result.inviteWithheld) return { circle, inviteWithheld: true };
   return { circle };

@@ -527,9 +527,8 @@ describe('recitation use cases', () => {
   });
 
   describe('RecitationReader', () => {
-    it('passing ranges skip REPEAT and come in mushaf order; last recitation time', async () => {
-      const { submit, reader, student, teacherA, later, clock } = await setup();
-      expect(await reader.lastRecitationAt(student.id)).toBeNull();
+    it('passing ranges skip REPEAT and come in mushaf order', async () => {
+      const { submit, reader, student, teacherA, later } = await setup();
       expect(await reader.passingRanges(student.id)).toEqual([]);
       const ikhlas = { from: { surah: 112, ayah: 1 }, to: { surah: 112, ayah: 4 } };
       const fatiha = { from: { surah: 1, ayah: 1 }, to: { surah: 1, ayah: 7 } };
@@ -550,7 +549,6 @@ describe('recitation use cases', () => {
         }),
       );
       expect(await reader.passingRanges(student.id)).toEqual([fatiha, ikhlas]);
-      expect(await reader.lastRecitationAt(student.id)).toEqual(clock.now());
     });
 
     it('narrows passing ranges to recitations made in the given mosques', async () => {

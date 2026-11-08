@@ -1,4 +1,5 @@
 import type { AyahRange } from '../../quran';
+import type { StayEnrollment } from '../domain/attention-rules';
 
 export const DASHBOARD_READ = Symbol('DASHBOARD_READ');
 
@@ -32,8 +33,8 @@ export interface ActiveStudent {
   id: string;
   fullName: string;
   circleName: string;
-  /** When the student's open enrollment started; null if it is missing. */
-  enrollmentStartedAt: Date | null;
+  /** Every enrollment of the student, past and open, in any mosque (see mosqueStayStartedAt). */
+  enrollments: readonly StayEnrollment[];
 }
 
 /** Inclusive range of local dates (YYYY-MM-DD). */

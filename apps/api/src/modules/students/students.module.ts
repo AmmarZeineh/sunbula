@@ -17,10 +17,12 @@ import { MoveStudentUseCase } from './application/move-student.use-case';
 import { RedeemTransferUseCase } from './application/redeem-transfer.use-case';
 import { RemoveGuardianUseCase } from './application/remove-guardian.use-case';
 import { RenameStudentUseCase } from './application/rename-student.use-case';
+import { STUDENT_CREATION_KEY_REPOSITORY } from './application/student-creation-key.repository.port';
 import { STUDENT_REPOSITORY } from './application/student.repository.port';
 import { TRANSFER_CODE_REPOSITORY } from './application/transfer-code.repository.port';
 import { TRANSFER_SETTINGS, type TransferSettings } from './application/transfer-settings.port';
 import { PrismaGuardianshipRepository } from './infrastructure/prisma-guardianship.repository';
+import { PrismaStudentCreationKeyRepository } from './infrastructure/prisma-student-creation-key.repository';
 import { PrismaStudentRepository } from './infrastructure/prisma-student.repository';
 import { PrismaTransferCodeRepository } from './infrastructure/prisma-transfer-code.repository';
 import { StudentsController } from './presentation/students.controller';
@@ -33,6 +35,7 @@ import { TransfersController } from './presentation/transfers.controller';
     { provide: STUDENT_REPOSITORY, useClass: PrismaStudentRepository },
     { provide: GUARDIANSHIP_REPOSITORY, useClass: PrismaGuardianshipRepository },
     { provide: TRANSFER_CODE_REPOSITORY, useClass: PrismaTransferCodeRepository },
+    { provide: STUDENT_CREATION_KEY_REPOSITORY, useClass: PrismaStudentCreationKeyRepository },
     {
       provide: TRANSFER_SETTINGS,
       inject: [APP_CONFIG],

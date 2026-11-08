@@ -6,7 +6,13 @@ import { CreateMosqueUseCase } from './create-mosque.use-case';
 
 function setup() {
   const bed = mosquesTestBed();
-  const useCase = new CreateMosqueUseCase(bed.access, bed.mosques, bed.resolver, bed.clock);
+  const useCase = new CreateMosqueUseCase(
+    bed.access,
+    bed.mosques,
+    bed.resolver,
+    bed.profiles,
+    bed.clock,
+  );
   return { ...bed, useCase };
 }
 
@@ -26,6 +32,11 @@ describe('CreateMosqueUseCase', () => {
       name: 'Al-Noor',
       status: 'ACTIVE',
       managerAccountId: manager?.id,
+    });
+    expect(result.manager).toEqual({
+      accountId: manager?.id,
+      phone: '+963944123456',
+      fullName: 'Ahmad Khalil',
     });
     expect(result.invite?.whatsappUrl).toMatch(/^https:\/\/wa\.me\/963944123456\?/);
     expect((await invites.findActiveByAccount(manager?.id ?? ''))?.issuedBy).toBe(ADMIN.accountId);

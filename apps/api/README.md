@@ -24,6 +24,8 @@ to start when a required variable is missing or invalid.
 | `AUTH_THROTTLE_LIMIT`           | no       | `10`    | Requests per minute per client IP across `POST /auth/login` and `/auth/redeem` (see [Rate limits](#rate-limits-and-proxies)).                   |
 | `AUTH_PHONE_THROTTLE_LIMIT`     | no       | `5`     | Requests per minute per phone number across `POST /auth/login` and `/auth/redeem`, and per account for `POST /me/password`.                     |
 | `TRUST_PROXY`                   | no       | `false` | `false`, `true` or the number of proxy hops in front of the API, passed to Express `trust proxy` (see [Rate limits](#rate-limits-and-proxies)). |
+| `DB_TX_TIMEOUT_MS`              | no       | `15000` | How long one database transaction may run before it is rolled back; the request then answers 503 `TRY_AGAIN`.                                   |
+| `DB_TX_MAX_WAIT_MS`             | no       | `5000`  | How long a transaction may wait for a database connection; exceeded, the request answers 503 `TRY_AGAIN`.                                       |
 | `FIREBASE_SERVICE_ACCOUNT_JSON` | no       | unset   | Firebase service account key (the JSON itself) for push notifications. Unset or empty: pushes are only logged, never sent.                      |
 | `OUTBOX_DISPATCH_ENABLED`       | no       | `true`  | `true` or `false`. Whether this instance dispatches the notification outbox every 10 seconds. The tests set `false`.                            |
 | `PORT`                          | no       | `3000`  | HTTP port.                                                                                                                                      |
@@ -131,4 +133,19 @@ zod's OpenAPI 3.0 target (`src/openapi/zod-components.ts`), so a nullable field 
 
 Errors raised outside the use cases have the same body: `ROUTE_NOT_FOUND` (404),
 `MALFORMED_REQUEST` (400: the body is not valid JSON or the URL is malformed),
-`PAYLOAD_TOO_LARGE` (413), `INTERNAL_ERROR` (500; the cause is logged, never sent).
+`PAYLOAD_TOO_LARGE` (413), `TRY_AGAIN` (503: the database was too busy, e.g. a transaction timed
+out or hit a deadlock; nothing was written, so the request may simply be retried),
+`INTERNAL_ERROR` (500; the cause is logged, never sent).
+
+## Behavior notes
+
+- Corrections differ between attendance and recitations. Correcting attendance
+  (`PUT /sessions/:id/attendance`) needs the actor's current teaching rights on the circle (an
+  active circle, and its current teacher or its mosque's manager), and then the edit window (the
+  recorder within 24 hours, the manager any time). Correcting a recitation
+  (`PUT /recitations/:id`) lets its original recorder correct it within 24 hours even after they
+  stopped teaching the circle or it was archived; the manager of the recitation's mosque any time.
+- `POST /circles/:circleId/students` takes an optional `idempotencyKey`: a retry of the same
+  request answers 200 with the first student. Invite codes are shown only once, so the retry
+  lists the guardian numbers without codes; reissue a code per guardian if the first response was
+  lost.

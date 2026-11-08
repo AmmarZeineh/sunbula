@@ -48,3 +48,12 @@ export function transferCodeRevoked(): DomainError {
 export function guardianNotFound(): DomainError {
   return new DomainError('GUARDIAN_NOT_FOUND', 'Guardian not found', 'not_found');
 }
+
+/** The idempotency key already created a student from another request (body or circle). */
+export function idempotencyKeyReused(): DomainError {
+  return new DomainError(
+    'IDEMPOTENCY_KEY_REUSED',
+    'This idempotency key was already used for a different student',
+    'conflict',
+  );
+}

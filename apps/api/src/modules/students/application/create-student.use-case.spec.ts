@@ -128,4 +128,113 @@ describe('CreateStudentUseCase', () => {
       }),
     ).rejects.toMatchObject({ code: 'CIRCLE_NOT_FOUND' });
   });
+
+  it('locks the guardian accounts in E.164 order and answers in request order', async () => {
+    const { create, accounts, circleA, teacherA } = await studentsTestBed();
+    const before = accounts.lockedIds.length;
+    const { invites } = await create.execute(teacherA, circleA.id, {
+      fullName: 'Omar',
+      guardians: guardians('+963944000209', '+963944000201', '+963944000205'),
+    });
+    expect(invites.map((i) => i.phone)).toEqual([
+      '+963944000209',
+      '+963944000201',
+      '+963944000205',
+    ]);
+    const idOf = async (phone: string) =>
+      (await accounts.findByPhone(PhoneNumber.parse(phone)))?.id;
+    const locked = [...new Set(accounts.lockedIds.slice(before))];
+    expect(locked).toEqual([
+      await idOf('+963944000201'),
+      await idOf('+963944000205'),
+      await idOf('+963944000209'),
+    ]);
+  });
+
+  describe('with an idempotency key', () => {
+    const KEY = '019a5100-0000-7000-8000-000000000001';
+    const body = (overrides: object = {}) => ({
+      fullName: 'Omar',
+      guardians: guardians('0944 000 200', '+963944000201'),
+      idempotencyKey: KEY,
+      ...overrides,
+    });
+
+    it('creates once: a retry with the same body returns the first student and writes nothing', async () => {
+      const { create, students, guardianships, invites, circleA, teacherA } =
+        await studentsTestBed();
+      const first = await create.execute(teacherA, circleA.id, body());
+      expect(first.created).toBe(true);
+      expect(first.invites.every((i) => i.invite !== undefined)).toBe(true);
+      const invitesBefore = invites.byId.size;
+
+      const retry = await create.execute(teacherA, circleA.id, {
+        ...body(),
+        // The same request, as typed differently by the client: same numbers, same names.
+        guardians: guardians('+963 944 000 200', '00963944000201'),
+      });
+
+      expect(retry.created).toBe(false);
+      expect(retry.student.toProps()).toEqual(first.student.toProps());
+      // Codes are shown once: the replay names the guardians without repeating any code.
+      expect(retry.invites).toEqual([{ phone: '+963944000200' }, { phone: '+963944000201' }]);
+      expect(students.rows.size).toBe(1);
+      expect(await guardianships.countActive(first.student.id)).toBe(2);
+      expect(invites.byId.size).toBe(invitesBefore);
+      expect([...invites.byId.values()].filter((i) => !i.revokedAt)).toHaveLength(2);
+    });
+
+    it.each([
+      ['another name', { fullName: 'Ali' }],
+      ['other guardians', { guardians: guardians('+963944000202') }],
+      ['another guardian name', { guardians: [{ phone: '0944 000 200', name: 'Other' }] }],
+    ])('refuses the key with %s → 409 IDEMPOTENCY_KEY_REUSED', async (_what, overrides) => {
+      const { create, students, circleA, teacherA } = await studentsTestBed();
+      await create.execute(teacherA, circleA.id, body());
+      await expect(create.execute(teacherA, circleA.id, body(overrides))).rejects.toMatchObject({
+        code: 'IDEMPOTENCY_KEY_REUSED',
+        kind: 'conflict',
+      });
+      expect(students.rows.size).toBe(1);
+    });
+
+    it('refuses the key in another circle → 409 IDEMPOTENCY_KEY_REUSED', async () => {
+      const { create, circleA, circleB, manager } = await studentsTestBed();
+      await create.execute(manager, circleA.id, body());
+      await expect(create.execute(manager, circleB.id, body())).rejects.toMatchObject({
+        code: 'IDEMPOTENCY_KEY_REUSED',
+      });
+    });
+
+    it('still checks access on a retry', async () => {
+      const { create, circleA, teacherA, teacherB } = await studentsTestBed();
+      await create.execute(teacherA, circleA.id, body());
+      await expect(create.execute(teacherB, circleA.id, body())).rejects.toMatchObject({
+        code: 'NOT_ALLOWED',
+      });
+    });
+
+    it('answers a key raced by a concurrent request from the winner', async () => {
+      const { create, creationKeys, circleA, teacherA } = await studentsTestBed();
+      const winner = await create.execute(teacherA, circleA.id, body());
+      // The losing request looked the key up before the winner committed.
+      creationKeys.hideNextLookup = true;
+      const loser = await create.execute(teacherA, circleA.id, body());
+      expect(loser.created).toBe(false);
+      expect(loser.student.id).toBe(winner.student.id);
+
+      creationKeys.hideNextLookup = true;
+      await expect(
+        create.execute(teacherA, circleA.id, body({ fullName: 'Ali' })),
+      ).rejects.toMatchObject({ code: 'IDEMPOTENCY_KEY_REUSED' });
+    });
+
+    it('without a key, every request creates a student', async () => {
+      const { create, students, circleA, teacherA } = await studentsTestBed();
+      const plain = { fullName: 'Omar', guardians: guardians('+963944000200') };
+      expect((await create.execute(teacherA, circleA.id, plain)).created).toBe(true);
+      expect((await create.execute(teacherA, circleA.id, plain)).created).toBe(true);
+      expect(students.rows.size).toBe(2);
+    });
+  });
 });

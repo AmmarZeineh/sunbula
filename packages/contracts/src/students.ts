@@ -27,10 +27,18 @@ export type GuardianInput = z.infer<typeof guardianInputSchema>;
  * At least one guardian. The API parses each number (INVALID_PHONE), counts the same number
  * written differently once (the first entry's name wins), and accepts at most 4 distinct
  * numbers (TOO_MANY_GUARDIANS).
+ *
+ * `idempotencyKey` (optional) is a fresh UUID per student, reused on every retry of the
+ * request: a retry with the same circle, name and guardians (numbers in any format) answers 200
+ * with the student the first request created and writes nothing; the same key with anything
+ * else is 409 IDEMPOTENCY_KEY_REUSED. Invite codes are shown once, so a retry's `invites` list
+ * the numbers without codes (reissue one with POST /students/:id/guardians/:accountId/invite).
+ * 201 when created.
  */
 export const createStudentRequestSchema = z.object({
   fullName: studentNameSchema,
   guardians: z.array(guardianInputSchema).min(1).max(16),
+  idempotencyKey: z.uuid().optional(),
 });
 export type CreateStudentRequest = z.infer<typeof createStudentRequestSchema>;
 
