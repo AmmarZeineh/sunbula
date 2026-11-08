@@ -2,7 +2,9 @@ import { Module } from '@nestjs/common';
 import { CirclesModule } from '../circles';
 import { ATTENDANCE_RECORD_REPOSITORY } from './application/attendance-record.repository.port';
 import { ATTENDANCE_ROSTER } from './application/attendance-roster.port';
+import { GetSessionSheetUseCase } from './application/get-session-sheet.use-case';
 import { GetTodaySessionUseCase } from './application/get-today-session.use-case';
+import { ListCircleSessionsUseCase } from './application/list-circle-sessions.use-case';
 import { ListStudentAttendanceUseCase } from './application/list-student-attendance.use-case';
 import { OpenSessionUseCase } from './application/open-session.use-case';
 import { SaveAttendanceUseCase } from './application/save-attendance.use-case';
@@ -21,6 +23,8 @@ import { AttendanceController } from './presentation/attendance.controller';
     { provide: ATTENDANCE_RECORD_REPOSITORY, useClass: PrismaAttendanceRecordRepository },
     { provide: ATTENDANCE_ROSTER, useClass: PrismaAttendanceRoster },
     GetTodaySessionUseCase,
+    GetSessionSheetUseCase,
+    ListCircleSessionsUseCase,
     OpenSessionUseCase,
     SaveAttendanceUseCase,
     ListStudentAttendanceUseCase,

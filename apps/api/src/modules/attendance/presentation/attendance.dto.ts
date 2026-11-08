@@ -1,5 +1,7 @@
 import {
   circleIdParamsSchema,
+  circleSessionDateParamsSchema,
+  circleSessionsQuerySchema,
   openSessionRequestSchema,
   saveAttendanceRequestSchema,
   saveAttendanceResponseSchema,
@@ -13,6 +15,8 @@ import {
 import { createZodDto } from 'nestjs-zod';
 
 export class AttendanceCircleParamsDto extends createZodDto(circleIdParamsSchema) {}
+export class CircleSessionDateParamsDto extends createZodDto(circleSessionDateParamsSchema) {}
+export class CircleSessionsQueryDto extends createZodDto(circleSessionsQuerySchema) {}
 export class AttendanceSessionParamsDto extends createZodDto(sessionIdParamsSchema) {}
 export class AttendanceStudentParamsDto extends createZodDto(studentIdParamsSchema) {}
 export class OpenSessionDto extends createZodDto(openSessionRequestSchema) {}

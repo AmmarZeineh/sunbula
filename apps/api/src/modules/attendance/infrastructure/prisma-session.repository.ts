@@ -31,6 +31,16 @@ export class PrismaSessionRepository implements SessionRepository {
     return row ? Session.restore(row) : null;
   }
 
+  async listByCircleBetween(circleId: string, from: string, to: string): Promise<Session[]> {
+    if (!isUuid(circleId)) return [];
+    // YYYY-MM-DD strings sort like the dates they name.
+    const rows = await this.txHost.tx.session.findMany({
+      where: { circleId, date: { gte: from, lte: to } },
+      orderBy: { date: 'asc' },
+    });
+    return rows.map((row) => Session.restore(row));
+  }
+
   async save(session: Session): Promise<void> {
     await this.txHost.tx.session.create({ data: session.toProps() });
   }

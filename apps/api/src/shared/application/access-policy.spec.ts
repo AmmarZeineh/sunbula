@@ -221,6 +221,36 @@ describe('AccessPolicy', () => {
     });
   });
 
+  describe('assertCanReadCircle', () => {
+    it.each([teacher, manager])(
+      'lets the teacher and the mosque manager read an active circle (%o)',
+      async (actor) => {
+        await expect(policy.assertCanReadCircle(actor, 'circle')).resolves.toBeUndefined();
+      },
+    );
+
+    it("lets the mosque's manager read an archived circle; its teacher gets CIRCLE_ARCHIVED", async () => {
+      await expect(policy.assertCanReadCircle(manager, 'archived')).resolves.toBeUndefined();
+      await expect(policy.assertCanReadCircle(teacher, 'archived')).rejects.toMatchObject<
+        Partial<DomainError>
+      >({ code: 'CIRCLE_ARCHIVED', kind: 'conflict' });
+    });
+
+    it.each([someone, admin, otherManager, otherTeacher])(
+      'rejects anyone else with NOT_ALLOWED, without revealing an archived circle (%o)',
+      async (actor) => {
+        await expectNotAllowed(policy.assertCanReadCircle(actor, 'circle'));
+        await expectNotAllowed(policy.assertCanReadCircle(actor, 'archived'));
+      },
+    );
+
+    it('answers CIRCLE_NOT_FOUND for an unknown circle', async () => {
+      await expect(policy.assertCanReadCircle(manager, 'missing')).rejects.toMatchObject<
+        Partial<DomainError>
+      >({ code: 'CIRCLE_NOT_FOUND', kind: 'not_found' });
+    });
+  });
+
   describe('assertCanViewStudent', () => {
     it.each([
       ['an active guardian', guardian],
