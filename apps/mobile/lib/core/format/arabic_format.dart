@@ -2,7 +2,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
 
 import '../time/damascus_clock.dart';
-import '../time/local_date.dart';
+import '../domain/local_date.dart';
 
 /// Loads intl's Arabic date names. Call once before the first [formatDate] or
 /// [formatTime] (main does; outside a running app, tests do).

@@ -1,7 +1,7 @@
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
-import 'local_date.dart';
+import '../domain/local_date.dart';
 
 /// The app's clock. "Today", session dates and month boundaries are Damascus
 /// dates whatever zone the device is set to; instants sent to the API are UTC.

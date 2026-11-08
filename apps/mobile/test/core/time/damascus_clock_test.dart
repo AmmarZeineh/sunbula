@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sunbula/core/time/damascus_clock.dart';
-import 'package:sunbula/core/time/local_date.dart';
+import 'package:sunbula/core/domain/local_date.dart';
 
 DamascusClock clockAt(String isoUtc) =>
     DamascusClock(now: () => DateTime.parse(isoUtc));
