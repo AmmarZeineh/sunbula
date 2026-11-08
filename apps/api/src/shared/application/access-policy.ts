@@ -23,9 +23,6 @@ export interface RecordScope {
  */
 export type StudentViewScope = 'current' | 'history';
 
-/** Why the actor may release a student to another mosque (see transferReleaseRole). */
-export type TransferReleaseRole = 'guardian' | 'manager';
-
 /** `withhold`: the request succeeds without an invite code (see reissueInviteDecision). */
 export type InviteDecision = 'issue' | 'withhold';
 
@@ -99,6 +96,13 @@ export class AccessPolicy {
    */
   async isManagerOf(actor: Actor, mosqueId: string): Promise<boolean> {
     return this.isManager(actor, mosqueId);
+  }
+
+  /** Whether the mosque is deactivated; 404 MOSQUE_NOT_FOUND for an unknown mosque. */
+  async isMosqueDeactivated(mosqueId: string): Promise<boolean> {
+    const status = await this.read.mosqueStatus(mosqueId);
+    if (status === null) throw mosqueNotFound();
+    return status === 'DEACTIVATED';
   }
 
   /** Every write scoped to a mosque calls this: 409 MOSQUE_DEACTIVATED while deactivated. */
@@ -206,23 +210,20 @@ export class AccessPolicy {
   }
 
   /**
-   * The actor may release the student to another mosque (create a transfer code): an active
-   * guardian (holding the code is the family's consent) or the manager of the student's current
-   * mosque. Not the teacher, a former mosque's manager or a platform admin. 404
-   * STUDENT_NOT_FOUND, 403 NOT_ALLOWED. Tells which, since only the manager's request is a
-   * write of that mosque (assertMosqueWritable).
+   * The actor may release the student to another mosque (create a transfer code): only the
+   * manager of the student's current mosque (a deactivated student keeps its last mosque).
+   * Not a guardian, the teacher, a former mosque's manager or a platform admin (who has its own
+   * route for deactivated mosques). 404 STUDENT_NOT_FOUND, 403 NOT_ALLOWED.
    */
-  async transferReleaseRole(actor: Actor, studentId: string): Promise<TransferReleaseRole> {
+  async assertCanReleaseStudent(actor: Actor, studentId: string): Promise<void> {
     const placement = await this.read.studentPlacement(studentId);
     if (placement === null) throw studentNotFound();
-    if (await this.read.isActiveGuardian(studentId, actor.accountId)) return 'guardian';
     if (
-      placement.currentMosqueId !== null &&
-      (await this.isManager(actor, placement.currentMosqueId))
+      placement.currentMosqueId === null ||
+      !(await this.isManager(actor, placement.currentMosqueId))
     ) {
-      return 'manager';
+      throw notAllowed();
     }
-    throw notAllowed();
   }
 
   /**

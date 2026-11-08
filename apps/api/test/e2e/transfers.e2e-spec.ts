@@ -111,7 +111,7 @@ describe('transfers between mosques', () => {
 
   async function transferred() {
     const setup = await studentWithGuardian();
-    const code = await createCode(setup.guardianToken, setup.student.id);
+    const code = await createCode(managerA.accessToken, setup.student.id);
     await transfer(code).expect(201);
     return setup;
   }
@@ -145,7 +145,7 @@ describe('transfers between mosques', () => {
 
   it('moves the student: old enrollment ended, new one open, guardians unchanged', async () => {
     const { student, guardianToken } = await studentWithGuardian();
-    const created = await as(guardianToken)
+    const created = await as(managerA.accessToken)
       .post(`/students/${student.id}/transfer-codes`)
       .expect(201);
     expect(created.body).toEqual({ code: expect.any(String), expiresAt: expect.any(String) });
@@ -224,13 +224,13 @@ describe('transfers between mosques', () => {
   });
 
   it('code is single use and expires after 7 days', async () => {
-    const { student, guardianToken } = await studentWithGuardian();
-    const code = await createCode(guardianToken, student.id);
+    const { student } = await studentWithGuardian();
+    const code = await createCode(managerA.accessToken, student.id);
     await transfer(code).expect(201);
     await expectError(transfer(code), 409, 'TRANSFER_CODE_USED');
 
     const second = await studentWithGuardian();
-    const expiring = await createCode(second.guardianToken, second.student.id);
+    const expiring = await createCode(managerA.accessToken, second.student.id);
     // 7 days have passed: move the stored expiry into the past.
     await t.prisma.transferCode.updateMany({
       where: { studentId: second.student.id },
@@ -242,8 +242,8 @@ describe('transfers between mosques', () => {
   });
 
   it('a new code revokes the older one; an unknown code is 400 INVALID_TRANSFER_CODE', async () => {
-    const { student, guardianToken } = await studentWithGuardian();
-    const older = await createCode(guardianToken, student.id);
+    const { student } = await studentWithGuardian();
+    const older = await createCode(managerA.accessToken, student.id);
     const newer = await createCode(managerA.accessToken, student.id);
     await expectError(transfer(older), 409, 'TRANSFER_CODE_REVOKED');
     await expectError(transfer('ZZZZZZZZ'), 400, 'INVALID_TRANSFER_CODE');
@@ -251,8 +251,8 @@ describe('transfers between mosques', () => {
   });
 
   it('target circle from a different mosque → 400 CIRCLE_NOT_IN_MOSQUE', async () => {
-    const { student, guardianToken } = await studentWithGuardian();
-    const code = await createCode(guardianToken, student.id);
+    const { student } = await studentWithGuardian();
+    const code = await createCode(managerA.accessToken, student.id);
     await expectError(transfer(code, circleA2), 400, 'CIRCLE_NOT_IN_MOSQUE');
     const code2 = await t.prisma.transferCode.findFirstOrThrow({
       where: { studentId: student.id },
@@ -262,8 +262,8 @@ describe('transfers between mosques', () => {
   });
 
   it('refuses a transfer into the current mosque with 400 SAME_MOSQUE', async () => {
-    const { student, guardianToken } = await studentWithGuardian();
-    const code = await createCode(guardianToken, student.id);
+    const { student } = await studentWithGuardian();
+    const code = await createCode(managerA.accessToken, student.id);
     await expectError(
       as(managerA.accessToken).post(`/mosques/${mosqueA}/transfers`, { code, circleId: circleA2 }),
       400,
@@ -271,7 +271,17 @@ describe('transfers between mosques', () => {
     );
   });
 
-  it('only a guardian or the current manager creates codes, and only the target manager redeems', async () => {
+  it('guardian can no longer create a transfer code', async () => {
+    const { student, guardianToken } = await studentWithGuardian();
+    await expectError(
+      as(guardianToken).post(`/students/${student.id}/transfer-codes`),
+      403,
+      'NOT_ALLOWED',
+    );
+    expect(await t.prisma.transferCode.count({ where: { studentId: student.id } })).toBe(0);
+  });
+
+  it('only the current manager creates codes, and only the target manager redeems', async () => {
     const { student, guardianToken } = await studentWithGuardian();
     for (const outsider of [teacherA, managerB, admin]) {
       await expectError(
@@ -280,7 +290,7 @@ describe('transfers between mosques', () => {
         'NOT_ALLOWED',
       );
     }
-    const code = await createCode(guardianToken, student.id);
+    const code = await createCode(managerA.accessToken, student.id);
     for (const outsider of [teacherB, managerA, admin]) {
       await expectError(transfer(code, circleB, outsider.accessToken), 403, 'NOT_ALLOWED');
     }
@@ -288,15 +298,10 @@ describe('transfers between mosques', () => {
     await transfer(code).expect(201);
   });
 
-  it("lets only a deactivated student's last manager release it; the redeem reactivates it", async () => {
+  it('manager creates code for inactive student; the redeem reactivates it', async () => {
     const { student, guardianToken } = await studentWithGuardian();
     await as(managerA.accessToken).post(`/students/${student.id}/deactivate`).expect(200);
-    await expectError(
-      as(guardianToken).post(`/students/${student.id}/transfer-codes`),
-      409,
-      'STUDENT_INACTIVE',
-    );
-    for (const outsider of [teacherA, managerB]) {
+    for (const outsider of [{ accessToken: guardianToken }, teacherA, managerB, admin]) {
       await expectError(
         as(outsider.accessToken).post(`/students/${student.id}/transfer-codes`),
         403,
@@ -326,9 +331,9 @@ describe('transfers between mosques', () => {
     await as(guardianToken).get(`/students/${student.id}`).expect(200);
   });
 
-  it("deactivation revokes the family's open code: its redeem gets 409 TRANSFER_CODE_REVOKED", async () => {
-    const { student, guardianToken } = await studentWithGuardian();
-    const code = await createCode(guardianToken, student.id);
+  it('deactivation revokes the open code: its redeem gets 409 TRANSFER_CODE_REVOKED', async () => {
+    const { student } = await studentWithGuardian();
+    const code = await createCode(managerA.accessToken, student.id);
     await as(managerA.accessToken).post(`/students/${student.id}/deactivate`).expect(200);
     const rows = await t.prisma.transferCode.findMany({ where: { studentId: student.id } });
     expect(rows).toEqual([
@@ -339,10 +344,120 @@ describe('transfers between mosques', () => {
     expect(stored.status).toBe('INACTIVE');
   });
 
+  /** A fresh mosque (own manager, circle, students), deactivated by the admin when asked. */
+  async function mosqueWithStudents(names: string[], deactivated: boolean) {
+    const manager = await seedLoggedIn(t, newPhone());
+    const mosqueId = await createMosque('Mosque C', manager.phone);
+    const circleId = await createCircle(manager, mosqueId, newPhone());
+    const students: StudentBody[] = [];
+    for (const fullName of names) {
+      const r = await as(manager.accessToken)
+        .post(`/circles/${circleId}/students`, {
+          fullName,
+          guardians: [{ phone: newPhone(), name: 'Guardian' }],
+        })
+        .expect(201);
+      students.push((r.body as CreatedBody).student);
+    }
+    if (deactivated) {
+      await as(admin.accessToken).post(`/admin/mosques/${mosqueId}/deactivate`).expect(200);
+    }
+    return { manager, mosqueId, students };
+  }
+
+  it('manager of deactivated mosque gets 409 MOSQUE_DEACTIVATED', async () => {
+    const { manager, students } = await mosqueWithStudents(['Omar'], true);
+    const r = await as(manager.accessToken)
+      .post(`/students/${students[0]?.id}/transfer-codes`)
+      .expect(409);
+    expect(r.body.error).toMatchObject({
+      code: 'MOSQUE_DEACTIVATED',
+      message: expect.stringContaining('platform admin'),
+    });
+  });
+
+  it("admin creates code only for a deactivated mosque's student", async () => {
+    const { students } = await mosqueWithStudents(['Omar'], true);
+    const studentId = students[0]?.id ?? '';
+    const older = await as(admin.accessToken)
+      .post(`/admin/students/${studentId}/transfer-codes`)
+      .expect(201);
+    expect(older.body).toEqual({ code: expect.any(String), expiresAt: expect.any(String) });
+    const expiresAt = Date.parse((older.body as { expiresAt: string }).expiresAt);
+    expect(Math.abs(expiresAt - (Date.now() + 7 * DAY_MS))).toBeLessThan(60_000);
+    const newer = await as(admin.accessToken)
+      .post(`/admin/students/${studentId}/transfer-codes`)
+      .expect(201);
+    await expectError(
+      transfer((older.body as { code: string }).code),
+      409,
+      'TRANSFER_CODE_REVOKED',
+    );
+    const r = await transfer((newer.body as { code: string }).code).expect(201);
+    expect(r.body.student).toMatchObject({ currentMosqueId: mosqueB, currentCircleId: circleB });
+    await expectError(transfer((newer.body as { code: string }).code), 409, 'TRANSFER_CODE_USED');
+  });
+
+  it('admin on active mosque gets 409 MOSQUE_ACTIVE', async () => {
+    const { student } = await studentWithGuardian();
+    await expectError(
+      as(admin.accessToken).post(`/admin/students/${student.id}/transfer-codes`),
+      409,
+      'MOSQUE_ACTIVE',
+    );
+    expect(await t.prisma.transferCode.count({ where: { studentId: student.id } })).toBe(0);
+  });
+
+  it("lists a mosque's students to the admin, sorted by fullName", async () => {
+    const { mosqueId, manager, students } = await mosqueWithStudents(
+      ['زيد', 'أحمد', 'بلال'],
+      false,
+    );
+    const bilal = students[2]?.id ?? '';
+    await as(manager.accessToken).post(`/students/${bilal}/deactivate`).expect(200);
+    const r = await as(admin.accessToken).get(`/admin/mosques/${mosqueId}/students`).expect(200);
+    expect(r.body).toEqual([
+      { id: students[1]?.id, fullName: 'أحمد', status: 'ACTIVE' },
+      { id: bilal, fullName: 'بلال', status: 'INACTIVE' },
+      { id: students[0]?.id, fullName: 'زيد', status: 'ACTIVE' },
+    ]);
+    await expectError(
+      as(admin.accessToken).get('/admin/mosques/019a4f00-0000-7000-8000-000000000000/students'),
+      404,
+      'MOSQUE_NOT_FOUND',
+    );
+  });
+
+  it('non-admin on admin routes gets 403', async () => {
+    const { manager, mosqueId, students } = await mosqueWithStudents(['Omar'], true);
+    for (const actor of [manager, managerA, teacherA]) {
+      await expectError(
+        as(actor.accessToken).post(`/admin/students/${students[0]?.id}/transfer-codes`),
+        403,
+        'NOT_ALLOWED',
+      );
+      await expectError(
+        as(actor.accessToken).get(`/admin/mosques/${mosqueId}/students`),
+        403,
+        'NOT_ALLOWED',
+      );
+    }
+  });
+
   it('validates the body and ids', async () => {
     await expectError(transfer('ABCDEFGH', 'not-a-uuid'), 400, 'VALIDATION_FAILED');
     await expectError(
       as(managerB.accessToken).post('/students/not-a-uuid/transfer-codes'),
+      400,
+      'VALIDATION_FAILED',
+    );
+    await expectError(
+      as(admin.accessToken).post('/admin/students/not-a-uuid/transfer-codes'),
+      400,
+      'VALIDATION_FAILED',
+    );
+    await expectError(
+      as(admin.accessToken).get('/admin/mosques/not-a-uuid/students'),
       400,
       'VALIDATION_FAILED',
     );

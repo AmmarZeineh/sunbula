@@ -163,10 +163,10 @@ describe('recitations', () => {
     return expectStatus(await submit(studentId, body, by), 201).body as RecitationBody;
   }
 
-  /** The guardian releases the student and mosque B's manager places them in circle B. */
+  /** Mosque A's manager releases the student and mosque B's manager places them in circle B. */
   async function transferToB(student: { id: string; guardian: string }) {
     const code = expectStatus(
-      await as(student.guardian).post(`/students/${student.id}/transfer-codes`),
+      await as(managerA).post(`/students/${student.id}/transfer-codes`),
       201,
     );
     expectStatus(

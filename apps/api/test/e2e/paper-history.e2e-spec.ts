@@ -80,8 +80,11 @@ describe('paper history', () => {
     };
   }
 
-  async function transferToB(studentId: string, guardianToken: string): Promise<void> {
-    const code = await as(guardianToken).post(`/students/${studentId}/transfer-codes`).expect(201);
+  /** Mosque A's manager releases the student and mosque B's manager places them in circle B. */
+  async function transferToB(studentId: string): Promise<void> {
+    const code = await as(managerA.accessToken)
+      .post(`/students/${studentId}/transfer-codes`)
+      .expect(201);
     await as(managerB.accessToken)
       .post(`/mosques/${mosqueB}/transfers`, { code: code.body.code, circleId: circleB })
       .expect(201);
@@ -273,9 +276,9 @@ describe('paper history', () => {
   });
 
   it('after a transfer: old manager sees only old entries; new mosque cannot revoke them', async () => {
-    const { studentId, guardianToken } = await studentWithGuardian();
+    const { studentId } = await studentWithGuardian();
     const [oldEntry] = await recorded(studentId, [{ kind: 'JUZ', number: 30 }]);
-    await transferToB(studentId, guardianToken);
+    await transferToB(studentId);
     // Teacher A no longer teaches the student.
     await expectError(record(studentId, [{ kind: 'JUZ', number: 29 }]), 403, 'NOT_ALLOWED');
     const created = await record(

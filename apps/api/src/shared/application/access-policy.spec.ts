@@ -454,26 +454,36 @@ describe('AccessPolicy', () => {
     });
   });
 
-  describe('transferReleaseRole', () => {
-    it('is guardian for an active guardian, manager for the current mosque manager', async () => {
-      await expect(policy.transferReleaseRole(guardian, 'student')).resolves.toBe('guardian');
-      await expect(policy.transferReleaseRole(manager, 'student')).resolves.toBe('manager');
+  describe('assertCanReleaseStudent', () => {
+    it('passes for the manager of the current mosque', async () => {
+      await expect(policy.assertCanReleaseStudent(manager, 'student')).resolves.toBeUndefined();
     });
 
     it.each([
+      ['an active guardian', guardian],
       ['the teacher of the current circle', teacher],
       ['the manager of a former mosque', oldManager],
       ['the manager of another mosque', otherManager],
       ['the guardian of another child', otherGuardian],
       ['a platform admin', admin],
     ])('rejects %s with NOT_ALLOWED', async (_who, actor) => {
-      await expectNotAllowed(policy.transferReleaseRole(actor, 'student'));
+      await expectNotAllowed(policy.assertCanReleaseStudent(actor, 'student'));
     });
 
     it('answers STUDENT_NOT_FOUND for an unknown student', async () => {
-      await expect(policy.transferReleaseRole(guardian, 'missing')).rejects.toMatchObject<
+      await expect(policy.assertCanReleaseStudent(manager, 'missing')).rejects.toMatchObject<
         Partial<DomainError>
       >({ code: 'STUDENT_NOT_FOUND', kind: 'not_found' });
+    });
+  });
+
+  describe('isMosqueDeactivated', () => {
+    it('tells the status, 404 MOSQUE_NOT_FOUND for an unknown mosque', async () => {
+      await expect(policy.isMosqueDeactivated('active')).resolves.toBe(false);
+      await expect(policy.isMosqueDeactivated('deactivated')).resolves.toBe(true);
+      await expect(policy.isMosqueDeactivated('missing')).rejects.toMatchObject<
+        Partial<DomainError>
+      >({ code: 'MOSQUE_NOT_FOUND', kind: 'not_found' });
     });
   });
 

@@ -3,6 +3,7 @@ jest.mock('@nestjs-cls/transactional', () => ({ Transactional: () => () => undef
 import { UNKNOWN_ID, studentsTestBed } from '../../../../test/support/students-test-bed';
 import { InviteCode } from '../../identity';
 import { CreateTransferCodeUseCase } from './create-transfer-code.use-case';
+import { TransferCodeIssuer } from './transfer-code-issuer';
 
 const PEPPER = 'transfer-pepper';
 const GUARDIAN_PHONE = '+963944000100';
@@ -18,24 +19,22 @@ async function setup() {
     createCode: new CreateTransferCodeUseCase(
       bed.access,
       bed.students,
-      transferCodes,
-      { codePepper: PEPPER },
-      bed.clock,
+      new TransferCodeIssuer(transferCodes, { codePepper: PEPPER }, bed.clock),
     ),
   };
 }
 
 describe('CreateTransferCodeUseCase', () => {
-  it('gives an active guardian a 7-day code, storing only its hash', async () => {
-    const { createCode, transferCodes, student, guardian, students } = await setup();
-    const result = await createCode.execute(guardian, student.id);
+  it('gives the manager of the current mosque a 7-day code, storing only its hash', async () => {
+    const { createCode, transferCodes, student, manager, students } = await setup();
+    const result = await createCode.execute(manager, student.id);
 
     expect(result.code).toMatch(/^[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{8}$/);
     expect(result.expiresAt).toEqual(new Date('2026-11-14T10:00:00Z'));
     expect(transferCodes.ofStudent(student.id)).toEqual([
       expect.objectContaining({
         codeHash: InviteCode.hash(result.code, PEPPER),
-        createdBy: guardian.accountId,
+        createdBy: manager.accountId,
         usedAt: null,
         revokedAt: null,
       }),
@@ -44,14 +43,40 @@ describe('CreateTransferCodeUseCase', () => {
     expect(students.lockedIds).toContain(student.id);
   });
 
-  it('gives one to the manager of the current mosque', async () => {
-    const { createCode, student, manager } = await setup();
+  it('guardian can no longer create a transfer code', async () => {
+    const { createCode, transferCodes, student, guardian } = await setup();
+    await expect(createCode.execute(guardian, student.id)).rejects.toMatchObject({
+      code: 'NOT_ALLOWED',
+      kind: 'forbidden',
+    });
+    expect(transferCodes.rows.size).toBe(0);
+  });
+
+  it('manager creates code for inactive student', async () => {
+    const { createCode, transferCodes, student, manager, deactivate } = await setup();
+    await deactivate.execute(manager, student.id);
     await expect(createCode.execute(manager, student.id)).resolves.toHaveProperty('code');
+    expect(transferCodes.ofStudent(student.id)).toHaveLength(1);
+  });
+
+  it('manager of deactivated mosque gets 409 MOSQUE_DEACTIVATED', async () => {
+    const bed = await setup();
+    const inactive = await bed.seedStudent(['+963944000101']);
+    await bed.deactivate.execute(bed.manager, inactive.id);
+    await bed.deactivateMosque();
+    for (const studentId of [bed.student.id, inactive.id]) {
+      await expect(bed.createCode.execute(bed.manager, studentId)).rejects.toMatchObject({
+        code: 'MOSQUE_DEACTIVATED',
+        kind: 'conflict',
+        message: expect.stringContaining('platform admin'),
+      });
+    }
+    expect(bed.transferCodes.rows.size).toBe(0);
   });
 
   it('revokes the older open codes; used codes stay used', async () => {
-    const { createCode, transferCodes, student, guardian, manager, clock } = await setup();
-    await createCode.execute(guardian, student.id);
+    const { createCode, transferCodes, student, manager, clock } = await setup();
+    await createCode.execute(manager, student.id);
     clock.set(new Date('2026-11-08T09:00:00Z'));
     await createCode.execute(manager, student.id);
     const [older, newer] = transferCodes.ofStudent(student.id);
@@ -63,9 +88,8 @@ describe('CreateTransferCodeUseCase', () => {
   });
 
   it('is revoked when the manager deactivates the student, recording who', async () => {
-    const { createCode, transferCodes, student, guardian, manager, deactivate, clock } =
-      await setup();
-    await createCode.execute(guardian, student.id);
+    const { createCode, transferCodes, student, manager, deactivate, clock } = await setup();
+    await createCode.execute(manager, student.id);
     clock.set(new Date('2026-11-08T09:00:00Z'));
     await deactivate.execute(manager, student.id);
     expect(transferCodes.ofStudent(student.id)).toEqual([
@@ -89,75 +113,26 @@ describe('CreateTransferCodeUseCase', () => {
   it.each([
     ['the teacher of the current circle', 'teacherA'],
     ['the manager of another mosque', 'otherManager'],
-  ] as const)('refuses %s with NOT_ALLOWED', async (_who, key) => {
-    const bed = await setup();
-    await expect(bed.createCode.execute(bed[key], bed.student.id)).rejects.toMatchObject({
-      code: 'NOT_ALLOWED',
-    });
-    expect(bed.transferCodes.rows.size).toBe(0);
-  });
-
-  it('refuses the guardian of another child', async () => {
-    const { createCode, student, seedStudent, accountIdOf } = await setup();
-    await seedStudent(['+963944000101']);
-    const otherParent = { accountId: await accountIdOf('+963944000101') };
-    await expect(createCode.execute(otherParent, student.id)).rejects.toMatchObject({
-      code: 'NOT_ALLOWED',
-    });
-  });
-
-  it('answers STUDENT_NOT_FOUND for an unknown id', async () => {
-    const { createCode, guardian } = await setup();
-    await expect(createCode.execute(guardian, UNKNOWN_ID)).rejects.toMatchObject({
-      code: 'STUDENT_NOT_FOUND',
-    });
-  });
-
-  it('lets only the last manager release a deactivated student; a guardian gets 409', async () => {
-    const { createCode, student, guardian, manager, deactivate } = await setup();
-    await deactivate.execute(manager, student.id);
-    await expect(createCode.execute(guardian, student.id)).rejects.toMatchObject({
-      code: 'STUDENT_INACTIVE',
-      kind: 'conflict',
-    });
-    await expect(createCode.execute(manager, student.id)).resolves.toHaveProperty('code');
-  });
-
-  it('lets a manager who is also a guardian release a deactivated student', async () => {
-    const { createCode, transferCodes, seedStudent, manager, deactivate, accounts } = await setup();
-    const managerPhone = (await accounts.findById(manager.accountId))?.phone;
-    if (!managerPhone) throw new Error('manager has no account');
-    const child = await seedStudent([managerPhone]);
-    await deactivate.execute(manager, child.id);
-    await expect(createCode.execute(manager, child.id)).resolves.toHaveProperty('code');
-    expect(transferCodes.ofStudent(child.id)).toHaveLength(1);
-  });
-
-  it('refuses the manager to release a deactivated student while the mosque is deactivated', async () => {
-    const { createCode, student, manager, deactivate, deactivateMosque } = await setup();
-    await deactivate.execute(manager, student.id);
-    await deactivateMosque();
-    await expect(createCode.execute(manager, student.id)).rejects.toMatchObject({
-      code: 'MOSQUE_DEACTIVATED',
-    });
-  });
-
-  it('refuses the teacher and another manager for a deactivated student', async () => {
-    const { createCode, student, manager, teacherA, otherManager, deactivate } = await setup();
-    await deactivate.execute(manager, student.id);
-    for (const actor of [teacherA, otherManager]) {
-      await expect(createCode.execute(actor, student.id)).rejects.toMatchObject({
+    ['a platform admin', 'admin'],
+  ] as const)(
+    'refuses %s with NOT_ALLOWED, for an active or inactive student',
+    async (_who, key) => {
+      const bed = await setup();
+      await expect(bed.createCode.execute(bed[key], bed.student.id)).rejects.toMatchObject({
         code: 'NOT_ALLOWED',
       });
-    }
-  });
+      await bed.deactivate.execute(bed.manager, bed.student.id);
+      await expect(bed.createCode.execute(bed[key], bed.student.id)).rejects.toMatchObject({
+        code: 'NOT_ALLOWED',
+      });
+      expect(bed.transferCodes.rows.size).toBe(0);
+    },
+  );
 
-  it('refuses the manager while the mosque is deactivated; the family can still release', async () => {
-    const { createCode, student, guardian, manager, deactivateMosque } = await setup();
-    await deactivateMosque();
-    await expect(createCode.execute(manager, student.id)).rejects.toMatchObject({
-      code: 'MOSQUE_DEACTIVATED',
+  it('answers STUDENT_NOT_FOUND for an unknown id', async () => {
+    const { createCode, manager } = await setup();
+    await expect(createCode.execute(manager, UNKNOWN_ID)).rejects.toMatchObject({
+      code: 'STUDENT_NOT_FOUND',
     });
-    await expect(createCode.execute(guardian, student.id)).resolves.toHaveProperty('code');
   });
 });

@@ -161,12 +161,26 @@ export const addGuardianResponseSchema = z.object({
 export type AddGuardianResponse = z.infer<typeof addGuardianResponseSchema>;
 
 /**
- * POST /students/:id/transfer-codes: shown once; valid 7 days, single use. A newer code, or
- * deactivating the student, revokes it (409 TRANSFER_CODE_REVOKED on redeem). A deactivated
- * student is released only by the manager of its last mosque; the redeem reactivates it.
+ * POST /students/:id/transfer-codes by the manager of the student's current mosque only (a
+ * deactivated student's last mosque); guardians only view (403 NOT_ALLOWED). While that mosque
+ * is deactivated the manager gets 409 MOSQUE_DEACTIVATED and the platform admin issues the code
+ * (POST /admin/students/:id/transfer-codes, 409 MOSQUE_ACTIVE for an active mosque). Shown once;
+ * valid 7 days, single use. A newer code, or deactivating the student, revokes it (409
+ * TRANSFER_CODE_REVOKED on redeem). Redeeming a deactivated student's code reactivates it.
  */
 export const transferCodeResponseSchema = z.object({ code: z.string(), expiresAt: z.string() });
 export type TransferCodeResponse = z.infer<typeof transferCodeResponseSchema>;
+
+/**
+ * GET /admin/mosques/:id/students (platform admin): the students whose current mosque it is,
+ * deactivated ones included, sorted by fullName; to pick one for an admin transfer code.
+ */
+export const adminMosqueStudentSchema = studentSchema.pick({
+  id: true,
+  fullName: true,
+  status: true,
+});
+export type AdminMosqueStudentResponse = z.infer<typeof adminMosqueStudentSchema>;
 
 export const mosqueTransfersParamsSchema = z.object({ mosqueId: z.uuid() });
 export type MosqueTransfersParams = z.infer<typeof mosqueTransfersParamsSchema>;
