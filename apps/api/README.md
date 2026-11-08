@@ -6,7 +6,8 @@ zod schemas in `packages/contracts`.
 
 ## Requirements
 
-- Node.js 22 and pnpm 9 (`corepack enable`)
+- Node.js 26 and pnpm 9.15.9, the version in the root `packageManager` field. Node 26 ships no
+  corepack, so install it with `npm install -g pnpm@9.15.9`.
 - PostgreSQL 16 (`docker compose up -d postgres` at the repository root starts one)
 - Docker, for the end-to-end tests (they start their own Postgres with Testcontainers)
 
@@ -80,6 +81,74 @@ pnpm --filter api cli:create-admin --phone 0944123456 --password '<password>' --
 It creates the account for `--phone` (or promotes the existing one) to platform admin and sets
 `--password`. `--name` names the account only when it has no name yet. It prints the account id.
 It needs the same environment as the API.
+
+## Deploy
+
+The API ships as one Docker image built from the repository root:
+
+```sh
+docker build -f apps/api/Dockerfile -t sunbula-api .
+```
+
+It holds the compiled API, production dependencies, the Prisma client and CLI, `prisma/`
+(schema and migrations) and the Mushaf dataset. It runs as the unprivileged `node` user with
+`NODE_ENV=production` and listens on port 3000. No secret or `.env` file is baked in: every
+setting comes from the environment at run time (see [Environment variables](#environment-variables)).
+
+**Rollout.** Apply the migrations with the new image before starting it, as a one-off task:
+
+```sh
+docker run --rm -e DATABASE_URL=... sunbula-api node_modules/.bin/prisma migrate deploy
+```
+
+Start the new API only once that exits 0. Migrations are forward-only; take a backup first.
+
+**Secrets.** `DATABASE_URL`, `JWT_SECRET` and `INVITE_PEPPER` are required and secret;
+`APP_DOWNLOAD_URL` is required. `FIREBASE_SERVICE_ACCOUNT_JSON` (secret) enables push
+notifications. Keep them in the platform's secret store, never in the image or the repository.
+
+**Single instance.** Run exactly one API instance: the auth rate-limit counters live in memory
+(see [Rate limits and proxies](#rate-limits-and-proxies)).
+
+**Behind a proxy.** Set `TRUST_PROXY` to the number of proxy hops (usually `1`) so each client is
+throttled by its own address.
+
+**Health.** `GET /api/v1/health` answers 200 `{"status":"ok"}` without authentication; the image's
+`HEALTHCHECK` polls it.
+
+**Backups.** All state is in PostgreSQL. Schedule regular `pg_dump` backups (or the provider's
+point-in-time recovery), keep them off the database host, and test a restore.
+
+**Admin CLI.** In a running deployment: `node dist/src/cli/create-admin.js --phone ... --password
+... --name ...` inside the container (same environment as the API).
+
+### Continuous integration
+
+`.github/workflows/ci.yml` runs on pushes to `main` and on pull requests. A `changes` job decides
+whether the `api` job (install, typecheck, lint, lint:arch, prettier, unit and e2e tests, OpenAPI
+drift check, Docker build) needs to run. Branch protection should require only the `ci-ok` check:
+it passes when `api` succeeded or was skipped because nothing it covers changed, and fails when
+`changes` or `api` failed or was cancelled. (A skipped job counts as passed, so requiring `api`
+itself would let a pull request through when `changes` failed.)
+
+### The stack locally
+
+`docker compose --profile app up --build` (from the repository root) starts Postgres, runs
+`migrate` (`prisma migrate deploy`, then exits) and then `api` on http://localhost:3000 (the API
+and Postgres ports are bound to `127.0.0.1` only). Compose builds its own `sunbula-api:compose`
+tag, separate from a manual `sunbula-api` build. `api`
+reads `apps/api/.env.example` for development defaults, then `apps/api/.env` when it exists
+(its values win); `DATABASE_URL` always points at the compose Postgres. These defaults are for
+the local stack only: production sets real secrets through the host's environment or secret
+store, never the `.env.example` values. `docker compose --profile app down` stops it and keeps
+the database volume. `docker compose up -d postgres` alone still starts only the database.
+
+- The compose project is named `sunbula-platform`, so the database volume is now
+  `sunbula-platform_pgdata` (it was `sunbula_pgdata`); data in an older volume is not
+  carried over.
+- When `FIREBASE_SERVICE_ACCOUNT_JSON` is set, the local stack sends real push notifications for
+  the outbox rows in its database. Set `OUTBOX_DISPATCH_ENABLED=false` in `apps/api/.env` to stop
+  it.
 
 ## Scripts
 
