@@ -1,0 +1,39 @@
+{
+  "@@locale": "ar",
+  "appTitle": "سنبلة",
+  "@appTitle": {
+    "description": "The app name, shown as the window title and on the placeholder home."
+  },
+  "placeholderSubtitle": "حلقات تحفيظ القرآن الكريم",
+  "@placeholderSubtitle": {
+    "description": "Subtitle under the app name on the placeholder home until the role homes land."
+  },
+  "placeholderCardTitle": "أهلًا بك في سنبلة",
+  "@placeholderCardTitle": {
+    "description": "Title of the lifted card on the placeholder home."
+  },
+  "placeholderCardBody": "الحلقة والطلاب والحساب قادمة قريبًا.",
+  "@placeholderCardBody": {
+    "description": "Body of the lifted card on the placeholder home."
+  },
+  "tabStudents": "الطلاب",
+  "@tabStudents": {
+    "description": "Mihrab tab bar destination: the students list."
+  },
+  "tabCircle": "الحلقة",
+  "@tabCircle": {
+    "description": "Mihrab tab bar center destination for teachers: the class."
+  },
+  "tabAccount": "حسابي",
+  "@tabAccount": {
+    "description": "Mihrab tab bar destination: the user's account."
+  },
+  "offlinePillOffline": "بلا إنترنت، كل شيء محفوظ على الهاتف",
+  "@offlinePillOffline": {
+    "description": "Header pill while the device is offline: the work is saved on the phone."
+  },
+  "offlinePillUnsent": "بانتظار الإرسال، كل شيء محفوظ على الهاتف",
+  "@offlinePillUnsent": {
+    "description": "Header pill while online with records not yet sent: the work is saved on the phone."
+  }
+}

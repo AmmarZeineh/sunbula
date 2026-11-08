@@ -1,0 +1,121 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+
+import 'architecture/architecture_rules.dart';
+
+void main() {
+  test('lib/features keeps the layer and design-token rules', () {
+    final violations = scanFeatures(Directory('lib/features'));
+
+    expect(violations, isEmpty, reason: violations.join('\n'));
+  });
+
+  group('domain', () {
+    const path = 'lib/features/auth/domain/session.dart';
+
+    List<String> problems(String source) => [
+      for (final v in checkFeatureFile(path, source)) v.message,
+    ];
+
+    test('may import Dart, freezed_annotation, meta and domain code', () {
+      expect(
+        problems('''
+import 'dart:async';
+import 'package:freezed_annotation/freezed_annotation.dart';
+import 'package:meta/meta.dart';
+import 'user.dart';
+import '../../roles/domain/role.dart';
+import 'package:sunbula/features/roles/domain/role_set.dart';
+'''),
+        isEmpty,
+      );
+    });
+
+    for (final uri in [
+      'package:flutter/foundation.dart',
+      'package:dio/dio.dart',
+      'package:drift/drift.dart',
+      'package:sunbula_api/sunbula_api.dart',
+      'dart:ui',
+      '../data/session_dto.dart',
+      '../presentation/sign_in_screen.dart',
+      'package:sunbula/features/auth/data/token_api.dart',
+      'package:sunbula/core/network/dio_factory.dart',
+    ]) {
+      test('must not import $uri', () {
+        expect(problems("import '$uri';"), hasLength(1));
+      });
+    }
+
+    test('checks exports and every URI of a conditional import', () {
+      expect(
+        problems('''
+export 'package:flutter/widgets.dart';
+import 'session_io.dart'
+    if (dart.library.html) '../data/session_web.dart';
+'''),
+        hasLength(2),
+      );
+    });
+
+    test('reports the line of the directive', () {
+      final violations = checkFeatureFile(
+        path,
+        "import 'dart:async';\n\nimport 'package:dio/dio.dart';\n",
+      );
+
+      expect(violations.single.line, 3);
+    });
+  });
+
+  group('presentation', () {
+    const path = 'lib/features/auth/presentation/sign_in_screen.dart';
+
+    test('must not import data, relatively or by package', () {
+      expect(
+        checkFeatureFile(path, '''
+import '../data/auth_repository_impl.dart';
+import 'package:sunbula/features/roles/data/me_api.dart';
+'''),
+        hasLength(2),
+      );
+    });
+
+    test('may import Flutter, domain and core', () {
+      expect(
+        checkFeatureFile(path, '''
+import 'package:flutter/material.dart';
+import '../domain/session.dart';
+import 'package:sunbula/core/design/tokens.dart';
+'''),
+        isEmpty,
+      );
+    });
+  });
+
+  group('design tokens', () {
+    test('feature code must not build raw colors or text styles', () {
+      final violations = checkFeatureFile(
+        'lib/features/manager/presentation/home.dart',
+        '''
+const a = Color(0xFF0B3B2E);
+const b = TextStyle(fontSize: 12);
+const c = SunbulaColors.night;
+''',
+      );
+
+      expect([for (final v in violations) v.line], [1, 2]);
+    });
+
+    test('data files are held to the same rule', () {
+      expect(
+        checkFeatureFile(
+          'lib/features/manager/data/x.dart',
+          'final c = Color(0x11223344);',
+        ),
+        hasLength(1),
+      );
+    });
+  });
+}
