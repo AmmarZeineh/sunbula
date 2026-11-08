@@ -47,6 +47,15 @@ export class AccessPolicy {
   }
 
   /**
+   * Called after assertPlatformAdmin, once the account is known (404 first): the platform admin
+   * is the trust root for lost access and may have an invite code issued for any account, with
+   * or without a password and whatever its roles, except a platform admin's (403 NOT_ALLOWED).
+   */
+  async assertAdminMayInvite(accountId: string): Promise<void> {
+    if (await this.read.isPlatformAdmin(accountId)) throw notAllowed();
+  }
+
+  /**
    * The actor is the mosque's current manager. Passes for a deactivated mosque too, so its
    * manager can still read; writes must also call assertMosqueWritable.
    */

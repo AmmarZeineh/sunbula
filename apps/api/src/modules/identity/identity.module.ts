@@ -8,9 +8,11 @@ import { AccountByPhoneResolver } from './application/account-by-phone.resolver'
 import { AccountProfiles } from './application/account-profiles';
 import { AccountStatusService } from './application/account-status.service';
 import { ACCOUNT_REPOSITORY } from './application/account.repository.port';
+import { AdminIssueInviteUseCase } from './application/admin-issue-invite.use-case';
 import { AdminRoleSource } from './application/admin-role.source';
 import { ChangePasswordUseCase } from './application/change-password.use-case';
 import { CreateAdminUseCase } from './application/create-admin.use-case';
+import { FindAccountByPhoneUseCase } from './application/find-account-by-phone.use-case';
 import { GetMeUseCase } from './application/get-me.use-case';
 import { IDENTITY_SETTINGS, type IdentitySettings } from './application/identity-settings.port';
 import { INVITE_REPOSITORY } from './application/invite.repository.port';
@@ -29,6 +31,7 @@ import { ACCESS_TOKEN_TTL, JwtTokenService } from './infrastructure/jwt-token.se
 import { PrismaAccountRepository } from './infrastructure/prisma-account.repository';
 import { PrismaInviteRepository } from './infrastructure/prisma-invite.repository';
 import { PrismaRefreshTokenRepository } from './infrastructure/prisma-refresh-token.repository';
+import { AdminAccountsController } from './presentation/admin-accounts.controller';
 import { AuthController } from './presentation/auth.controller';
 import { MeController } from './presentation/me.controller';
 
@@ -47,7 +50,7 @@ import { MeController } from './presentation/me.controller';
       useFactory: (config: AppConfig) => [{ ttl: 60_000, limit: config.authThrottleLimit }],
     }),
   ],
-  controllers: [AuthController, MeController],
+  controllers: [AuthController, MeController, AdminAccountsController],
   providers: [
     { provide: ACCOUNT_REPOSITORY, useClass: PrismaAccountRepository },
     { provide: INVITE_REPOSITORY, useClass: PrismaInviteRepository },
@@ -76,6 +79,8 @@ import { MeController } from './presentation/me.controller';
     UpdateMeUseCase,
     ChangePasswordUseCase,
     CreateAdminUseCase,
+    FindAccountByPhoneUseCase,
+    AdminIssueInviteUseCase,
     AdminRoleSource,
   ],
   exports: [

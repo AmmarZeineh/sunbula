@@ -46,6 +46,131 @@
         },
         "type": "object"
       },
+      "AdminAccountDto": {
+        "properties": {
+          "accountId": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "fullName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "hasPassword": {
+            "type": "boolean"
+          },
+          "roles": {
+            "items": {
+              "oneOf": [
+                {
+                  "properties": {
+                    "role": {
+                      "enum": [
+                        "ADMIN"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "role"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "properties": {
+                    "role": {
+                      "enum": [
+                        "MANAGER"
+                      ],
+                      "type": "string"
+                    },
+                    "mosqueId": {
+                      "type": "string"
+                    },
+                    "mosqueName": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "role",
+                    "mosqueId",
+                    "mosqueName"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "properties": {
+                    "role": {
+                      "enum": [
+                        "TEACHER"
+                      ],
+                      "type": "string"
+                    },
+                    "circleId": {
+                      "type": "string"
+                    },
+                    "circleName": {
+                      "type": "string"
+                    },
+                    "mosqueId": {
+                      "type": "string"
+                    },
+                    "mosqueName": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "role",
+                    "circleId",
+                    "circleName",
+                    "mosqueId",
+                    "mosqueName"
+                  ],
+                  "type": "object"
+                },
+                {
+                  "properties": {
+                    "role": {
+                      "enum": [
+                        "GUARDIAN"
+                      ],
+                      "type": "string"
+                    },
+                    "studentId": {
+                      "type": "string"
+                    },
+                    "studentName": {
+                      "type": "string"
+                    },
+                    "mosqueName": {
+                      "nullable": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "role",
+                    "studentId",
+                    "studentName",
+                    "mosqueName"
+                  ],
+                  "type": "object"
+                }
+              ]
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "accountId",
+          "phone",
+          "fullName",
+          "hasPassword",
+          "roles"
+        ],
+        "type": "object"
+      },
       "AssignManagerDto": {
         "properties": {
           "managerPhone": {
@@ -2143,6 +2268,86 @@
         ],
         "tags": [
           "me"
+        ]
+      }
+    },
+    "/api/v1/admin/accounts": {
+      "get": {
+        "operationId": "AdminAccountsController_find",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "phone",
+            "required": true,
+            "schema": {
+              "maxLength": 32,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminAccountDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "admin-accounts"
+        ]
+      }
+    },
+    "/api/v1/admin/accounts/{accountId}/invite": {
+      "post": {
+        "operationId": "AdminAccountsController_invite",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "accountId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssuedInviteDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "admin-accounts"
         ]
       }
     },
