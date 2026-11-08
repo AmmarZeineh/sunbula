@@ -113,6 +113,7 @@ describe('sessions and attendance', () => {
     const r = expectStatus(
       await as(by).post(`/circles/${circleId}/students`, {
         fullName: 'Omar',
+        gender: 'MALE',
         guardians: [{ phone, name: 'Guardian' }],
       }),
       201,

@@ -102,6 +102,7 @@ describe('end-to-end journey', () => {
         .set(bearer(teacher))
         .send({
           fullName: 'أحمد خالد',
+          gender: 'MALE',
           guardians: [
             { phone: '0944100004', name: 'خالد أحمد' },
             { phone: '0944100005', name: 'مريم سعيد' },

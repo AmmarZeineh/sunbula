@@ -103,7 +103,11 @@ describe('students and guardians', () => {
     fullName = 'Omar',
   ): Promise<CreatedBody> {
     const r = await as(by.accessToken)
-      .post(`/circles/${circleId}/students`, { fullName, guardians: named(guardianPhones) })
+      .post(`/circles/${circleId}/students`, {
+        fullName,
+        gender: 'MALE',
+        guardians: named(guardianPhones),
+      })
       .expect(201);
     return r.body as CreatedBody;
   }
@@ -155,6 +159,7 @@ describe('students and guardians', () => {
     expect(created.student).toEqual({
       id: expect.any(String),
       fullName: 'Omar Ali',
+      gender: 'MALE',
       status: 'ACTIVE',
       currentCircleId: circleA1,
       currentMosqueId: mosqueA,
@@ -201,6 +206,28 @@ describe('students and guardians', () => {
     }
   });
 
+  it('create requires gender', async () => {
+    const guardians = named([newPhone()]);
+    for (const gender of [undefined, null, 'BOY']) {
+      const r = await as(teacherA1.accessToken)
+        .post(`/circles/${circleA1}/students`, { fullName: 'No Gender', gender, guardians })
+        .expect(400);
+      expect(r.body.error.code).toBe('VALIDATION_FAILED');
+    }
+    const r = await as(teacherA1.accessToken)
+      .post(`/circles/${circleA1}/students`, { fullName: 'Maryam', gender: 'FEMALE', guardians })
+      .expect(201);
+    expect(r.body.student.gender).toBe('FEMALE');
+    expect(await t.prisma.student.count({ where: { fullName: 'No Gender' } })).toBe(0);
+  });
+
+  it('shows gender null for a student created before genders were recorded', async () => {
+    const { student } = await addStudent(teacherA1, circleA1);
+    await t.prisma.student.update({ where: { id: student.id }, data: { gender: null } });
+    const r = await as(teacherA1.accessToken).get(`/students/${student.id}`).expect(200);
+    expect(r.body.gender).toBeNull();
+  });
+
   it('gives an existing account with a password the GUARDIAN role without an invite', async () => {
     const { student } = await addStudent(teacherA1, circleA1, [teacherB1.phone]);
     const created = await t.prisma.studentGuardian.findMany({ where: { studentId: student.id } });
@@ -217,7 +244,7 @@ describe('students and guardians', () => {
     let keySeq = 0;
     const newKey = () => `019a5200-0000-7000-8000-${String(++keySeq).padStart(12, '0')}`;
     const create = (circleId: string, body: object, by = teacherA1) =>
-      as(by.accessToken).post(`/circles/${circleId}/students`, body);
+      as(by.accessToken).post(`/circles/${circleId}/students`, { gender: 'MALE', ...body });
 
     it('creates once: the retry answers 200 with the first student and keeps its codes valid', async () => {
       const phone = newPhone();
@@ -254,6 +281,13 @@ describe('students and guardians', () => {
       await create(circleA1, { fullName: 'Keyed', guardians, idempotencyKey: key }).expect(201);
       const other = await create(circleA1, { fullName: 'Other', guardians, idempotencyKey: key });
       expect([other.status, other.body.error?.code]).toEqual([409, 'IDEMPOTENCY_KEY_REUSED']);
+      const girl = await create(circleA1, {
+        fullName: 'Keyed',
+        gender: 'FEMALE',
+        guardians,
+        idempotencyKey: key,
+      });
+      expect([girl.status, girl.body.error?.code]).toEqual([409, 'IDEMPOTENCY_KEY_REUSED']);
       const moved = await create(
         circleA2,
         { fullName: 'Keyed', guardians, idempotencyKey: key },
@@ -304,10 +338,12 @@ describe('students and guardians', () => {
     const results = await Promise.all([
       as(teacherA1.accessToken).post(`/circles/${circleA1}/students`, {
         fullName: 'Twin 1',
+        gender: 'MALE',
         guardians: named([phone]),
       }),
       as(teacherA2.accessToken).post(`/circles/${circleA2}/students`, {
         fullName: 'Twin 2',
+        gender: 'MALE',
         guardians: named([phone]),
       }),
     ]);
@@ -323,6 +359,7 @@ describe('students and guardians', () => {
       const r = await as(teacherA1.accessToken)
         .post(`/circles/${circleId}/students`, {
           fullName: 'Intruder',
+          gender: 'MALE',
           guardians: named(['+963944519999']),
         })
         .expect(403);
@@ -343,6 +380,7 @@ describe('students and guardians', () => {
     const post = (guardianPhones: string[]) =>
       as(teacherA1.accessToken).post(`/circles/${circleA1}/students`, {
         fullName: 'Omar',
+        gender: 'MALE',
         guardians: named(guardianPhones),
       });
     expect((await post([]).expect(400)).body.error.code).toBe('VALIDATION_FAILED');
@@ -350,7 +388,11 @@ describe('students and guardians', () => {
     expect((await post(five).expect(400)).body.error.code).toBe('TOO_MANY_GUARDIANS');
     expect((await post(['12345']).expect(400)).body.error.code).toBe('INVALID_PHONE');
     const blank = await as(teacherA1.accessToken)
-      .post(`/circles/${circleA1}/students`, { fullName: '   ', guardians: named([newPhone()]) })
+      .post(`/circles/${circleA1}/students`, {
+        fullName: '   ',
+        gender: 'MALE',
+        guardians: named([newPhone()]),
+      })
       .expect(400);
     expect(blank.body.error.code).toBe('VALIDATION_FAILED');
   });
@@ -364,6 +406,7 @@ describe('students and guardians', () => {
       await as(teacherA1.accessToken)
         .post(`/circles/${circleA1}/students`, {
           fullName: 'Omar',
+          gender: 'MALE',
           guardians: [{ phone, name: ' Fatima Saleh ' }],
         })
         .expect(201);
@@ -373,6 +416,7 @@ describe('students and guardians', () => {
       await as(teacherB1.accessToken)
         .post(`/circles/${circleB1}/students`, {
           fullName: 'Ali',
+          gender: 'MALE',
           guardians: [{ phone, name: 'Someone Else' }],
         })
         .expect(201);
@@ -400,6 +444,7 @@ describe('students and guardians', () => {
       await as(teacherA1.accessToken)
         .post(`/circles/${circleA1}/students`, {
           fullName: 'Omar',
+          gender: 'MALE',
           guardians: [
             { phone, name: 'First Name' },
             { phone: phone.replace('+963', '0'), name: 'Second Name' },
@@ -415,7 +460,11 @@ describe('students and guardians', () => {
     ])('rejects a %s guardian name with 400 and writes nothing', async (_label, name) => {
       const phone = newPhone();
       const created = await as(teacherA1.accessToken)
-        .post(`/circles/${circleA1}/students`, { fullName: 'Omar', guardians: [{ phone, name }] })
+        .post(`/circles/${circleA1}/students`, {
+          fullName: 'Omar',
+          gender: 'MALE',
+          guardians: [{ phone, name }],
+        })
         .expect(400);
       expect(created.body.error.code).toBe('VALIDATION_FAILED');
       const { student } = await addStudent(teacherA1, circleA1);
@@ -714,6 +763,7 @@ describe('students and guardians', () => {
         as(managerA.accessToken).post(`/circles/${target}/archive`),
         as(teacherA2.accessToken).post(`/circles/${target}/students`, {
           fullName: 'Racer',
+          gender: 'MALE',
           guardians: named([newPhone()]),
         }),
         as(managerA.accessToken).post(`/students/${student.id}/move`, { circleId: target }),
@@ -770,6 +820,31 @@ describe('students and guardians', () => {
     expect(r.body.fullName).toBe('Omar Hasan');
     await as(managerA.accessToken).patch(`/students/${student.id}`, { fullName: 'O' }).expect(200);
     await as(teacherA2.accessToken).patch(`/students/${student.id}`, { fullName: 'X' }).expect(403);
+  });
+
+  it('patch updates gender only', async () => {
+    const { student } = await addStudent(teacherA1, circleA1, [newPhone()], 'Sara');
+    const r = await as(teacherA1.accessToken)
+      .patch(`/students/${student.id}`, { gender: 'FEMALE' })
+      .expect(200);
+    expect(r.body).toMatchObject({ fullName: 'Sara', gender: 'FEMALE' });
+    const both = await as(managerA.accessToken)
+      .patch(`/students/${student.id}`, { fullName: 'Sara Ali', gender: 'MALE' })
+      .expect(200);
+    expect(both.body).toMatchObject({ fullName: 'Sara Ali', gender: 'MALE' });
+    await as(teacherA2.accessToken)
+      .patch(`/students/${student.id}`, { gender: 'FEMALE' })
+      .expect(403);
+    const invalid = await as(teacherA1.accessToken)
+      .patch(`/students/${student.id}`, { gender: null })
+      .expect(400);
+    expect(invalid.body.error.code).toBe('VALIDATION_FAILED');
+  });
+
+  it('patch with empty body is 400', async () => {
+    const { student } = await addStudent(teacherA1, circleA1);
+    const r = await as(teacherA1.accessToken).patch(`/students/${student.id}`, {}).expect(400);
+    expect(r.body.error.code).toBe('VALIDATION_FAILED');
   });
 
   it('deactivate ends the enrollment, keeps the mosque, and locks out the old teacher', async () => {
@@ -976,6 +1051,7 @@ describe('students and guardians', () => {
       () =>
         as(teacherC.accessToken).post(`/circles/${circleC}/students`, {
           fullName: 'X',
+          gender: 'MALE',
           guardians: named([newPhone()]),
         }),
       () => as(managerC.accessToken).patch(`/students/${student.id}`, { fullName: 'X' }),

@@ -12,7 +12,7 @@ const clock = new FixedClock(new Date('2026-11-04T10:00:00Z'));
 const circle = { id: '019a4f00-0000-7000-8000-000000000001', mosqueId: 'm-1', isActive: true };
 
 describe('presentStudentView', () => {
-  const student = Student.create({ fullName: 'Omar', circle }, clock);
+  const student = Student.create({ fullName: 'Omar', gender: 'FEMALE', circle }, clock);
 
   it("marks the full detail as view 'current'", () => {
     const body = presentStudentView({
@@ -22,7 +22,12 @@ describe('presentStudentView', () => {
         { accountId: 'a-1', phone: '+963944000001', fullName: null, addedAt: clock.now() },
       ],
     });
-    expect(body).toMatchObject({ view: 'current', id: student.id, guardians: [{ name: null }] });
+    expect(body).toMatchObject({
+      view: 'current',
+      id: student.id,
+      gender: 'FEMALE',
+      guardians: [{ name: null }],
+    });
     expect(studentDetailSchema.parse(body)).toEqual(body);
   });
 
@@ -34,7 +39,7 @@ describe('presentStudentView', () => {
 });
 
 describe('presentCreatedStudent', () => {
-  const student = Student.create({ fullName: 'Omar', circle }, clock);
+  const student = Student.create({ fullName: 'Omar', gender: 'FEMALE', circle }, clock);
 
   it("marks a new student 'replayed: false' with each guardian's outcome", () => {
     const body = presentCreatedStudent({

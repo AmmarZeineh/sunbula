@@ -121,6 +121,7 @@ describe('guardian use cases', () => {
       const { student, invites } = asNew(
         await bed.create.execute(bed.teacherA, bed.circleA.id, {
           fullName: 'Omar',
+          gender: 'MALE',
           guardians: [guardian(PENDING), guardian('+963944000400')],
         }),
       );

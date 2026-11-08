@@ -107,7 +107,8 @@ export async function studentsTestBed() {
     circleId: string = a.circle.id,
   ): Promise<Student> {
     const guardians = guardianPhones.map((phone) => ({ phone, name: 'Guardian' }));
-    return (await create.execute(by, circleId, { fullName: 'Omar', guardians })).student;
+    return (await create.execute(by, circleId, { fullName: 'Omar', gender: 'MALE', guardians }))
+      .student;
   }
 
   /** Hands a circle over to another teacher, keeping the teacher history, as PUT /teacher does. */

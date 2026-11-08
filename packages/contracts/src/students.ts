@@ -4,6 +4,10 @@ import { inviteWithheldSchema, issuedInviteSchema, personNameSchema, phoneSchema
 /** Trimmed, 1–120 characters (the API domain enforces the same rule). */
 export const studentNameSchema = z.string().trim().min(1).max(120);
 
+/** Boy or girl, for gendered wording ("سمّع" / "سمّعت"). */
+export const studentGenderSchema = z.enum(['MALE', 'FEMALE']);
+export type StudentGender = z.infer<typeof studentGenderSchema>;
+
 export const studentIdParamsSchema = z.object({ id: z.uuid() });
 export type StudentIdParams = z.infer<typeof studentIdParamsSchema>;
 
@@ -29,9 +33,9 @@ export type GuardianInput = z.infer<typeof guardianInputSchema>;
  * numbers (TOO_MANY_GUARDIANS).
  *
  * `idempotencyKey` (optional) is a fresh UUID per student, reused on every retry of the
- * request: a retry with the same circle, name and guardians (numbers in any format) answers 200
- * with the student the first request created and writes nothing; the same key with anything
- * else is 409 IDEMPOTENCY_KEY_REUSED. Invite codes are shown once, so a retry's `invites` list
+ * request: a retry with the same circle, name, gender and guardians (numbers in any format)
+ * answers 200 with the student the first request created and writes nothing; the same key with
+ * anything else is 409 IDEMPOTENCY_KEY_REUSED. Invite codes are shown once, so a retry's `invites` list
  * the numbers without codes (reissue one with POST /students/:id/guardians/:accountId/invite).
  * Keys do not expire (as for recitations), but a retry is answered only to an actor who still
  * gets the student's current view (403 NOT_ALLOWED, e.g. its old teacher after a move). 201 when
@@ -39,13 +43,22 @@ export type GuardianInput = z.infer<typeof guardianInputSchema>;
  */
 export const createStudentRequestSchema = z.object({
   fullName: studentNameSchema,
+  gender: studentGenderSchema,
   guardians: z.array(guardianInputSchema).min(1).max(16),
   idempotencyKey: z.uuid().optional(),
 });
 export type CreateStudentRequest = z.infer<typeof createStudentRequestSchema>;
 
-export const renameStudentRequestSchema = z.object({ fullName: studentNameSchema });
-export type RenameStudentRequest = z.infer<typeof renameStudentRequestSchema>;
+/**
+ * PATCH /students/:id by the circle's teacher or the mosque's manager: the fields to change, at
+ * least one (400 VALIDATION_FAILED for an empty body).
+ */
+export const updateStudentRequestSchema = z
+  .object({ fullName: studentNameSchema.optional(), gender: studentGenderSchema.optional() })
+  .refine((body) => body.fullName !== undefined || body.gender !== undefined, {
+    message: 'At least one of fullName and gender is required',
+  });
+export type UpdateStudentRequest = z.infer<typeof updateStudentRequestSchema>;
 
 /** The target circle must be an active circle of the student's current mosque. */
 export const moveStudentRequestSchema = z.object({ circleId: z.uuid() });
@@ -64,10 +77,14 @@ export type AddGuardianRequest = z.infer<typeof addGuardianRequestSchema>;
 export const studentStatusSchema = z.enum(['ACTIVE', 'INACTIVE']);
 export type StudentStatus = z.infer<typeof studentStatusSchema>;
 
-/** An INACTIVE student has no current circle and keeps its last mosque. */
+/**
+ * An INACTIVE student has no current circle and keeps its last mosque. `gender` is null only
+ * for students added before genders were recorded (neutral wording).
+ */
 export const studentSchema = z.object({
   id: z.string(),
   fullName: z.string(),
+  gender: studentGenderSchema.nullable(),
   status: studentStatusSchema,
   currentCircleId: z.string().nullable(),
   currentMosqueId: z.string(),
