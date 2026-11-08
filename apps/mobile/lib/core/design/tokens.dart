@@ -35,6 +35,9 @@ abstract final class SunbulaColors {
 
   /// Cards, the tab bar and other raised surfaces.
   static const Color surface = Color(0xFFFFFFFF);
+
+  /// Placeholder text in an empty field.
+  static const Color hint = Color(0xFF9AA79F);
 }
 
 /// Text styles. Reem Kufi for headings and display numbers, Readex Pro for
@@ -49,6 +52,33 @@ abstract final class SunbulaType {
   // zero for the same reason, since spacing breaks Arabic joining.
   static const double _kufiHeight = 1.5;
   static const double _readexHeight = 1.25;
+
+  /// The app's name on the sign-in header.
+  static const TextStyle brand = TextStyle(
+    fontFamily: kufi,
+    fontSize: 34,
+    fontWeight: FontWeight.w600,
+    height: _kufiHeight,
+    letterSpacing: 0,
+  );
+
+  /// The person's name greeted on the role chooser.
+  static const TextStyle greeting = TextStyle(
+    fontFamily: kufi,
+    fontSize: 28,
+    fontWeight: FontWeight.w600,
+    height: _kufiHeight,
+    letterSpacing: 0,
+  );
+
+  /// The title of a form card, such as تسجيل الدخول.
+  static const TextStyle formTitle = TextStyle(
+    fontFamily: kufi,
+    fontSize: 20,
+    fontWeight: FontWeight.w600,
+    height: _kufiHeight,
+    letterSpacing: 0,
+  );
 
   /// The title in the arched header.
   static const TextStyle headerTitle = TextStyle(
@@ -120,6 +150,15 @@ abstract final class SunbulaType {
     letterSpacing: 0,
   );
 
+  /// Text typed into a field.
+  static const TextStyle input = TextStyle(
+    fontFamily: readex,
+    fontSize: 14,
+    fontWeight: FontWeight.w400,
+    height: _readexHeight,
+    letterSpacing: 0,
+  );
+
   static const TextStyle body = TextStyle(
     fontFamily: readex,
     fontSize: 13,
@@ -141,6 +180,15 @@ abstract final class SunbulaType {
     fontFamily: readex,
     fontSize: 12.5,
     fontWeight: FontWeight.w500,
+    height: _readexHeight,
+    letterSpacing: 0,
+  );
+
+  /// Field labels, form errors and the hint line of a large card.
+  static const TextStyle small = TextStyle(
+    fontFamily: readex,
+    fontSize: 12,
+    fontWeight: FontWeight.w400,
     height: _readexHeight,
     letterSpacing: 0,
   );
@@ -221,11 +269,17 @@ abstract final class SunbulaRadius {
   /// Full-width buttons and fields.
   static const double field = 16;
 
+  /// Menus of actions, such as on the account screen.
+  static const double menu = 18;
+
   /// Lifted cards.
   static const double card = 20;
 
   /// Large cards such as the role chooser's.
   static const double sheet = 22;
+
+  /// The form card on the sign-in screens.
+  static const double form = 24;
 
   /// Fully rounded ends.
   static const double pill = 999;
@@ -242,6 +296,32 @@ abstract final class SunbulaShadows {
       blurRadius: 25,
       spreadRadius: -22,
     ),
+  ];
+
+  /// Under the sign-in form card: CSS `0 22px 36px -26px`, 60% night.
+  static const List<BoxShadow> form = [
+    BoxShadow(
+      color: Color(0x990B3B2E),
+      offset: Offset(0, 22),
+      blurRadius: 30,
+      spreadRadius: -26,
+    ),
+  ];
+
+  /// Under a large card such as a role in the role chooser: CSS
+  /// `0 18px 30px -24px`, 60% night.
+  static const List<BoxShadow> card = [
+    BoxShadow(
+      color: Color(0x990B3B2E),
+      offset: Offset(0, 18),
+      blurRadius: 25,
+      spreadRadius: -24,
+    ),
+  ];
+
+  /// Around a focused field: CSS `0 0 0 3px`, 12% emerald.
+  static const List<BoxShadow> focusRing = [
+    BoxShadow(color: Color(0x1F136B4C), spreadRadius: 3),
   ];
 
   /// Under the mihrab bubble, inside its white and pale-gold rings: CSS

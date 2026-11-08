@@ -1,23 +1,45 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
 import '../core/design/theme.dart';
+import '../features/auth/presentation/auth_bloc.dart';
 import '../l10n/app_localizations.dart';
-import 'placeholder_home.dart';
+import 'router.dart';
 
-/// The root widget: Arabic, right-to-left, in the Sunbula theme.
-class SunbulaApp extends StatelessWidget {
-  const SunbulaApp({super.key});
+/// The root widget: Arabic, right-to-left, in the Sunbula theme, routed by
+/// the session in [authBloc].
+class SunbulaApp extends StatefulWidget {
+  const SunbulaApp({super.key, required this.authBloc});
+
+  final AuthBloc authBloc;
+
+  @override
+  State<SunbulaApp> createState() => _SunbulaAppState();
+}
+
+class _SunbulaAppState extends State<SunbulaApp> {
+  late final GoRouter _router = createRouter(widget.authBloc);
+
+  @override
+  void dispose() {
+    _router.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
-      theme: sunbulaTheme(),
-      locale: const Locale('ar'),
-      supportedLocales: AppLocalizations.supportedLocales,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      debugShowCheckedModeBanner: false,
-      home: const PlaceholderHome(),
+    return BlocProvider.value(
+      value: widget.authBloc,
+      child: MaterialApp.router(
+        onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
+        theme: sunbulaTheme(),
+        locale: const Locale('ar'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        debugShowCheckedModeBanner: false,
+        routerConfig: _router,
+      ),
     );
   }
 }

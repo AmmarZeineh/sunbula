@@ -213,6 +213,63 @@ void main() {
       expect(h.store.tokens, newTokens);
     });
 
+    test('sign out during in-flight refresh leaves no tokens', () async {
+      final refreshDone = Completer<AuthTokens>();
+      final h = Harness(refresh: (_) => refreshDone.future);
+
+      final call = h.getSecured();
+      await pumpEventQueue();
+      // The user signs out while the refresh is on the wire.
+      await h.store.clear();
+      refreshDone.complete(newTokens);
+
+      await expectLater(call, failsWithStatus(401));
+      expect(h.store.tokens, isNull);
+      expect(h.adapter.requests, hasLength(1));
+    });
+
+    test('a refresh that finishes after another account signed in keeps the '
+        'new account', () async {
+      const otherAccount = AuthTokens(
+        accessToken: 'access-other',
+        refreshToken: 'refresh-other',
+      );
+      final refreshDone = Completer<AuthTokens>();
+      final h = Harness(refresh: (_) => refreshDone.future);
+
+      final call = h.getSecured();
+      await pumpEventQueue();
+      await h.store.clear();
+      await h.store.write(otherAccount);
+      refreshDone.complete(newTokens);
+
+      await expectLater(call, failsWithStatus(401));
+      expect(h.store.tokens, otherAccount);
+      expect(h.adapter.requests, hasLength(1));
+    });
+
+    test('a refresh refused after sign-out and a new sign-in leaves the new '
+        'session alone', () async {
+      const otherAccount = AuthTokens(
+        accessToken: 'access-other',
+        refreshToken: 'refresh-other',
+      );
+      final refreshDone = Completer<AuthTokens>();
+      final h = Harness(refresh: (_) => refreshDone.future);
+
+      final call = h.getSecured();
+      await pumpEventQueue();
+      // Signing out revokes the old refresh token on the server, so the
+      // refresh still on the wire is refused.
+      await h.store.clear();
+      await h.store.write(otherAccount);
+      refreshDone.completeError(refreshRejected(401, 'INVALID_REFRESH_TOKEN'));
+
+      await expectLater(call, failsWithStatus(401));
+      expect(h.store.tokens, otherAccount);
+      expect(h.sessionExpiredCalls, 0);
+    });
+
     test('refresh 401 calls onSessionExpired and clears tokens', () async {
       final h = Harness(
         refresh: (_) async => throw refreshRejected(401, 'REFRESH_REUSED'),

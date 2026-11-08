@@ -45,4 +45,60 @@ void main() {
 
     expect(await SecureTokenStore().read(), isNull);
   });
+
+  group('replace', () {
+    const next = AuthTokens(accessToken: 'access-2', refreshToken: 'refresh-2');
+
+    test('writes the new pair over the expected one', () async {
+      final store = SecureTokenStore();
+      await store.write(tokens);
+
+      expect(await store.replace(tokens, next), isTrue);
+      expect(await store.read(), next);
+    });
+
+    test('does nothing once signed out', () async {
+      final store = SecureTokenStore();
+      await store.write(tokens);
+      await store.clear();
+
+      expect(await store.replace(tokens, next), isFalse);
+      expect(await store.read(), isNull);
+    });
+
+    test('does nothing when another pair was written meanwhile', () async {
+      const other = AuthTokens(accessToken: 'other', refreshToken: 'other-r');
+      final store = SecureTokenStore();
+      await store.write(other);
+
+      expect(await store.replace(tokens, next), isFalse);
+      expect(await store.read(), other);
+    });
+
+    test(
+      'with no new pair, clears only while the expected one is stored',
+      () async {
+        const other = AuthTokens(accessToken: 'other', refreshToken: 'other-r');
+        final store = SecureTokenStore();
+        await store.write(other);
+
+        expect(await store.replace(tokens, null), isFalse);
+        expect(await store.read(), other);
+
+        expect(await store.replace(other, null), isTrue);
+        expect(await store.read(), isNull);
+      },
+    );
+
+    test('a clear issued during a replace wins', () async {
+      final store = SecureTokenStore();
+      await store.write(tokens);
+
+      final replacing = store.replace(tokens, next);
+      final clearing = store.clear();
+      await Future.wait<Object?>([replacing, clearing]);
+
+      expect(await store.read(), isNull);
+    });
+  });
 }

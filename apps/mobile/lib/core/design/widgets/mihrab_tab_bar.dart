@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../tokens.dart';
@@ -18,7 +20,9 @@ class MihrabTab {
 /// drawn as the raised bubble; [currentIndex] is the selected tab.
 ///
 /// The bubble rises [overhang] points above the bar, and the widget's height
-/// includes that band. Use it as `Scaffold.bottomNavigationBar` with
+/// includes that band. At a text scale above 1 the bar grows by the labels'
+/// extra line height, so the center label, which sits under the bubble, keeps
+/// the room below it that it has at 1. Use it as `Scaffold.bottomNavigationBar` with
 /// `extendBody: true` so content shows through beside the bubble; taps there
 /// pass through to the content.
 class MihrabTabBar extends StatelessWidget {
@@ -36,8 +40,11 @@ class MihrabTabBar extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onTap;
 
-  /// Height of the white bar, above the bottom safe area.
+  /// Height of the white bar at text scale 1, above the bottom safe area.
   static const double barHeight = 78;
+
+  /// Labels scale up to this factor, and the bar with them.
+  static const double maxTextScale = 1.3;
 
   /// How far the bubble and its rings reach above the bar.
   static const double overhang = _bubbleRise + _outerRing;
@@ -50,13 +57,23 @@ class MihrabTabBar extends StatelessWidget {
   static const double _innerRing = 5;
   static const double _outerRing = 6;
 
+  /// How much taller than [barHeight] the bar is at [textScaler].
+  static double labelGrowth(TextScaler textScaler) {
+    final fontSize = SunbulaType.tab.fontSize!;
+    final scaled = textScaler
+        .clamp(maxScaleFactor: maxTextScale)
+        .scale(fontSize);
+    return math.max(0, (scaled - fontSize) * SunbulaType.tab.height!);
+  }
+
   @override
   Widget build(BuildContext context) {
     final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final growth = labelGrowth(MediaQuery.textScalerOf(context));
     return MediaQuery.withClampedTextScaling(
-      maxScaleFactor: 1.3,
+      maxScaleFactor: maxTextScale,
       child: SizedBox(
-        height: overhang + barHeight + bottomInset,
+        height: overhang + barHeight + growth + bottomInset,
         child: Stack(
           clipBehavior: Clip.none,
           children: [

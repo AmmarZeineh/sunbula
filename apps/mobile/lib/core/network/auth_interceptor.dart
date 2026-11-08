@@ -17,8 +17,11 @@ typedef TokenRefresher = Future<AuthTokens> Function(String refreshToken);
 /// - a 401 for a token that has already been replaced is retried with the
 ///   current token instead of refreshing again;
 /// - the new pair is written to the [TokenStore] before any retry, so a crash
-///   after the refresh cannot leave the used refresh token behind.
-/// A refresh refused with 401 clears the tokens and calls [onSessionExpired].
+///   after the refresh cannot leave the used refresh token behind;
+/// - the new pair is written only over the pair it was refreshed from, so a
+///   sign-out during the refresh stays signed out.
+/// A refresh refused with 401 clears the tokens it was made from, if they are
+/// still stored, and then calls [onSessionExpired].
 ///
 /// Any other error thrown here (such as the keystore refusing a write) fails
 /// the call: dio observes the futures these callbacks return.
@@ -77,7 +80,8 @@ class AuthInterceptor extends Interceptor {
     try {
       final tokens = await _currentTokens(sentToken);
       if (tokens == null) {
-        // Signed out meanwhile: the call fails with its own 401.
+        // Signed out meanwhile (or the session ended during the refresh):
+        // the call fails with its own 401.
         return handler.next(err);
       }
       options.extra[_retriedKey] = true;
@@ -109,13 +113,20 @@ class AuthInterceptor extends Interceptor {
       fresh = await _refresh(stored.refreshToken);
     } on DioException catch (e) {
       if (e.response?.statusCode == 401) {
-        await _tokenStore.clear();
-        _onSessionExpired();
+        // Only the session refreshed from ends; one signed out (or replaced
+        // by a new sign-in) meanwhile is no longer this refresh's to end.
+        if (await _tokenStore.replace(stored, null)) {
+          _onSessionExpired();
+        }
         return null;
       }
       rethrow;
     }
-    await _tokenStore.write(fresh);
+    // Signed out (or signed in again) while the refresh was on the wire:
+    // the new pair belongs to a session that has ended, so drop it.
+    if (!await _tokenStore.replace(stored, fresh)) {
+      return null;
+    }
     return fresh;
   }
 

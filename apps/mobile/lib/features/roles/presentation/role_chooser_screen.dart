@@ -1,0 +1,65 @@
+import 'package:flutter/material.dart';
+
+import '../../../core/design/tokens.dart';
+import '../../../core/design/widgets/raised_by.dart';
+import '../../../l10n/app_localizations.dart';
+import '../domain/role_set.dart';
+import 'role_labels.dart';
+import 'widgets/role_card.dart';
+import 'widgets/welcome_header.dart';
+
+/// Asks someone with more than one role which one to use now: one large card
+/// per role (owner rule: every time the app opens).
+class RoleChooserScreen extends StatelessWidget {
+  const RoleChooserScreen({
+    super.key,
+    required this.name,
+    required this.entries,
+    required this.onChosen,
+  });
+
+  final String? name;
+  final List<RoleEntry> entries;
+  final ValueChanged<RoleEntry> onChosen;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Scaffold(
+      body: ListView(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.paddingOf(context).bottom + SunbulaSpace.xxl,
+        ),
+        children: [
+          WelcomeHeader(
+            greeting: l10n.roleChooserGreeting,
+            name: name,
+            question: l10n.roleChooserQuestion,
+          ),
+          RaisedBy(
+            overlap: WelcomeHeader.overlap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: SunbulaSpace.gutter,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final (i, entry) in entries.indexed) ...[
+                    if (i > 0) const SizedBox(height: SunbulaSpace.md),
+                    RoleCard(
+                      icon: roleIcon(entry.role),
+                      roleLabel: roleLabel(l10n, entry.role),
+                      entry: entry,
+                      onTap: () => onChosen(entry),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

@@ -1,0 +1,149 @@
+import 'dart:async';
+
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../roles/domain/role_set.dart';
+import '../domain/auth_outcome.dart';
+import '../domain/profile.dart';
+import '../domain/redeem_invite.dart';
+import '../domain/restore_session.dart';
+import '../domain/sign_in.dart';
+import '../domain/sign_out.dart';
+import 'auth_event.dart';
+import 'auth_state.dart';
+
+export 'auth_event.dart';
+export 'auth_state.dart';
+
+/// The session for the whole app: restoring it at launch, signing in by
+/// password or invite, the role in use, and signing out.
+class AuthBloc extends Bloc<AuthEvent, AuthState> {
+  AuthBloc({
+    required this._signIn,
+    required this._redeemInvite,
+    required this._restoreSession,
+    required this._signOut,
+    required Stream<void> sessionEnded,
+    required this._roleCopy,
+  }) : super(const AuthRestoring()) {
+    on<AuthStarted>(_onStarted);
+    on<SignInSubmitted>(
+      (event, emit) => _submit(
+        AuthForm.signIn,
+        () => _signIn(phone: event.phone, password: event.password),
+        emit,
+      ),
+    );
+    on<InviteSubmitted>(
+      (event, emit) => _submit(
+        AuthForm.invite,
+        () => _redeemInvite(
+          phone: event.phone,
+          code: event.code,
+          password: event.password,
+        ),
+        emit,
+      ),
+    );
+    on<AuthFailureDismissed>(_onFailureDismissed);
+    on<RoleChosen>(_onRoleChosen);
+    on<RoleSwitchRequested>(_onRoleSwitchRequested);
+    on<SignOutRequested>(_onSignOutRequested);
+    on<SessionEnded>((event, emit) {
+      // Signed out already, a form's own state (sending, an error) stays.
+      if (state is! AuthSignedOut) {
+        emit(const AuthSignedOut());
+      }
+    });
+    _sessionEnded = sessionEnded.listen((_) => add(const SessionEnded()));
+  }
+
+  final SignIn _signIn;
+  final RedeemInvite _redeemInvite;
+  final RestoreSession _restoreSession;
+  final SignOut _signOut;
+  final RoleCopy _roleCopy;
+  late final StreamSubscription<void> _sessionEnded;
+
+  Future<void> _onStarted(AuthStarted event, Emitter<AuthState> emit) async {
+    emit(const AuthRestoring());
+    final profile = await _restoreSession();
+    emit(profile == null ? const AuthSignedOut() : _signedIn(profile));
+  }
+
+  Future<void> _submit(
+    AuthForm form,
+    Future<AuthOutcome> Function() attempt,
+    Emitter<AuthState> emit,
+  ) async {
+    final current = state;
+    if (current is! AuthSignedOut || current.submitting != null) {
+      return;
+    }
+    emit(AuthSignedOut(submitting: form));
+    switch (await attempt()) {
+      case AuthSucceeded(:final profile):
+        emit(_signedIn(profile));
+      case AuthFailed(:final error):
+        emit(AuthSignedOut(failure: (form: form, error: error)));
+    }
+  }
+
+  /// Signed in on [profile]. With one way in, that is the role in use; with
+  /// more, the person chooses each time (owner rule), so none is.
+  AuthSignedIn _signedIn(Profile profile) {
+    final roles = RoleSet.of(profile, _roleCopy);
+    return AuthSignedIn(profile: profile, roles: roles, active: roles.single);
+  }
+
+  void _onFailureDismissed(
+    AuthFailureDismissed event,
+    Emitter<AuthState> emit,
+  ) {
+    final current = state;
+    if (current is AuthSignedOut && current.failure != null) {
+      emit(AuthSignedOut(submitting: current.submitting));
+    }
+  }
+
+  void _onRoleChosen(RoleChosen event, Emitter<AuthState> emit) {
+    final current = state;
+    if (current is AuthSignedIn &&
+        current.roles.entries.contains(event.entry)) {
+      emit(current.withActive(event.entry));
+    }
+  }
+
+  void _onRoleSwitchRequested(
+    RoleSwitchRequested event,
+    Emitter<AuthState> emit,
+  ) {
+    final current = state;
+    if (current is AuthSignedIn && current.roles.needsChoice) {
+      emit(current.withActive(null));
+    }
+  }
+
+  Future<void> _onSignOutRequested(
+    SignOutRequested event,
+    Emitter<AuthState> emit,
+  ) async {
+    if (state is! AuthSignedIn) {
+      return;
+    }
+    switch (await _signOut()) {
+      case SignedOut():
+        emit(const AuthSignedOut());
+      case SignOutBlocked(:final unsent):
+        if (state case final AuthSignedIn signedIn) {
+          emit(signedIn.withSignOutBlockedBy(unsent));
+        }
+    }
+  }
+
+  @override
+  Future<void> close() async {
+    await _sessionEnded.cancel();
+    return super.close();
+  }
+}

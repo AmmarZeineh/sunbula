@@ -2,19 +2,7 @@
   "@@locale": "ar",
   "appTitle": "سنبلة",
   "@appTitle": {
-    "description": "The app name, shown as the window title and on the placeholder home."
-  },
-  "placeholderSubtitle": "حلقات تحفيظ القرآن الكريم",
-  "@placeholderSubtitle": {
-    "description": "Subtitle under the app name on the placeholder home until the role homes land."
-  },
-  "placeholderCardTitle": "أهلًا بك في سنبلة",
-  "@placeholderCardTitle": {
-    "description": "Title of the lifted card on the placeholder home."
-  },
-  "placeholderCardBody": "الحلقة والطلاب والحساب قادمة قريبًا.",
-  "@placeholderCardBody": {
-    "description": "Body of the lifted card on the placeholder home."
+    "description": "The app name: the window title and the brand on the sign-in header."
   },
   "tabStudents": "الطلاب",
   "@tabStudents": {
@@ -27,6 +15,170 @@
   "tabAccount": "حسابي",
   "@tabAccount": {
     "description": "Mihrab tab bar destination: the user's account."
+  },
+  "tabMosque": "المسجد",
+  "@tabMosque": {
+    "description": "Mihrab tab bar center destination for managers: the mosque."
+  },
+  "tabRecitations": "التسميعات",
+  "@tabRecitations": {
+    "description": "Mihrab tab bar destination for parents: the children's recitations."
+  },
+  "tabChildren": "أبنائي",
+  "@tabChildren": {
+    "description": "Mihrab tab bar center destination for parents: their children."
+  },
+  "authTagline": "متابعة حفظ القرآن الكريم في المسجد",
+  "@authTagline": {
+    "description": "Under the app name on the sign-in header."
+  },
+  "signInTitle": "تسجيل الدخول",
+  "@signInTitle": {
+    "description": "Title of the sign-in form."
+  },
+  "signInSubtitle": "أدخل رقم هاتفك وكلمة المرور",
+  "@signInSubtitle": {
+    "description": "Line under the sign-in form title."
+  },
+  "fieldPhone": "رقم الهاتف",
+  "@fieldPhone": {
+    "description": "Label of the phone number field."
+  },
+  "fieldPassword": "كلمة المرور",
+  "@fieldPassword": {
+    "description": "Label of the password field."
+  },
+  "passwordReveal": "إظهار",
+  "@passwordReveal": {
+    "description": "Toggle in a password field that shows what was typed."
+  },
+  "passwordConceal": "إخفاء",
+  "@passwordConceal": {
+    "description": "Toggle in a password field that hides what was typed again (provisional: not in the mockups)."
+  },
+  "signInAction": "دخول",
+  "@signInAction": {
+    "description": "The sign-in button."
+  },
+  "signInHaveInvite": "وصلني رمز دعوة",
+  "@signInHaveInvite": {
+    "description": "Link from sign-in to joining by invite code."
+  },
+  "signInForgotPassword": "نسيت كلمة المرور؟ اطلب من مدير المسجد رمزًا جديدًا",
+  "@signInForgotPassword": {
+    "description": "Note under the sign-in form: only the mosque manager can issue a new code."
+  },
+  "inviteWelcome": "أهلًا بك",
+  "@inviteWelcome": {
+    "description": "Header title on the invite code step."
+  },
+  "inviteWelcomeTagline": "لقد دُعيت إلى سنبلة",
+  "@inviteWelcomeTagline": {
+    "description": "Header line on the invite code step."
+  },
+  "inviteCodeTitle": "رمز الدعوة",
+  "@inviteCodeTitle": {
+    "description": "Form title on the invite code step."
+  },
+  "inviteCodeSubtitle": "اكتب رقم هاتفك والرمز الذي وصلك على واتساب",
+  "@inviteCodeSubtitle": {
+    "description": "Line under the invite code form title."
+  },
+  "fieldInviteCode": "الرمز",
+  "@fieldInviteCode": {
+    "description": "Label of the eight-character invite code."
+  },
+  "inviteContinue": "متابعة",
+  "@inviteContinue": {
+    "description": "Button from the invite code step to the password step."
+  },
+  "invitePasswordHeader": "خطوة أخيرة",
+  "@invitePasswordHeader": {
+    "description": "Header title on the invite password step."
+  },
+  "invitePasswordTagline": "اختر كلمة مرور لحسابك",
+  "@invitePasswordTagline": {
+    "description": "Header line on the invite password step."
+  },
+  "invitePasswordTitle": "كلمة المرور",
+  "@invitePasswordTitle": {
+    "description": "Form title on the invite password step."
+  },
+  "invitePasswordSubtitle": "ثمانية أحرف على الأقل. ستستخدمها في كل مرة تدخل فيها",
+  "@invitePasswordSubtitle": {
+    "description": "Line under the invite password form title."
+  },
+  "fieldPasswordConfirm": "تأكيد كلمة المرور",
+  "@fieldPasswordConfirm": {
+    "description": "Label of the password confirmation field."
+  },
+  "fieldPasswordConfirmHint": "أعد كتابتها",
+  "@fieldPasswordConfirmHint": {
+    "description": "Placeholder of the password confirmation field."
+  },
+  "inviteCreateAccount": "إنشاء الحساب والدخول",
+  "@inviteCreateAccount": {
+    "description": "Button that redeems the invite and signs in."
+  },
+  "invitePasswordMismatch": "كلمتا المرور غير متطابقتين.",
+  "@invitePasswordMismatch": {
+    "description": "Shown when the confirmation differs from the password (provisional: not in the mockups)."
+  },
+  "authNoRole": "لا يوجد لهذا الحساب دور في التطبيق. تواصل مع مدير المسجد.",
+  "@authNoRole": {
+    "description": "Shown when the credentials are right but the account has no manager, teacher or parent role (provisional: not in the mockups)."
+  },
+  "roleChooserGreeting": "السلام عليكم",
+  "@roleChooserGreeting": {
+    "description": "Greeting on the role chooser header."
+  },
+  "roleChooserQuestion": "بأي صفة تريد الدخول اليوم؟",
+  "@roleChooserQuestion": {
+    "description": "Question under the name on the role chooser."
+  },
+  "roleManager": "مدير",
+  "@roleManager": {
+    "description": "Role label on a role card: mosque manager."
+  },
+  "roleTeacher": "أستاذ",
+  "@roleTeacher": {
+    "description": "Role label on a role card: circle teacher."
+  },
+  "roleGuardian": "ولي أمر",
+  "@roleGuardian": {
+    "description": "Role label on a role card: parent."
+  },
+  "roleChildrenTitle": "أبنائي",
+  "@roleChildrenTitle": {
+    "description": "Title of a parent's role card."
+  },
+  "listSeparator": "، ",
+  "@listSeparator": {
+    "description": "Separator between names in a list, such as children on a role card."
+  },
+  "accountSwitchRole": "تبديل الدور",
+  "@accountSwitchRole": {
+    "description": "Account action: back to the role chooser."
+  },
+  "accountCurrentRole": "{role}، {title}",
+  "@accountCurrentRole": {
+    "description": "The current role beside the switch action, such as \"أستاذ، حلقة الفجر\".",
+    "placeholders": {
+      "role": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "accountSignOut": "تسجيل الخروج",
+  "@accountSignOut": {
+    "description": "Account action: sign out."
+  },
+  "accountSignOutBlocked": "بعد إرسال السجلات",
+  "@accountSignOutBlocked": {
+    "description": "Beside sign-out when it was refused because records are unsent: sign out after they are sent."
   },
   "offlinePillOffline": "بلا إنترنت، كل شيء محفوظ على الهاتف",
   "@offlinePillOffline": {
@@ -108,9 +260,9 @@
   "@error_INVALID_DATE_RANGE": {
     "description": "API error INVALID_DATE_RANGE."
   },
-  "error_INVALID_INVITE": "رقم الهاتف أو رمز الدعوة غير صحيح.",
+  "error_INVALID_INVITE": "الرمز غير صحيح. تأكد منه أو اطلب رمزًا جديدًا",
   "@error_INVALID_INVITE": {
-    "description": "API error INVALID_INVITE."
+    "description": "API error INVALID_INVITE: a wrong invite code (or phone). Approved copy from m-auth.html."
   },
   "error_INVALID_JUZ": "رقم الجزء غير صحيح.",
   "@error_INVALID_JUZ": {

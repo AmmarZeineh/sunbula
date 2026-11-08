@@ -76,6 +76,16 @@ List<Violation> checkFeatureFile(String path, String source) {
         ),
       );
     }
+    for (final match in _rawIcon.allMatches(code)) {
+      violations.add(
+        Violation(
+          path,
+          i + 1,
+          'uses `${match.group(0)}`; use SunbulaIcons from core/design '
+          'instead',
+        ),
+      );
+    }
   }
   return violations;
 }
@@ -92,6 +102,12 @@ final RegExp _rawStyle = RegExp(
   r'|Colors\.(?!transparent\b)\w+'
   r'|CupertinoColors\.\w+'
   r')',
+);
+
+/// An icon taken from an icon set instead of the `SunbulaIcons` facade:
+/// `Icons.<name>`, `CupertinoIcons.<name>` or `IconData(`.
+final RegExp _rawIcon = RegExp(
+  r'(?<![\w$])(?:Icons\.\w+|CupertinoIcons\.\w+|IconData\()',
 );
 
 /// [line] without a trailing `//` comment (doc comments included). A `//`

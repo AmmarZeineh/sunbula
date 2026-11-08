@@ -23,6 +23,19 @@ class MemoryTokenStore implements TokenStore {
   }
 
   @override
+  Future<bool> replace(AuthTokens expected, AuthTokens? next) async {
+    if (tokens != expected) {
+      return false;
+    }
+    if (next == null) {
+      await clear();
+    } else {
+      await write(next);
+    }
+    return true;
+  }
+
+  @override
   Future<void> clear() async {
     log.add('store.clear');
     tokens = null;
