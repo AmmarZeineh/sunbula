@@ -15,17 +15,38 @@ zod schemas in `packages/contracts`.
 The API validates its configuration at startup (`src/shared/infrastructure/config.ts`) and refuses
 to start when a required variable is missing or invalid.
 
-| Variable                        | Required | Default | Meaning                                                                                                                                    |
-| ------------------------------- | -------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `DATABASE_URL`                  | yes      | —       | PostgreSQL connection string, e.g. `postgresql://sunbula:sunbula@localhost:5432/sunbula`. Read by Prisma (migrations and the running app). |
-| `JWT_SECRET`                    | yes      | —       | Secret that signs access tokens; at least 32 characters.                                                                                   |
-| `INVITE_PEPPER`                 | yes      | —       | Secret mixed into invite and transfer code hashes; at least 16 characters. Changing it invalidates every open invite and transfer code.    |
-| `APP_DOWNLOAD_URL`              | yes      | —       | URL of the app download page, placed in the WhatsApp invite message.                                                                       |
-| `AUTH_THROTTLE_LIMIT`           | no       | `10`    | Requests per minute per IP across all `/auth/*` routes.                                                                                    |
-| `FIREBASE_SERVICE_ACCOUNT_JSON` | no       | unset   | Firebase service account key (the JSON itself) for push notifications. Unset or empty: pushes are only logged, never sent.                 |
-| `OUTBOX_DISPATCH_ENABLED`       | no       | `true`  | `true` or `false`. Whether this instance dispatches the notification outbox every 10 seconds. The tests set `false`.                       |
-| `PORT`                          | no       | `3000`  | HTTP port.                                                                                                                                 |
-| `NODE_ENV`                      | no       | unset   | `production` marks a production deployment.                                                                                                |
+| Variable                        | Required | Default | Meaning                                                                                                                                         |
+| ------------------------------- | -------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                  | yes      | —       | PostgreSQL connection string, e.g. `postgresql://sunbula:sunbula@localhost:5432/sunbula`. Read by Prisma (migrations and the running app).      |
+| `JWT_SECRET`                    | yes      | —       | Secret that signs access tokens; at least 32 characters.                                                                                        |
+| `INVITE_PEPPER`                 | yes      | —       | Secret mixed into invite and transfer code hashes; at least 16 characters. Changing it invalidates every open invite and transfer code.         |
+| `APP_DOWNLOAD_URL`              | yes      | —       | URL of the app download page, placed in the WhatsApp invite message.                                                                            |
+| `AUTH_THROTTLE_LIMIT`           | no       | `10`    | Requests per minute per client IP across `POST /auth/login` and `/auth/redeem` (see [Rate limits](#rate-limits-and-proxies)).                   |
+| `AUTH_PHONE_THROTTLE_LIMIT`     | no       | `5`     | Requests per minute per phone number across `POST /auth/login` and `/auth/redeem`, and per account for `POST /me/password`.                     |
+| `TRUST_PROXY`                   | no       | `false` | `false`, `true` or the number of proxy hops in front of the API, passed to Express `trust proxy` (see [Rate limits](#rate-limits-and-proxies)). |
+| `FIREBASE_SERVICE_ACCOUNT_JSON` | no       | unset   | Firebase service account key (the JSON itself) for push notifications. Unset or empty: pushes are only logged, never sent.                      |
+| `OUTBOX_DISPATCH_ENABLED`       | no       | `true`  | `true` or `false`. Whether this instance dispatches the notification outbox every 10 seconds. The tests set `false`.                            |
+| `PORT`                          | no       | `3000`  | HTTP port.                                                                                                                                      |
+| `NODE_ENV`                      | no       | unset   | `production` marks a production deployment.                                                                                                     |
+
+## Rate limits and proxies
+
+- `POST /auth/login` and `POST /auth/redeem` guess a secret, so each request counts against two
+  one-minute budgets: one per client IP (`AUTH_THROTTLE_LIMIT`) and one per phone number
+  (`AUTH_PHONE_THROTTLE_LIMIT`; every format of a number shares it). Over either: 429
+  `TOO_MANY_REQUESTS`.
+- `POST /auth/refresh` and `POST /auth/logout` are not throttled: a refresh token is a 256-bit
+  random value that cannot be guessed, and the apps refresh every 15 minutes, so a shared address
+  (a reverse proxy, carrier NAT) must never starve them.
+- `POST /me/password` is throttled per signed-in account (`AUTH_PHONE_THROTTLE_LIMIT`), and
+  transfer code redeems per account (`AUTH_THROTTLE_LIMIT`).
+- The client IP is the socket address unless `TRUST_PROXY` says how many proxies sit in front of
+  the API. Behind a reverse proxy or PaaS router, set it to the number of hops (usually `1`): the
+  client IP is then read from `X-Forwarded-For`, so each client gets its own budget. `true`
+  trusts every hop, i.e. the left-most address, which a client can forge unless the outermost
+  proxy overwrites the header; prefer a number. Without a proxy keep `false`, otherwise any client
+  could pick a fresh budget by sending its own `X-Forwarded-For`.
+- The counters live in memory, per API instance.
 
 ## Running locally
 

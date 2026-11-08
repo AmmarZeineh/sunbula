@@ -4,6 +4,7 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import { ACCESS_TOKEN_VERIFIER } from '../../shared/application/access-token-verifier.port';
 import { RoleSourceRegistry } from '../../shared/application/role-source.registry';
 import { APP_CONFIG, type AppConfig } from '../../shared/infrastructure/config';
+import { THROTTLER } from '../../shared/presentation/scoped-throttler.guard';
 import { AccountByPhoneResolver } from './application/account-by-phone.resolver';
 import { AccountProfiles } from './application/account-profiles';
 import { AccountStatusService } from './application/account-status.service';
@@ -47,7 +48,11 @@ import { MeController } from './presentation/me.controller';
     }),
     ThrottlerModule.forRootAsync({
       inject: [APP_CONFIG],
-      useFactory: (config: AppConfig) => [{ ttl: 60_000, limit: config.authThrottleLimit }],
+      // Each ScopedThrottlerGuard counts against one entry, in buckets of its own.
+      useFactory: (config: AppConfig) => [
+        { name: THROTTLER.auth, ttl: 60_000, limit: config.authThrottleLimit },
+        { name: THROTTLER.person, ttl: 60_000, limit: config.authPhoneThrottleLimit },
+      ],
     }),
   ],
   controllers: [AuthController, MeController, AdminAccountsController],

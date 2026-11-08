@@ -7,12 +7,14 @@ const valid = {
 };
 
 describe('loadConfig', () => {
-  it('parses a valid environment with defaults: throttle 10, no FCM credentials, dispatch on', () => {
+  it('parses a valid environment with defaults: throttles 10 and 5, no proxy, no FCM, dispatch on', () => {
     expect(loadConfig(valid)).toEqual({
       jwtSecret: valid.JWT_SECRET,
       invitePepper: valid.INVITE_PEPPER,
       appDownloadUrl: valid.APP_DOWNLOAD_URL,
       authThrottleLimit: 10,
+      authPhoneThrottleLimit: 5,
+      trustProxy: false,
       firebaseServiceAccountJson: null,
       outboxDispatchEnabled: true,
       isProduction: false,
@@ -46,8 +48,28 @@ describe('loadConfig', () => {
     );
   });
 
-  it('coerces AUTH_THROTTLE_LIMIT', () => {
-    expect(loadConfig({ ...valid, AUTH_THROTTLE_LIMIT: '25' }).authThrottleLimit).toBe(25);
+  it('coerces AUTH_THROTTLE_LIMIT and AUTH_PHONE_THROTTLE_LIMIT', () => {
+    const config = loadConfig({
+      ...valid,
+      AUTH_THROTTLE_LIMIT: '25',
+      AUTH_PHONE_THROTTLE_LIMIT: '3',
+    });
+    expect(config.authThrottleLimit).toBe(25);
+    expect(config.authPhoneThrottleLimit).toBe(3);
+  });
+
+  it.each([
+    ['true', true],
+    ['false', false],
+    ['0', 0],
+    ['1', 1],
+    ['2', 2],
+  ] as const)('reads TRUST_PROXY=%s as %p', (raw, expected) => {
+    expect(loadConfig({ ...valid, TRUST_PROXY: raw }).trustProxy).toBe(expected);
+  });
+
+  it.each(['yes', 'loopback', '-1', '1.5', ''])('rejects TRUST_PROXY=%p', (raw) => {
+    expect(() => loadConfig({ ...valid, TRUST_PROXY: raw })).toThrow(/TRUST_PROXY/);
   });
 
   it.each(['JWT_SECRET', 'INVITE_PEPPER', 'APP_DOWNLOAD_URL'] as const)(

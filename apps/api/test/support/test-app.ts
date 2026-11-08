@@ -2,9 +2,10 @@ import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import path from 'node:path';
 import type { INestApplication, Provider, Type } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import { Client } from 'pg';
-import { configureApp } from '../../src/configure-app';
+import { configureApp, configureHttpServer } from '../../src/configure-app';
 import { AppModule } from '../../src/app.module';
 import { PrismaService } from '../../src/shared/infrastructure/prisma/prisma.service';
 
@@ -76,8 +77,10 @@ export async function createTestApp(
       builder = builder.overrideProvider(override.provide).useValue(override.useValue);
     }
     const moduleRef = await builder.compile();
-    app = moduleRef.createNestApplication();
-    configureApp(app);
+    const created = moduleRef.createNestApplication<NestExpressApplication>();
+    app = created;
+    configureApp(created);
+    configureHttpServer(created);
     await app.init();
   } catch (error) {
     await app?.close();

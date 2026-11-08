@@ -1,4 +1,13 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Patch, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Patch,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiNoContentResponse, ApiTags } from '@nestjs/swagger';
 import type { Actor } from '../../../shared/application/actor';
 import { ApiResponseBody } from '../../../shared/presentation/api-docs';
@@ -7,6 +16,7 @@ import { ChangePasswordUseCase } from '../application/change-password.use-case';
 import { GetMeUseCase } from '../application/get-me.use-case';
 import { UpdateMeUseCase } from '../application/update-me.use-case';
 import { ChangePasswordDto, MeResponseDto, UpdateMeDto } from './me.dto';
+import { PasswordChangeThrottlerGuard } from './password-change-throttler.guard';
 
 @ApiTags('me')
 @ApiBearerAuth('bearer')
@@ -32,6 +42,7 @@ export class MeController {
   }
 
   @Post('password')
+  @UseGuards(PasswordChangeThrottlerGuard)
   @ApiNoContentResponse()
   @HttpCode(HttpStatus.NO_CONTENT)
   password(@CurrentActor() actor: Actor, @Body() body: ChangePasswordDto): Promise<void> {
