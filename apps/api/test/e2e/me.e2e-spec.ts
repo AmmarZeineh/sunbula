@@ -1,8 +1,16 @@
 import { Controller, Get } from '@nestjs/common';
+import type { TransactionHost } from '@nestjs-cls/transactional';
+import type { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
+import { PrismaClient } from '@prisma/client';
 import request from 'supertest';
 import { createAdmin } from '../../src/cli/create-admin';
+import { CircleRoleSource } from '../../src/modules/circles/application/circle-role.source';
+import { PrismaCircleRepository } from '../../src/modules/circles/infrastructure/prisma-circle.repository';
+import { MosqueRoleSource } from '../../src/modules/mosques/application/mosque-role.source';
+import { PrismaMosqueRepository } from '../../src/modules/mosques/infrastructure/prisma-mosque.repository';
 import { AccessPolicy } from '../../src/shared/application/access-policy';
 import type { Actor } from '../../src/shared/application/actor';
+import { newId } from '../../src/shared/domain/ids';
 import { CurrentActor } from '../../src/shared/presentation/current-actor.decorator';
 import { bearer, login, seedAccount, seedLoggedIn } from '../support/auth-helpers';
 import { createTestApp, type TestApp } from '../support/test-app';
@@ -150,6 +158,168 @@ describe('/me and access policy', () => {
       .send({ currentPassword: user.password })
       .expect(400);
     expect(r.body.error.code).toBe('VALIDATION_FAILED');
+  });
+
+  describe('role summaries', () => {
+    let seq = 0;
+    const at = (): Date => new Date(Date.UTC(2026, 0, 1, 0, 0, seq++));
+
+    async function seedMosque(
+      managerAccountId: string,
+      name: string,
+      status: 'ACTIVE' | 'DEACTIVATED' = 'ACTIVE',
+    ) {
+      return t.prisma.mosque.create({
+        data: { id: newId(), name, status, managerAccountId, createdAt: at() },
+      });
+    }
+    async function seedCircle(
+      mosqueId: string,
+      teacherAccountId: string,
+      name: string,
+      options: { scheduleDays?: number[]; status?: 'ACTIVE' | 'ARCHIVED' } = {},
+    ) {
+      return t.prisma.circle.create({
+        data: {
+          id: newId(),
+          mosqueId,
+          teacherAccountId,
+          name,
+          scheduleDays: options.scheduleDays ?? [0, 2],
+          status: options.status ?? 'ACTIVE',
+          createdAt: at(),
+        },
+      });
+    }
+    async function seedStudent(
+      circle: { id: string; mosqueId: string } | null,
+      mosqueId: string,
+      status: 'ACTIVE' | 'INACTIVE' = 'ACTIVE',
+    ) {
+      await t.prisma.student.create({
+        data: {
+          id: newId(),
+          fullName: `Student ${seq}`,
+          status,
+          currentCircleId: circle?.id ?? null,
+          currentMosqueId: mosqueId,
+          createdAt: at(),
+        },
+      });
+    }
+    async function rolesOf(accessToken: string): Promise<unknown[]> {
+      const r = await http().get('/api/v1/me').set(bearer(accessToken)).expect(200);
+      return r.body.roles as unknown[];
+    }
+
+    it('me returns manager circle and student counts', async () => {
+      const manager = await seedLoggedIn(t, '+963944200101');
+      const teacher = await seedAccount(t, '+963944200102');
+      const mosque = await seedMosque(manager.accountId, 'Counted');
+      const empty = await seedMosque(manager.accountId, 'Empty');
+      const a = await seedCircle(mosque.id, teacher.accountId, 'A');
+      const b = await seedCircle(mosque.id, teacher.accountId, 'B');
+      await seedStudent(a, mosque.id);
+      await seedStudent(a, mosque.id);
+      await seedStudent(b, mosque.id);
+
+      expect(await rolesOf(manager.accessToken)).toEqual([
+        {
+          role: 'MANAGER',
+          mosqueId: mosque.id,
+          mosqueName: 'Counted',
+          activeCircleCount: 2,
+          activeStudentCount: 3,
+        },
+        {
+          role: 'MANAGER',
+          mosqueId: empty.id,
+          mosqueName: 'Empty',
+          activeCircleCount: 0,
+          activeStudentCount: 0,
+        },
+      ]);
+    });
+
+    it('counts ignore archived circles and inactive students', async () => {
+      const manager = await seedLoggedIn(t, '+963944200103');
+      const teacher = await seedAccount(t, '+963944200104');
+      const mosque = await seedMosque(manager.accountId, 'Filtered');
+      const other = await seedMosque(teacher.accountId, 'Elsewhere');
+      const active = await seedCircle(mosque.id, teacher.accountId, 'Active');
+      await seedCircle(mosque.id, teacher.accountId, 'Archived', { status: 'ARCHIVED' });
+      const elsewhere = await seedCircle(other.id, teacher.accountId, 'Elsewhere');
+      await seedStudent(active, mosque.id);
+      // Deactivated: keeps its last mosque, has no circle.
+      await seedStudent(null, mosque.id, 'INACTIVE');
+      // Another mosque's students do not count.
+      await seedStudent(elsewhere, other.id);
+
+      expect(await rolesOf(manager.accessToken)).toEqual([
+        expect.objectContaining({
+          mosqueId: mosque.id,
+          activeCircleCount: 1,
+          activeStudentCount: 1,
+        }),
+      ]);
+    });
+
+    it('me returns teacher schedule days', async () => {
+      const manager = await seedAccount(t, '+963944200105');
+      const teacher = await seedLoggedIn(t, '+963944200106');
+      const mosque = await seedMosque(manager.accountId, 'Scheduled');
+      const circle = await seedCircle(mosque.id, teacher.accountId, 'Weekly', {
+        scheduleDays: [1, 3, 6],
+      });
+
+      expect(await rolesOf(teacher.accessToken)).toEqual([
+        {
+          role: 'TEACHER',
+          circleId: circle.id,
+          circleName: 'Weekly',
+          mosqueId: mosque.id,
+          mosqueName: 'Scheduled',
+          scheduleDays: [1, 3, 6],
+        },
+      ]);
+    });
+
+    it('me does not issue a query per role entry', async () => {
+      // One account holding one MANAGER and one TEACHER role; another holding three of each.
+      const single = await seedLoggedIn(t, '+963944200107');
+      const many = await seedLoggedIn(t, '+963944200108');
+      const singleMosque = await seedMosque(single.accountId, 'Single');
+      await seedStudent(await seedCircle(singleMosque.id, single.accountId, 'S'), singleMosque.id);
+      for (const n of [1, 2, 3]) {
+        const mosque = await seedMosque(many.accountId, `Many ${n}`);
+        await seedStudent(await seedCircle(mosque.id, many.accountId, `M${n}`), mosque.id);
+      }
+
+      const statements: string[] = [];
+      const counting = new PrismaClient({
+        datasources: { db: { url: process.env['DATABASE_URL'] } },
+        log: [{ emit: 'event', level: 'query' }],
+      });
+      counting.$on('query', (e) => statements.push(e.query));
+      const txHost = { tx: counting } as unknown as TransactionHost<TransactionalAdapterPrisma>;
+      const sources = [
+        new MosqueRoleSource(new PrismaMosqueRepository(txHost)),
+        new CircleRoleSource(new PrismaCircleRepository(txHost)),
+      ];
+      try {
+        const queriesFor = async (accountId: string): Promise<number> => {
+          statements.length = 0;
+          const roles = await Promise.all(sources.map((s) => s.listRoles(accountId)));
+          expect(roles.flat()).toHaveLength(accountId === many.accountId ? 6 : 2);
+          return statements.length;
+        };
+        const forSingle = await queriesFor(single.accountId);
+        expect(forSingle).toBeGreaterThan(0);
+        expect(await queriesFor(many.accountId)).toBe(forSingle);
+      } finally {
+        await counting.$disconnect();
+      }
+    });
   });
 
   describe('create-admin CLI', () => {

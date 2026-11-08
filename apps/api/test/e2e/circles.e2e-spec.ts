@@ -218,13 +218,14 @@ describe('circles (manager)', () => {
     const roles = await rolesOf(managerB);
     expect(roles).toEqual(
       expect.arrayContaining([
-        { role: 'MANAGER', mosqueId: mosqueB.id, mosqueName: 'Mosque B' },
+        expect.objectContaining({ role: 'MANAGER', mosqueId: mosqueB.id, mosqueName: 'Mosque B' }),
         {
           role: 'TEACHER',
           circleId: body.circle.id,
           circleName: 'Manager circle',
           mosqueId: mosqueB.id,
           mosqueName: 'Mosque B',
+          scheduleDays: [6],
         },
       ]),
     );
@@ -243,6 +244,7 @@ describe('circles (manager)', () => {
       circleName: 'Moving',
       mosqueId: mosqueA.id,
       mosqueName: 'Mosque A',
+      scheduleDays: [1, 3],
     };
     expect(await rolesOf(managerA)).toContainEqual(teacherRole);
 

@@ -12,13 +12,23 @@ export type ChangePasswordRequest = z.infer<typeof changePasswordRequestSchema>;
 
 export const roleSchema = z.discriminatedUnion('role', [
   z.object({ role: z.literal('ADMIN') }),
-  z.object({ role: z.literal('MANAGER'), mosqueId: z.string(), mosqueName: z.string() }),
+  z.object({
+    role: z.literal('MANAGER'),
+    mosqueId: z.string(),
+    mosqueName: z.string(),
+    /** The mosque's ACTIVE circles. */
+    activeCircleCount: z.number().int(),
+    /** ACTIVE students whose current mosque is this one. */
+    activeStudentCount: z.number().int(),
+  }),
   z.object({
     role: z.literal('TEACHER'),
     circleId: z.string(),
     circleName: z.string(),
     mosqueId: z.string(),
     mosqueName: z.string(),
+    /** The circle's current weekdays, 0=Sunday..6=Saturday, ascending. */
+    scheduleDays: z.array(z.number().int()),
   }),
   z.object({
     role: z.literal('GUARDIAN'),

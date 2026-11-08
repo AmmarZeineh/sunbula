@@ -3,7 +3,7 @@ import { TransactionHost } from '@nestjs-cls/transactional';
 import type { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
 import type { Mosque as MosqueRow } from '@prisma/client';
 import { validate as isUuid } from 'uuid';
-import type { MosqueRepository } from '../application/mosque.repository.port';
+import type { ManagedMosqueSummary, MosqueRepository } from '../application/mosque.repository.port';
 import { Mosque } from '../domain/mosque';
 
 function toDomain(row: MosqueRow): Mosque {
@@ -44,12 +44,27 @@ export class PrismaMosqueRepository implements MosqueRepository {
     return rows.map(toDomain);
   }
 
-  async listActiveManagedBy(accountId: string): Promise<Mosque[]> {
+  async listActiveManagedBy(accountId: string): Promise<ManagedMosqueSummary[]> {
     const rows = await this.txHost.tx.mosque.findMany({
       where: { managerAccountId: accountId, status: 'ACTIVE' },
       orderBy: OLDEST_FIRST,
+      select: {
+        id: true,
+        name: true,
+        _count: {
+          select: {
+            circles: { where: { status: 'ACTIVE' } },
+            currentStudents: { where: { status: 'ACTIVE' } },
+          },
+        },
+      },
     });
-    return rows.map(toDomain);
+    return rows.map((r) => ({
+      mosqueId: r.id,
+      mosqueName: r.name,
+      activeCircleCount: r._count.circles,
+      activeStudentCount: r._count.currentStudents,
+    }));
   }
 
   async save(mosque: Mosque): Promise<void> {

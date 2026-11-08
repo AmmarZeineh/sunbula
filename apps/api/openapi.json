@@ -91,12 +91,24 @@
                     },
                     "mosqueName": {
                       "type": "string"
+                    },
+                    "activeCircleCount": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
+                    "activeStudentCount": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
                     }
                   },
                   "required": [
                     "role",
                     "mosqueId",
-                    "mosqueName"
+                    "mosqueName",
+                    "activeCircleCount",
+                    "activeStudentCount"
                   ],
                   "type": "object"
                 },
@@ -119,6 +131,14 @@
                     },
                     "mosqueName": {
                       "type": "string"
+                    },
+                    "scheduleDays": {
+                      "items": {
+                        "maximum": 9007199254740991,
+                        "minimum": -9007199254740991,
+                        "type": "integer"
+                      },
+                      "type": "array"
                     }
                   },
                   "required": [
@@ -126,7 +146,8 @@
                     "circleId",
                     "circleName",
                     "mosqueId",
-                    "mosqueName"
+                    "mosqueName",
+                    "scheduleDays"
                   ],
                   "type": "object"
                 },
@@ -761,12 +782,24 @@
                     },
                     "mosqueName": {
                       "type": "string"
+                    },
+                    "activeCircleCount": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
+                    "activeStudentCount": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
                     }
                   },
                   "required": [
                     "role",
                     "mosqueId",
-                    "mosqueName"
+                    "mosqueName",
+                    "activeCircleCount",
+                    "activeStudentCount"
                   ],
                   "type": "object"
                 },
@@ -789,6 +822,14 @@
                     },
                     "mosqueName": {
                       "type": "string"
+                    },
+                    "scheduleDays": {
+                      "items": {
+                        "maximum": 9007199254740991,
+                        "minimum": -9007199254740991,
+                        "type": "integer"
+                      },
+                      "type": "array"
                     }
                   },
                   "required": [
@@ -796,7 +837,8 @@
                     "circleId",
                     "circleName",
                     "mosqueId",
-                    "mosqueName"
+                    "mosqueName",
+                    "scheduleDays"
                   ],
                   "type": "object"
                 },
