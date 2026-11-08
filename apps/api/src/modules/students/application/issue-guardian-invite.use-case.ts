@@ -17,10 +17,10 @@ import { loadStudentForTeachingWrite } from './load-student';
 import { STUDENT_REPOSITORY, type StudentRepository } from './student.repository.port';
 
 /**
- * Reissues an active guardian's invite (first login or lost access); older codes stop working.
- * When the guardian's roles do not all lie in the student's mosque, no code is handed out:
- * withheld for a passwordless account (its open invite stays valid), 409 ACCOUNT_ALREADY_ACTIVE
- * for one with a password. Resetting a guardian with a password is for the manager only.
+ * Reissues the invite of an active guardian who has not set a password yet (first login); older
+ * codes stop working. 409 ACCOUNT_ALREADY_ACTIVE for a guardian with a password, whoever asks:
+ * only the platform admin resets passwords. When the guardian's roles do not all lie in the
+ * student's mosque, the code is withheld (its open invite stays valid).
  */
 @Injectable()
 export class IssueGuardianInviteUseCase {

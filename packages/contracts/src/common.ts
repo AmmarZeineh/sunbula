@@ -27,7 +27,11 @@ export const inviteWithheldSchema = z.literal(true);
 export const inviteWithheldResponseSchema = z.object({ inviteWithheld: inviteWithheldSchema });
 export type InviteWithheldResponse = z.infer<typeof inviteWithheldResponseSchema>;
 
-/** Explicit reissue endpoints: a fresh invite, or `{ inviteWithheld: true }`. */
+/**
+ * Explicit mosque-level reissue endpoints: a fresh invite, or `{ inviteWithheld: true }`, for an
+ * account that has no password yet. One with a password gets 409 ACCOUNT_ALREADY_ACTIVE: only
+ * the platform admin resets passwords.
+ */
 export const reissuedInviteResponseSchema = z.union([
   issuedInviteSchema,
   inviteWithheldResponseSchema,

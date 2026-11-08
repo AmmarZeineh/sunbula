@@ -337,32 +337,12 @@ describe('AccessPolicy', () => {
       }
     });
 
-    it('lets the manager reset an active account whose roles all lie in the mosque', async () => {
-      await expect(
-        policy.reissueInviteDecision(manager, active('guardian'), 'active'),
-      ).resolves.toBe('issue');
-      await expect(
-        policy.reissueInviteDecision(manager, active('teacher'), 'active'),
-      ).resolves.toBe('issue');
-    });
-
-    it('never lets a non-manager (the teacher) reset an active account', async () => {
-      await expectAlreadyActive(
-        policy.reissueInviteDecision(teacher, active('guardian'), 'active'),
-      );
-    });
-
-    it('refuses the manager for an active account with roles elsewhere or a platform admin', async () => {
-      await expectAlreadyActive(policy.reissueInviteDecision(manager, active('admin'), 'active'));
-      await expectAlreadyActive(
-        policy.reissueInviteDecision(manager, active('other-teacher'), 'active'),
-      );
-    });
-
-    it("refuses another mosque's manager", async () => {
-      await expectAlreadyActive(
-        policy.reissueInviteDecision(otherManager, active('guardian'), 'active'),
-      );
+    it('refuses everyone for an account with a password: resets go through the admin', async () => {
+      for (const actor of [manager, teacher, otherManager]) {
+        for (const target of ['guardian', 'teacher', 'admin', 'other-teacher', 'unknown']) {
+          await expectAlreadyActive(policy.reissueInviteDecision(actor, active(target), 'active'));
+        }
+      }
     });
   });
 

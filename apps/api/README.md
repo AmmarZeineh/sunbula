@@ -48,7 +48,12 @@ to start when a required variable is missing or invalid.
   trusts every hop, i.e. the left-most address, which a client can forge unless the outermost
   proxy overwrites the header; prefer a number. Without a proxy keep `false`, otherwise any client
   could pick a fresh budget by sending its own `X-Forwarded-For`.
-- The counters live in memory, per API instance.
+- The per-phone budget is shared by everyone who types that number, so repeated wrong attempts
+  by someone else can make its owner wait out the minute. This is accepted: it only delays the
+  owner by a minute and bounds guessing of their password.
+- The counters live in memory, per API instance. **Deploy a single API instance** until the
+  counters move to a shared store (e.g. Redis): with N instances behind a load balancer every
+  budget is effectively N times larger.
 
 ## Running locally
 
@@ -153,3 +158,8 @@ out or hit a deadlock; nothing was written, so the request may simply be retried
   `POST /students/:id/reactivate` (a circle of the same mosque; recorded as a STUDENT revision),
   or releases it to another mosque with a transfer code, whose redeem reactivates it. Guardians
   cannot release a deactivated student.
+- Mosque-level invite reissues (`POST /students/:id/guardians/:accountId/invite`,
+  `POST /circles/:id/teacher/invite`) only serve first logins: for an account that already has a
+  password they answer 409 `ACCOUNT_ALREADY_ACTIVE`, whoever asks, because a code lets its holder
+  set a new password. A user who lost their password is reset by the platform admin
+  (`POST /admin/accounts/:accountId/invite`, after `GET /admin/accounts?phone=`).
