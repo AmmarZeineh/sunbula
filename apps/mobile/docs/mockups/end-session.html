@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>سنبلة: إنهاء الجلسة</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@500;600;700&family=Readex+Pro:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --night:#0B3B2E;      /* mosque green, deep */
+    --emerald:#136B4C;    /* actions */
+    --leaf:#E2EEE7;       /* tints */
+    --ivory:#F5F7F2;      /* cool ivory ground, not cream */
+    --gold:#C29A4B;       /* illumination gold */
+    --gold-pale:#EADBB8;
+    --ink:#10231B;
+    --mute:#5F6F67;
+    --rule:#DCE4DF;
+    --rose:#B23A36;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{background:#E9EEEA;color:var(--ink);font-family:"Readex Pro",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1200px;margin:0 auto;padding:40px 16px 80px}
+  .intro{max-width:760px;margin-bottom:30px}
+  .intro h1{font-family:"Reem Kufi",sans-serif;font-weight:600;font-size:28px;color:var(--night);margin:0 0 10px;line-height:1.4}
+  .intro p{font-size:15px;line-height:1.85;color:var(--mute);margin:0 0 6px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:26px}
+  .opt{cursor:pointer;border-radius:26px;padding:16px 10px 22px;border:2px solid transparent;transition:border-color .15s,background .15s}
+  .opt:hover{background:rgba(255,255,255,.55)}
+  .opt.selected{border-color:var(--emerald);background:#fff}
+  .opt h2{font-family:"Reem Kufi",sans-serif;font-weight:600;font-size:19px;color:var(--night);margin:0 0 4px;padding:0 8px}
+  .opt .desc{font-size:13.5px;line-height:1.8;color:var(--mute);margin:0 0 16px;padding:0 8px;min-height:74px}
+
+  /* phone */
+  .phone{width:334px;margin:0 auto;border-radius:46px;padding:9px;background:#151a17;box-shadow:0 40px 70px -35px rgba(11,59,46,.55)}
+  .screen{border-radius:38px;overflow:hidden;background:var(--ivory);height:690px;position:relative;display:flex;flex-direction:column}
+
+  /* header: the one bold element — illuminated green band with an arch edge */
+  .hdr{position:relative;background:var(--night);color:var(--ivory);padding:10px 22px 34px;
+       clip-path:ellipse(120% 100% at 50% 0%)}
+  .hdr::before{content:"";position:absolute;inset:0;opacity:.13;
+       background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'%3E%3Cg fill='none' stroke='%23C29A4B' stroke-width='1'%3E%3Crect x='12' y='12' width='20' height='20'/%3E%3Crect x='12' y='12' width='20' height='20' transform='rotate(45 22 22)'/%3E%3Ccircle cx='22' cy='22' r='4'/%3E%3C/g%3E%3C/svg%3E");}
+  .hdr > *{position:relative}
+  .stat{display:flex;justify-content:space-between;font-size:11.5px;opacity:.75;height:28px;align-items:center}
+  .hdr .row1{display:flex;justify-content:space-between;align-items:flex-start;margin-top:8px}
+  .circle-name{font-family:"Reem Kufi",sans-serif;font-weight:600;font-size:24px;line-height:1.3}
+  .date{font-size:12.5px;opacity:.72;margin-top:2px}
+  .icon-btn{width:36px;height:36px;border-radius:12px;border:1px solid rgba(234,219,184,.35);display:grid;place-items:center}
+  .icon-btn svg{width:18px;height:18px;stroke:var(--gold-pale)}
+  .offline{display:inline-flex;align-items:center;gap:7px;margin-top:12px;font-size:11.5px;color:var(--gold-pale);border:1px solid rgba(194,154,75,.55);border-radius:999px;padding:4px 11px 4px 12px}
+  .offline svg{width:13px;height:13px;stroke:var(--gold)}
+  .steps{display:flex;gap:8px;margin-top:16px}
+  .step{flex:1;border-radius:12px;padding:8px 12px;font-size:12px;background:rgba(245,247,242,.08);color:rgba(245,247,242,.75);display:flex;justify-content:space-between;align-items:center}
+  .step b{font-weight:500}
+  .step.cur{background:var(--ivory);color:var(--night)}
+  .step.cur span{color:var(--emerald);font-weight:600}
+  .step .ok{color:var(--gold)}
+
+  /* next up */
+  .next{margin:-14px 16px 0;position:relative;z-index:2;background:#fff;border-radius:20px;padding:14px 16px;
+        box-shadow:0 18px 30px -22px rgba(11,59,46,.6);border:1px solid var(--rule);display:flex;align-items:center;gap:12px}
+  .mono{width:44px;height:44px;flex:none;display:grid;place-items:center;font-family:"Reem Kufi",sans-serif;font-weight:600;font-size:16px;color:var(--night);
+        background:var(--leaf);border-radius:14px;position:relative}
+  .mono.gold{background:var(--night);color:var(--gold-pale)}
+  .next .who{flex:1;min-width:0}
+  .next .lbl{font-size:11.5px;color:var(--mute)}
+  .next .nm{font-size:16px;font-weight:500;margin-top:1px}
+  .next .last{font-size:11.5px;color:var(--mute);margin-top:2px}
+  .go{background:var(--emerald);color:#fff;border-radius:14px;padding:11px 14px;font-size:13px;font-weight:500;white-space:nowrap}
+
+  .sec{padding:18px 20px 6px;display:flex;justify-content:space-between;font-size:12.5px;color:var(--mute)}
+  .sec b{color:var(--ink);font-weight:500}
+  .list{padding:0 16px}
+  .it{display:flex;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid var(--rule)}
+  .it:last-child{border-bottom:0}
+  .it .mono{width:38px;height:38px;border-radius:12px;font-size:14px}
+  .it .who{flex:1}
+  .it .nm{font-size:14px;font-weight:500}
+  .it .sub{font-size:11.5px;color:var(--mute);margin-top:1px}
+  .grade{font-size:12px;font-weight:500;color:var(--night);display:flex;align-items:center;gap:5px}
+  .grade svg{width:14px;height:14px;fill:var(--gold)}
+  .small-go{font-size:12px;color:var(--emerald);font-weight:500;border:1px solid var(--emerald);border-radius:10px;padding:6px 11px}
+
+  /* NAV A: floating dock */
+  .dock{position:absolute;left:50%;transform:translateX(-50%);bottom:18px;background:var(--night);border-radius:24px;padding:7px;display:flex;gap:4px;
+        box-shadow:0 18px 36px -14px rgba(11,59,46,.75)}
+  .dock .t{display:flex;align-items:center;gap:7px;padding:10px 14px;border-radius:18px;color:rgba(245,247,242,.6);font-size:12.5px}
+  .dock .t svg{width:20px;height:20px;stroke:currentColor}
+  .dock .t.on{background:var(--gold);color:var(--night);font-weight:600}
+
+  /* NAV B: arch bar */
+  .arch{margin-top:auto;position:relative;background:#fff;border-top:1px solid var(--rule);height:78px;display:flex;justify-content:space-around;align-items:flex-start;padding-top:12px}
+  .arch .t{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--mute);width:80px}
+  .arch .t svg{width:22px;height:22px;stroke:currentColor}
+  .arch .center{position:relative;top:-30px;color:var(--night);font-weight:600}
+  .arch .center .bubble{width:64px;height:72px;border-radius:32px 32px 18px 18px;background:var(--night);display:grid;place-items:center;
+        box-shadow:0 0 0 5px #fff,0 0 0 6px var(--gold-pale),0 14px 24px -10px rgba(11,59,46,.7)}
+  .arch .center .bubble svg{stroke:var(--gold);width:26px;height:26px}
+
+  /* NAV C: no bar, one action */
+  .action{margin-top:auto;padding:12px 16px 22px;background:linear-gradient(to top,var(--ivory) 70%,rgba(245,247,242,0))}
+  .action .btn{display:flex;justify-content:center;align-items:center;gap:8px;background:var(--night);color:var(--ivory);border-radius:18px;padding:15px;font-size:14px;font-weight:500}
+  .action .btn svg{width:17px;height:17px;stroke:var(--gold)}
+  .action .hint{text-align:center;font-size:11px;color:var(--mute);margin-top:8px}
+
+  .foot{margin-top:34px;text-align:center;color:var(--mute);font-size:14.5px;line-height:1.8}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head><body>
+<style>
+  .screen{height:690px}
+  .endrow{margin:14px 16px 0;display:flex;justify-content:center}
+  .endrow .btn{width:100%;text-align:center;border:1.5px solid var(--night);color:var(--night);border-radius:16px;padding:13px;font-size:13.5px;font-weight:500}
+  .banner{position:absolute;left:12px;right:12px;bottom:92px;background:var(--night);color:var(--ivory);border-radius:18px;padding:12px 14px;display:flex;align-items:center;gap:10px;
+          box-shadow:0 18px 30px -16px rgba(11,59,46,.8)}
+  .banner .tx{flex:1;font-size:12.5px;line-height:1.6}
+  .banner .tx b{display:block;font-size:13.5px;font-weight:500;color:var(--gold-pale)}
+  .banner .b{background:var(--gold);color:var(--night);border-radius:12px;padding:9px 12px;font-size:12.5px;font-weight:600;white-space:nowrap}
+  .steps3 .step{padding:8px 9px;font-size:11.5px}
+  .step.fin{background:transparent;border:1px dashed rgba(234,219,184,.55);color:var(--gold-pale);justify-content:center}
+  .faded{opacity:.45}
+  .sumwrap{padding:22px 20px 0}
+  .sumtitle{font-family:"Reem Kufi",sans-serif;font-weight:600;font-size:22px;color:var(--night);margin:0}
+  .sumsub{font-size:12.5px;color:var(--mute);margin-top:4px}
+  .tally{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}
+  .tally div{background:#fff;border:1px solid var(--rule);border-radius:14px;padding:10px;text-align:center}
+  .tally b{display:block;font-family:"Reem Kufi",sans-serif;font-size:22px;color:var(--night)}
+  .tally span{font-size:11px;color:var(--mute)}
+  .tally .warn b{color:var(--rose)}
+  .sumlist{margin-top:14px;font-size:12.5px;line-height:2;color:var(--ink)}
+  .sumlist .r{display:flex;justify-content:space-between;border-bottom:1px solid var(--rule);padding:4px 0}
+  .sumlist .r span{color:var(--mute)}
+  .sync{margin-top:14px;font-size:12px;color:var(--mute);display:flex;gap:8px;align-items:center}
+  .sync svg{width:15px;height:15px;stroke:var(--gold)}
+  .confirm{margin:16px 20px 0;background:var(--night);color:var(--ivory);border-radius:16px;padding:14px;text-align:center;font-size:14px;font-weight:500}
+  .back{margin:10px 20px 0;text-align:center;font-size:12.5px;color:var(--emerald)}
+  .note{max-width:760px;margin:40px auto 0;background:#fff;border-radius:22px;padding:20px 24px;border:1px solid var(--rule)}
+  .note h3{font-family:"Reem Kufi",sans-serif;font-weight:600;font-size:18px;color:var(--night);margin:0 0 8px}
+  .note p{font-size:14px;line-height:1.85;color:var(--mute);margin:0}
+  .center-phone{display:flex;justify-content:center;margin-top:20px}
+</style>
+
+<div class="wrap">
+  <div class="intro">
+    <h1>Three places for "end session"</h1>
+    <p>All three use the mihrab bar you chose. Each shows the moment two students are still waiting, so you can see how the button behaves before everyone has recited.</p>
+  </div>
+
+  <div class="grid">
+  <!-- 1 -->
+  <div class="opt" data-choice="list-end" onclick="toggleSelect(this)">
+    <h2>1. At the end of the list</h2>
+    <p class="desc">A quiet button after the last student. Always there, never in the way; the teacher scrolls down when class is over.</p>
+    <div class="phone"><div class="screen">
+      <div class="hdr">
+        <div class="stat"><span>9:41</span><span>100%</span></div>
+        <div class="row1"><div><div class="circle-name">حلقة الفجر</div><div class="date">الثلاثاء، ١٠ نوفمبر</div></div></div>
+        <div class="steps"><div class="step"><b>الحضور</b><span class="ok">٩ حاضرين</span></div><div class="step cur"><b>التسميع</b><span>٧ من ٩</span></div></div>
+      </div>
+      <div class="sec"><b>لم يسمّعوا بعد</b><span>٢</span></div>
+      <div class="list">
+        <div class="it"><div class="mono">يو</div><div class="who"><div class="nm">يوسف سامر</div><div class="sub">آخر مرة: عبس، صفحة ٥٨٥</div></div><div class="small-go">تسميع</div></div>
+        <div class="it"><div class="mono">مص</div><div class="who"><div class="nm">مصطفى علي</div><div class="sub">آخر مرة: النازعات، يُعاد</div></div><div class="small-go">تسميع</div></div>
+      </div>
+      <div class="sec"><b>سمّعوا اليوم</b><span>٧</span></div>
+      <div class="list">
+        <div class="it"><div class="mono">عم</div><div class="who"><div class="nm">عمر يوسف</div><div class="sub">النبأ، صفحة ٥٨٢</div></div><div class="grade"><svg viewBox="0 0 24 24"><path d="M12 2l2.6 6.4L21 9l-5 4.4L17.5 20 12 16.6 6.5 20 8 13.4 3 9l6.4-.6z"/></svg>ممتاز</div></div>
+      </div>
+      <div class="endrow"><div class="btn">إنهاء الجلسة</div></div>
+      <div class="arch">
+        <div class="t"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.7"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/></svg>الطلاب</div>
+        <div class="t center"><div class="bubble"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.7"><path d="M5 21V11a7 7 0 0 1 14 0v10M9 21v-5a3 3 0 0 1 6 0v5"/></svg></div>الحلقة</div>
+        <div class="t"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.7"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>حسابي</div>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- 2 -->
+  <div class="opt" data-choice="banner" onclick="toggleSelect(this)">
+    <h2>2. A card that rises when class winds down</h2>
+    <p class="desc">Floats above the bar when few students are left (here: two). If everyone has recited it says so; until then the teacher can still end early from the same card.</p>
+    <div class="phone"><div class="screen">
+      <div class="hdr">
+        <div class="stat"><span>9:41</span><span>100%</span></div>
+        <div class="row1"><div><div class="circle-name">حلقة الفجر</div><div class="date">الثلاثاء، ١٠ نوفمبر</div></div></div>
+        <div class="steps"><div class="step"><b>الحضور</b><span class="ok">٩ حاضرين</span></div><div class="step cur"><b>التسميع</b><span>٧ من ٩</span></div></div>
+      </div>
+      <div class="sec"><b>لم يسمّعوا بعد</b><span>٢</span></div>
+      <div class="list">
+        <div class="it"><div class="mono">يو</div><div class="who"><div class="nm">يوسف سامر</div><div class="sub">آخر مرة: عبس، صفحة ٥٨٥</div></div><div class="small-go">تسميع</div></div>
+        <div class="it"><div class="mono">مص</div><div class="who"><div class="nm">مصطفى علي</div><div class="sub">آخر مرة: النازعات، يُعاد</div></div><div class="small-go">تسميع</div></div>
+      </div>
+      <div class="banner"><div class="tx"><b>بقي طالبان</b>يمكنك إنهاء الجلسة الآن أو بعد تسميعهما</div><div class="b">إنهاء الجلسة</div></div>
+      <div class="arch">
+        <div class="t"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.7"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/></svg>الطلاب</div>
+        <div class="t center"><div class="bubble"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.7"><path d="M5 21V11a7 7 0 0 1 14 0v10M9 21v-5a3 3 0 0 1 6 0v5"/></svg></div>الحلقة</div>
+        <div class="t"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.7"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>حسابي</div>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- 3 -->
+  <div class="opt" data-choice="third-step" onclick="toggleSelect(this)">
+    <h2>3. A third step in the header</h2>
+    <p class="desc">The class becomes three steps: attendance, recitation, wrap-up. Tapping "الختام" opens the summary. Makes the shape of a class obvious from the first second.</p>
+    <div class="phone"><div class="screen">
+      <div class="hdr">
+        <div class="stat"><span>9:41</span><span>100%</span></div>
+        <div class="row1"><div><div class="circle-name">حلقة الفجر</div><div class="date">الثلاثاء، ١٠ نوفمبر</div></div></div>
+        <div class="steps steps3"><div class="step"><b>الحضور</b><span class="ok">✓</span></div><div class="step cur"><b>التسميع</b><span>٧ من ٩</span></div><div class="step fin">الختام</div></div>
+      </div>
+      <div class="sec"><b>لم يسمّعوا بعد</b><span>٢</span></div>
+      <div class="list">
+        <div class="it"><div class="mono">يو</div><div class="who"><div class="nm">يوسف سامر</div><div class="sub">آخر مرة: عبس، صفحة ٥٨٥</div></div><div class="small-go">تسميع</div></div>
+        <div class="it"><div class="mono">مص</div><div class="who"><div class="nm">مصطفى علي</div><div class="sub">آخر مرة: النازعات، يُعاد</div></div><div class="small-go">تسميع</div></div>
+      </div>
+      <div class="sec"><b>سمّعوا اليوم</b><span>٧</span></div>
+      <div class="list">
+        <div class="it"><div class="mono">عم</div><div class="who"><div class="nm">عمر يوسف</div><div class="sub">النبأ، صفحة ٥٨٢</div></div><div class="grade"><svg viewBox="0 0 24 24"><path d="M12 2l2.6 6.4L21 9l-5 4.4L17.5 20 12 16.6 6.5 20 8 13.4 3 9l6.4-.6z"/></svg>ممتاز</div></div>
+      </div>
+      <div class="arch">
+        <div class="t"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.7"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/></svg>الطلاب</div>
+        <div class="t center"><div class="bubble"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.7"><path d="M5 21V11a7 7 0 0 1 14 0v10M9 21v-5a3 3 0 0 1 6 0v5"/></svg></div>الحلقة</div>
+        <div class="t"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.7"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>حسابي</div>
+      </div>
+    </div></div>
+  </div>
+  </div>
+
+  <div class="note">
+    <h3>What ending could open (my suggestion, not decided)</h3>
+    <p>Whichever button you pick, ending could open this summary: who came, who recited, who didn't, and whether it has been sent yet. Nothing here is locked by ending; corrections still follow the 24-hour rule. Tell me if ending should do something more, or nothing at all.</p>
+  </div>
+  <div class="center-phone">
+    <div class="phone"><div class="screen">
+      <div class="hdr" style="padding-bottom:26px">
+        <div class="stat"><span>9:41</span><span>100%</span></div>
+        <div class="row1"><div><div class="circle-name">ختام الجلسة</div><div class="date">حلقة الفجر، الثلاثاء ١٠ نوفمبر</div></div></div>
+      </div>
+      <div class="sumwrap">
+        <div class="tally"><div><b>٩</b><span>حضروا</span></div><div><b>٧</b><span>سمّعوا</span></div><div class="warn"><b>٣</b><span>غابوا</span></div></div>
+        <div class="sumlist">
+          <div class="r">لم يسمّعوا<span>يوسف سامر، مصطفى علي</span></div>
+          <div class="r">غابوا<span>زيد محمد، علي حسن، سامي نور</span></div>
+          <div class="r">صفحات اليوم<span>١١ صفحة</span></div>
+        </div>
+        <div class="sync"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8"><path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5"/></svg>محفوظ على الهاتف، يُرسل للأهل عند الاتصال بالإنترنت</div>
+      </div>
+      <div class="confirm">تم</div>
+      <div class="back">العودة إلى التسميع</div>
+    </div></div>
+  </div>
+
+  <p class="foot">Which place for the button, and what should ending do?</p>
+</div>
+</body>
+</html>

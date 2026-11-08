@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>سنبلة: مسار التسميع</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Readex+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --green-900:#0A3D2B; --green-700:#0E5C3F; --green-500:#1F7A55; --green-100:#E3EFE8; --green-50:#F1F6F2;
+    --gold:#B48A3A; --gold-soft:#E9DCBC; --paper:#FBFAF5; --ink:#13211A; --muted:#5E6E65; --line:#D9E2DC;
+    --error:#A8322A; --error-soft:#F6E3E0; --warn:#9A6B12; --warn-soft:#F6ECD6;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{background:var(--green-50);color:var(--ink);font-family:"Readex Pro",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1180px;margin:0 auto;padding:48px 16px 80px}
+  header.intro{max-width:640px;margin-bottom:40px}
+  header.intro h1{font-size:30px;font-weight:600;line-height:1.35;margin:0 0 10px;color:var(--green-900)}
+  header.intro p{font-size:16px;line-height:1.8;color:var(--muted);margin:0}
+
+  .flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:32px}
+  .step h2{font-size:17px;font-weight:600;margin:0 0 4px;color:var(--green-900)}
+  .step .desc{font-size:14px;line-height:1.75;color:var(--muted);margin:0 0 18px;min-height:50px;max-width:42ch}
+  .stepno{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--green-700);color:#fff;font-size:13px;font-weight:600;margin-bottom:10px}
+
+  .phone{width:340px;margin:0 auto;border-radius:44px;padding:10px;background:#1a1f1c;box-shadow:0 30px 60px -30px rgba(10,61,43,.45)}
+  .screen{border-radius:36px;overflow:hidden;background:var(--paper);height:700px;display:flex;flex-direction:column;position:relative}
+  .status{height:40px;display:flex;align-items:center;justify-content:space-between;padding:0 26px;font-size:12px;font-weight:500;color:var(--muted)}
+
+  .page-head{display:flex;justify-content:space-between;align-items:center;padding:4px 20px 10px;font-size:12.5px;color:var(--muted)}
+  .page-head b{color:var(--green-900);font-weight:600;font-size:14px}
+  .mushaf{margin:0 14px;padding:6px;border-radius:6px;border:1.5px solid var(--gold);background:#fff}
+  .mushaf-in{border:1px solid var(--gold-soft);border-radius:3px;padding:12px 14px 14px}
+  .surah{text-align:center;font-family:"Amiri Quran",serif;font-size:17px;color:var(--green-900);border:1px solid var(--gold-soft);background:var(--green-50);border-radius:999px;padding:2px 0 6px;margin-bottom:6px}
+  .basmala{text-align:center;font-family:"Amiri Quran",serif;font-size:16px;margin-bottom:4px}
+  .verses{font-family:"Amiri Quran",serif;font-size:18.5px;line-height:2.25;text-align:justify;text-align-last:center}
+  .num{color:var(--gold);font-size:15px}
+  .m-forget{background:var(--error-soft);border-bottom:2px solid var(--error);border-radius:3px;padding:0 2px}
+  .m-tashkeel{background:var(--warn-soft);border-bottom:2px solid var(--warn);border-radius:3px;padding:0 2px}
+  .active{outline:2px solid var(--ink);outline-offset:2px}
+
+  .hint{font-size:12px;color:var(--muted);text-align:center;margin:12px 20px 0}
+  .bar{margin-top:auto;padding:14px 18px 22px;display:grid;grid-template-columns:1fr 1.3fr;gap:10px}
+  .btn{text-align:center;font-weight:500;font-size:14.5px;padding:14px;border-radius:16px}
+  .btn.ghost{border:1.5px solid var(--green-700);color:var(--green-700)}
+  .btn.primary{background:var(--green-700);color:#fff}
+
+  .sheet{position:absolute;inset-inline:0;bottom:0;background:#fff;border-radius:26px 26px 36px 36px;box-shadow:0 -14px 36px -18px rgba(10,61,43,.4);padding:10px 18px 24px}
+  .grab{width:38px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 14px}
+  .sheet .word{font-family:"Amiri Quran",serif;font-size:24px;text-align:center;margin-bottom:2px}
+  .sheet .where{text-align:center;font-size:12.5px;color:var(--muted);margin-bottom:16px}
+  .types{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+  .types span{font-size:14px;border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center}
+  .types .on{border-color:var(--warn);color:var(--warn);background:var(--warn-soft);font-weight:500}
+  .remove{text-align:center;font-size:13px;color:var(--muted)}
+
+  /* الملخص */
+  .sum-top{background:var(--green-900);color:#fff;padding:8px 22px 26px}
+  .sum-top .who{font-size:13px;color:#ffffffb0}
+  .sum-top h3{font-size:21px;font-weight:600;margin:6px 0 2px}
+  .sum-top .rng{font-family:"Amiri Quran",serif;font-size:17px;color:var(--gold-soft)}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:16px 18px 0}
+  .stat{background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px 6px;text-align:center}
+  .stat b{display:block;font-size:20px;font-weight:600;color:var(--green-900)}
+  .stat small{font-size:11.5px;color:var(--muted)}
+  .sec{padding:16px 18px 0}
+  .lbl{font-size:12.5px;color:var(--muted);margin:0 0 8px;font-weight:500}
+  .grade{display:grid;grid-template-columns:repeat(4,1fr);background:var(--green-100);border-radius:14px;padding:4px}
+  .grade span{text-align:center;font-size:12.5px;padding:10px 0;border-radius:10px;color:var(--green-900)}
+  .grade .on{background:var(--green-700);color:#fff;font-weight:500}
+  .note{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 14px;font-size:13.5px;line-height:1.7;color:var(--ink);min-height:70px}
+  .bar.one{grid-template-columns:1fr}
+
+  .legend{display:flex;gap:16px;justify-content:center;font-size:12px;color:var(--muted);margin-top:10px}
+  .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-inline-end:5px;vertical-align:-1px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="intro">
+    <h1>مسار التسميع، من أول صفحة لآخر الجلسة</h1>
+    <p>الأستاذ بيكبس بس على الكلمات اللي صار فيها شي، وبيحدد شو صار. التقييم العام بيكون مرة وحدة بآخر التسميع.</p>
+  </header>
+
+  <div class="flow">
+    <div class="step">
+      <span class="stepno">١</span>
+      <h2>الطالب عم يسمّع</h2>
+      <p class="desc">الصفحة نظيفة. الكلمات المعلّمة بلون حسب نوع الغلطة، وكل الباقي يعني ما في مشكلة.</p>
+      <div class="phone"><div class="screen">
+        <div class="status"><span>٤:٣٠</span><span>سنبلة</span></div>
+        <div class="page-head"><span>أحمد الخطيب</span><b>صفحة ٥٨٢</b><span>٢ أخطاء</span></div>
+        <div class="mushaf"><div class="mushaf-in">
+          <div class="surah">سُورَةُ النَّبَإِ</div>
+          <div class="basmala">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
+          <div class="verses">
+            عَمَّ يَتَسَاءَلُونَ <span class="num">﴿١﴾</span> عَنِ النَّبَإِ الْعَظِيمِ <span class="num">﴿٢﴾</span> الَّذِي هُمْ فِيهِ مُخْتَلِفُونَ <span class="num">﴿٣﴾</span> كَلَّا سَيَعْلَمُونَ <span class="num">﴿٤﴾</span> ثُمَّ كَلَّا سَيَعْلَمُونَ <span class="num">﴿٥﴾</span> أَلَمْ نَجْعَلِ الْأَرْضَ مِهَادًا <span class="num">﴿٦﴾</span> وَالْجِبَالَ أَوْتَادًا <span class="num">﴿٧﴾</span> وَخَلَقْنَاكُمْ أَزْوَاجًا <span class="num">﴿٨﴾</span> وَجَعَلْنَا نَوْمَكُمْ <span class="m-forget">سُبَاتًا</span> <span class="num">﴿٩﴾</span> وَجَعَلْنَا اللَّيْلَ لِبَاسًا <span class="num">﴿١٠﴾</span> وَجَعَلْنَا النَّهَارَ مَعَاشًا <span class="num">﴿١١﴾</span> وَبَنَيْنَا فَوْقَكُمْ سَبْعًا شِدَادًا <span class="num">﴿١٢﴾</span> وَجَعَلْنَا سِرَاجًا وَهَّاجًا <span class="num">﴿١٣﴾</span> وَأَنزَلْنَا مِنَ <span class="m-tashkeel">الْمُعْصِرَاتِ</span> مَاءً ثَجَّاجًا <span class="num">﴿١٤﴾</span>
+          </div>
+        </div></div>
+        <div class="legend"><span><i style="background:var(--error)"></i>نسيان</span><span><i style="background:var(--warn)"></i>تشكيل</span></div>
+        <div class="bar"><div class="btn ghost">الصفحة التالية</div><div class="btn primary">إنهاء التسميع</div></div>
+      </div></div>
+    </div>
+
+    <div class="step">
+      <span class="stepno">٢</span>
+      <h2>كبسة على كلمة</h2>
+      <p class="desc">بتطلع لوحة صغيرة فيها أنواع الغلط بس. ما في تقييم هون.</p>
+      <div class="phone"><div class="screen">
+        <div class="status"><span>٤:٣٠</span><span>سنبلة</span></div>
+        <div class="page-head"><span>أحمد الخطيب</span><b>صفحة ٥٨٢</b><span>٢ أخطاء</span></div>
+        <div class="mushaf"><div class="mushaf-in">
+          <div class="surah">سُورَةُ النَّبَإِ</div>
+          <div class="verses">
+            أَلَمْ نَجْعَلِ الْأَرْضَ مِهَادًا <span class="num">﴿٦﴾</span> وَالْجِبَالَ أَوْتَادًا <span class="num">﴿٧﴾</span> وَخَلَقْنَاكُمْ أَزْوَاجًا <span class="num">﴿٨﴾</span> وَجَعَلْنَا نَوْمَكُمْ <span class="m-forget">سُبَاتًا</span> <span class="num">﴿٩﴾</span> وَجَعَلْنَا اللَّيْلَ لِبَاسًا <span class="num">﴿١٠﴾</span> وَجَعَلْنَا النَّهَارَ مَعَاشًا <span class="num">﴿١١﴾</span> وَبَنَيْنَا فَوْقَكُمْ سَبْعًا شِدَادًا <span class="num">﴿١٢﴾</span> وَجَعَلْنَا سِرَاجًا وَهَّاجًا <span class="num">﴿١٣﴾</span> وَأَنزَلْنَا مِنَ <span class="m-tashkeel active">الْمُعْصِرَاتِ</span> مَاءً ثَجَّاجًا <span class="num">﴿١٤﴾</span>
+          </div>
+        </div></div>
+        <div class="sheet">
+          <div class="grab"></div>
+          <div class="word">الْمُعْصِرَاتِ</div>
+          <div class="where">آية ١٤، شو صار؟</div>
+          <div class="types"><span>نسيان</span><span class="on">تشكيل</span><span>لفظ</span><span>تردّد</span><span>تجويد</span><span>تلقين</span></div>
+          <div class="remove">إلغاء التعليم</div>
+        </div>
+      </div></div>
+    </div>
+
+    <div class="step">
+      <span class="stepno">٣</span>
+      <h2>آخر التسميع</h2>
+      <p class="desc">ملخص الجلسة، والأستاذ بيعطي تقييم واحد للتسميع كله، ممكن مع ملاحظة، وبعدين بيوصل للأهل.</p>
+      <div class="phone"><div class="screen">
+        <div class="status" style="background:var(--green-900);color:#fff"><span>٤:٣٨</span><span>سنبلة</span></div>
+        <div class="sum-top">
+          <div class="who">أحمد الخطيب، حلقة الفاروق</div>
+          <h3>تسميع اليوم</h3>
+          <div class="rng">النبأ ١ إلى النبأ ٣٠</div>
+        </div>
+        <div class="stats">
+          <div class="stat"><b>٢</b><small>صفحات</small></div>
+          <div class="stat"><b>٣</b><small>أخطاء</small></div>
+          <div class="stat"><b>١</b><small>نسيان</small></div>
+        </div>
+        <div class="sec">
+          <p class="lbl">التقييم العام</p>
+          <div class="grade"><span>ممتاز</span><span class="on">جيد جداً</span><span>جيد</span><span>يُعاد</span></div>
+        </div>
+        <div class="sec">
+          <p class="lbl">ملاحظة للأهل (اختياري)</p>
+          <div class="note">ما شاء الله، تحسّن واضح. بدّه يراجع آخر النبأ قبل الجلسة الجاية.</div>
+        </div>
+        <div class="bar one"><div class="btn primary">حفظ وإرسال للأهل</div></div>
+      </div></div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

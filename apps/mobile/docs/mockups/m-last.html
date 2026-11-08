@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>سنبلة: المتابعة والحساب</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@500;600;700&family=Readex+Pro:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --night:#0B3B2E;      /* mosque green, deep */
+    --emerald:#136B4C;    /* actions */
+    --leaf:#E2EEE7;       /* tints */
+    --ivory:#F5F7F2;      /* cool ivory ground, not cream */
+    --gold:#C29A4B;       /* illumination gold */
+    --gold-pale:#EADBB8;
+    --ink:#10231B;
+    --mute:#5F6F67;
+    --rule:#DCE4DF;
+    --rose:#B23A36;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{background:#E9EEEA;color:var(--ink);font-family:"Readex Pro",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1200px;margin:0 auto;padding:40px 16px 80px}
+  .intro{max-width:760px;margin-bottom:30px}
+  .intro h1{font-family:"Reem Kufi",sans-serif;font-weight:600;font-size:28px;color:var(--night);margin:0 0 10px;line-height:1.4}
+  .intro p{font-size:15px;line-height:1.85;color:var(--mute);margin:0 0 6px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:26px}
+  .opt{cursor:pointer;border-radius:26px;padding:16px 10px 22px;border:2px solid transparent;transition:border-color .15s,background .15s}
+  .opt:hover{background:rgba(255,255,255,.55)}
+  .opt.selected{border-color:var(--emerald);background:#fff}
+  .opt h2{font-family:"Reem Kufi",sans-serif;font-weight:600;font-size:19px;color:var(--night);margin:0 0 4px;padding:0 8px}
+  .opt .desc{font-size:13.5px;line-height:1.8;color:var(--mute);margin:0 0 16px;padding:0 8px;min-height:74px}
+
+  /* phone */
+  .phone{width:334px;margin:0 auto;border-radius:46px;padding:9px;background:#151a17;box-shadow:0 40px 70px -35px rgba(11,59,46,.55)}
+  .screen{border-radius:38px;overflow:hidden;background:var(--ivory);height:690px;position:relative;display:flex;flex-direction:column}
+
+  /* header: the one bold element — illuminated green band with an arch edge */
+  .hdr{position:relative;background:var(--night);color:var(--ivory);padding:10px 22px 34px;
+       clip-path:ellipse(120% 100% at 50% 0%)}
+  .hdr::before{content:"";position:absolute;inset:0;opacity:.13;
+       background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'%3E%3Cg fill='none' stroke='%23C29A4B' stroke-width='1'%3E%3Crect x='12' y='12' width='20' height='20'/%3E%3Crect x='12' y='12' width='20' height='20' transform='rotate(45 22 22)'/%3E%3Ccircle cx='22' cy='22' r='4'/%3E%3C/g%3E%3C/svg%3E");}
+  .hdr > *{position:relative}
+  .stat{display:flex;justify-content:space-between;font-size:11.5px;opacity:.75;height:28px;align-items:center}
+  .hdr .row1{display:flex;justify-content:space-between;align-items:flex-start;margin-top:8px}
+  .circle-name{font-family:"Reem Kufi",sans-serif;font-weight:600;font-size:24px;line-height:1.3}
+  .date{font-size:12.5px;opacity:.72;margin-top:2px}
+  .icon-btn{width:36px;height:36px;border-radius:12px;border:1px solid rgba(234,219,184,.35);display:grid;place-items:center}
+  .icon-btn svg{width:18px;height:18px;stroke:var(--gold-pale)}
+  .offline{display:inline-flex;align-items:center;gap:7px;margin-top:12px;font-size:11.5px;color:var(--gold-pale);border:1px solid rgba(194,154,75,.55);border-radius:999px;padding:4px 11px 4px 12px}
+  .offline svg{width:13px;height:13px;stroke:var(--gold)}
+  .steps{display:flex;gap:8px;margin-top:16px}
+  .step{flex:1;border-radius:12px;padding:8px 12px;font-size:12px;background:rgba(245,247,242,.08);color:rgba(245,247,242,.75);display:flex;justify-content:space-between;align-items:center}
+  .step b{font-weight:500}
+  .step.cur{background:var(--ivory);color:var(--night)}
+  .step.cur span{color:var(--emerald);font-weight:600}
+  .step .ok{color:var(--gold)}
+
+  /* next up */
+  .next{margin:-14px 16px 0;position:relative;z-index:2;background:#fff;border-radius:20px;padding:14px 16px;
+        box-shadow:0 18px 30px -22px rgba(11,59,46,.6);border:1px solid var(--rule);display:flex;align-items:center;gap:12px}
+  .mono{width:44px;height:44px;flex:none;display:grid;place-items:center;font-family:"Reem Kufi",sans-serif;font-weight:600;font-size:16px;color:var(--night);
+        background:var(--leaf);border-radius:14px;position:relative}
+  .mono.gold{background:var(--night);color:var(--gold-pale)}
+  .next .who{flex:1;min-width:0}
+  .next .lbl{font-size:11.5px;color:var(--mute)}
+  .next .nm{font-size:16px;font-weight:500;margin-top:1px}
+  .next .last{font-size:11.5px;color:var(--mute);margin-top:2px}
+  .go{background:var(--emerald);color:#fff;border-radius:14px;padding:11px 14px;font-size:13px;font-weight:500;white-space:nowrap}
+
+  .sec{padding:18px 20px 6px;display:flex;justify-content:space-between;font-size:12.5px;color:var(--mute)}
+  .sec b{color:var(--ink);font-weight:500}
+  .list{padding:0 16px}
+  .it{display:flex;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid var(--rule)}
+  .it:last-child{border-bottom:0}
+  .it .mono{width:38px;height:38px;border-radius:12px;font-size:14px}
+  .it .who{flex:1}
+  .it .nm{font-size:14px;font-weight:500}
+  .it .sub{font-size:11.5px;color:var(--mute);margin-top:1px}
+  .grade{font-size:12px;font-weight:500;color:var(--night);display:flex;align-items:center;gap:5px}
+  .grade svg{width:14px;height:14px;fill:var(--gold)}
+  .small-go{font-size:12px;color:var(--emerald);font-weight:500;border:1px solid var(--emerald);border-radius:10px;padding:6px 11px}
+
+  /* NAV A: floating dock */
+  .dock{position:absolute;left:50%;transform:translateX(-50%);bottom:18px;background:var(--night);border-radius:24px;padding:7px;display:flex;gap:4px;
+        box-shadow:0 18px 36px -14px rgba(11,59,46,.75)}
+  .dock .t{display:flex;align-items:center;gap:7px;padding:10px 14px;border-radius:18px;color:rgba(245,247,242,.6);font-size:12.5px}
+  .dock .t svg{width:20px;height:20px;stroke:currentColor}
+  .dock .t.on{background:var(--gold);color:var(--night);font-weight:600}
+
+  /* NAV B: arch bar */
+  .arch{margin-top:auto;position:relative;background:#fff;border-top:1px solid var(--rule);height:78px;display:flex;justify-content:space-around;align-items:flex-start;padding-top:12px}
+  .arch .t{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--mute);width:80px}
+  .arch .t svg{width:22px;height:22px;stroke:currentColor}
+  .arch .center{position:relative;top:-30px;color:var(--night);font-weight:600}
+  .arch .center .bubble{width:64px;height:72px;border-radius:32px 32px 18px 18px;background:var(--night);display:grid;place-items:center;
+        box-shadow:0 0 0 5px #fff,0 0 0 6px var(--gold-pale),0 14px 24px -10px rgba(11,59,46,.7)}
+  .arch .center .bubble svg{stroke:var(--gold);width:26px;height:26px}
+
+  /* NAV C: no bar, one action */
+  .action{margin-top:auto;padding:12px 16px 22px;background:linear-gradient(to top,var(--ivory) 70%,rgba(245,247,242,0))}
+  .action .btn{display:flex;justify-content:center;align-items:center;gap:8px;background:var(--night);color:var(--ivory);border-radius:18px;padding:15px;font-size:14px;font-weight:500}
+  .action .btn svg{width:17px;height:17px;stroke:var(--gold)}
+  .action .hint{text-align:center;font-size:11px;color:var(--mute);margin-top:8px}
+
+  .foot{margin-top:34px;text-align:center;color:var(--mute);font-size:14.5px;line-height:1.8}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head><body>
+<style>
+  .intro,.opt h2,.opt .desc,.foot{direction:ltr;text-align:left}
+  .screen{height:690px}
+  .back{width:34px;height:34px;border-radius:11px;border:1px solid rgba(234,219,184,.35);display:grid;place-items:center;color:var(--gold-pale);font-size:15px}
+  .tag-r{font-size:11.5px;color:var(--rose);white-space:nowrap}
+  .tag-m{font-size:11.5px;color:var(--mute);white-space:nowrap}
+  .secnote{font-size:11px;color:var(--mute);padding:0 20px 2px;margin-top:-4px}
+  .lift{margin:-18px 16px 0;position:relative;z-index:2;background:#fff;border-radius:20px;padding:12px 14px;box-shadow:0 18px 30px -22px rgba(11,59,46,.6);border:1px solid var(--rule)}
+  .tally3{display:grid;grid-template-columns:repeat(3,1fr);text-align:center}
+  .tally3 div+div{border-inline-start:1px solid var(--rule)}
+  .tally3 b{display:block;font-family:"Reem Kufi",sans-serif;font-size:22px;color:var(--night)}
+  .tally3 span{font-size:10.5px;color:var(--mute)}
+  .tally3 .r b{color:var(--rose)}
+
+  .form{padding:16px 18px 0}
+  .field{margin-bottom:12px}
+  .field label{display:block;font-size:12px;color:var(--mute);margin-bottom:6px}
+  .ltr{direction:ltr;unicode-bidi:isolate}
+  .code{display:flex;gap:5px;direction:ltr;justify-content:center}
+  .code span{width:30px;height:42px;border:1px solid var(--rule);border-radius:10px;display:grid;place-items:center;font-size:17px;font-weight:600;background:#fff;color:var(--night)}
+  .radio{background:#fff;border:1px solid var(--rule);border-radius:16px;overflow:hidden}
+  .radio div{display:flex;justify-content:space-between;align-items:center;padding:11px 14px;font-size:13px;border-bottom:1px solid var(--rule)}
+  .radio div:last-child{border-bottom:0}
+  .radio div small{color:var(--mute);font-size:11px;display:block}
+  .radio i{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--rule);flex:none}
+  .radio .on{background:var(--leaf)}
+  .radio .on i{border:5px solid var(--emerald)}
+  .cta{margin:0 18px;background:var(--night);color:var(--ivory);border-radius:16px;padding:14px;text-align:center;font-size:14px;font-weight:500}
+  .bottom{margin-top:auto;padding:0 0 22px}
+  .info{margin:12px 18px 0;background:var(--leaf);border-radius:14px;padding:10px 12px;font-size:11.5px;color:var(--night);line-height:1.75}
+
+  .codecard{margin:-34px 16px 0;position:relative;z-index:2;background:#fff;border-radius:22px;padding:16px;box-shadow:0 18px 30px -22px rgba(11,59,46,.6);border:1px solid var(--rule)}
+  .codecard .code span{background:var(--ivory)}
+  .exp{text-align:center;font-size:11.5px;color:var(--mute);margin-top:10px}
+  .steps-list{margin:14px 18px 0;font-size:12.5px;line-height:1.9;color:var(--ink)}
+  .steps-list div{display:flex;gap:10px}
+  .steps-list b{width:22px;height:22px;flex:none;border-radius:8px;background:var(--leaf);color:var(--emerald);display:grid;place-items:center;font-size:12px;margin-top:3px}
+  .outline{margin:10px 18px 0;text-align:center;border:1.5px solid var(--night);color:var(--night);border-radius:16px;padding:12px;font-size:13px;font-weight:500}
+
+  /* account */
+  .acc{display:flex;align-items:center;gap:12px;margin-top:6px}
+  .acc .mono{width:50px;height:50px;border-radius:16px;font-size:18px;background:var(--gold-pale);color:var(--night)}
+  .acc .nm{font-family:"Reem Kufi",sans-serif;font-weight:600;font-size:21px}
+  .acc .sb{font-size:12px;opacity:.75}
+  .unsent{margin:-18px 16px 0;position:relative;z-index:2;background:#fff;border-radius:20px;padding:12px 14px;box-shadow:0 18px 30px -22px rgba(11,59,46,.6);border:1.5px solid var(--gold)}
+  .unsent h4{margin:0;font-size:14px;font-weight:500;display:flex;justify-content:space-between;align-items:center}
+  .unsent h4 span{white-space:nowrap;font-size:12px;color:var(--emerald);font-weight:500;border:1px solid var(--emerald);border-radius:10px;padding:5px 10px}
+  .unsent p{margin:3px 0 0;font-size:11.5px;color:var(--mute);line-height:1.7}
+  .failed{margin-top:10px;background:#F6E3E0;border-radius:12px;padding:8px 10px;font-size:11.5px;color:var(--rose);line-height:1.7}
+  .failed b{display:block;font-weight:500}
+  .failed .retry{color:var(--night);font-weight:500;text-decoration:underline}
+  .menu{margin:12px 16px 0;background:#fff;border:1px solid var(--rule);border-radius:18px;overflow:hidden}
+  .menu div{display:flex;justify-content:space-between;align-items:center;padding:13px 14px;font-size:13px;border-bottom:1px solid var(--rule)}
+  .menu div:last-child{border-bottom:0}
+  .menu div span{color:var(--mute);font-size:11.5px}
+  .menu .out{color:var(--mute)}
+  .menu .out span{color:var(--rose)}
+
+  /* states */
+  .empty{text-align:center;padding:14px 30px 0}
+  .empty .art{width:64px;height:72px;margin:0 auto;border-radius:42px 42px 20px 20px;border:1.5px dashed var(--gold);display:grid;place-items:center;color:var(--gold);font-size:30px}
+  .empty h3{font-family:"Reem Kufi",sans-serif;font-weight:600;font-size:19px;color:var(--night);margin:14px 0 4px}
+  .empty p{font-size:12.5px;color:var(--mute);line-height:1.8;margin:0 0 10px}
+  .empty .btn{display:inline-block;background:var(--night);color:var(--ivory);border-radius:14px;padding:11px 18px;font-size:13px;font-weight:500}
+  .skel{padding:6px 16px 0}
+  .skel .row{display:flex;gap:12px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--rule)}
+  .skel i{display:block;border-radius:8px;background:linear-gradient(90deg,#E6ECE8,#F0F4F1,#E6ECE8)}
+  .err{margin:10px 16px 0;background:#fff;border:1px solid var(--rule);border-radius:18px;padding:12px 14px;display:flex;gap:10px;align-items:center}
+  .err .tx{flex:1;font-size:12px;color:var(--mute);line-height:1.7}
+  .err .tx b{display:block;color:var(--ink);font-size:13.5px;font-weight:500}
+  .err .b{border:1.5px solid var(--emerald);color:var(--emerald);border-radius:12px;padding:8px 12px;font-size:12.5px;font-weight:500;white-space:nowrap}
+  .divider{font-size:11px;color:var(--mute);text-align:center;margin:10px 0 0;letter-spacing:.2px}
+</style>
+
+<div class="wrap">
+  <div class="intro">
+    <h1>Follow-up, moving a student, account, and states</h1>
+    <p>Set 6, the last one. The manager's "needs follow-up" list, moving a student to another mosque (both sides), the account screen with the unsent-records rule, and how empty, loading and error screens look.</p>
+  </div>
+  <div class="grid">
+
+  <!-- A: needs attention -->
+  <div class="opt" data-choice="attention" onclick="toggleSelect(this)">
+    <h2>Needs follow-up</h2>
+    <p class="desc">Opened from the line on the manager's home. Three groups, from the rules already in the system: no recitation for two weeks, three or more absences in a month, and class days with nothing recorded this past week. Tapping a row opens that student or circle.</p>
+    <div class="phone"><div class="screen">
+      <div class="hdr" style="padding-bottom:40px">
+        <div class="stat"><span>9:41</span><span>100%</span></div>
+        <div class="row1"><div><div class="circle-name">يحتاج متابعة</div><div class="date">مسجد الإيمان</div></div><div class="back">→</div></div>
+      </div>
+      <div class="lift"><div class="tally3"><div><b>٤</b><span>بلا تسميع</span></div><div class="r"><b>٣</b><span>غياب متكرر</span></div><div><b>١</b><span>جلسة لم تُسجَّل</span></div></div></div>
+      <div class="sec"><b>لم يسمّعوا منذ أسبوعين</b><span>٤</span></div>
+      <div class="list">
+        <div class="it"><div class="mono">زي</div><div class="who"><div class="nm">زيد محمد</div><div class="sub">حلقة الفجر</div></div><div class="tag-m">منذ ١٦ يومًا</div></div>
+        <div class="it"><div class="mono">را</div><div class="who"><div class="nm">رامي حسن</div><div class="sub">حلقة العصر</div></div><div class="tag-m">لم يسمّع بعد</div></div>
+      </div>
+      <div class="sec"><b>غياب متكرر</b><span>آخر ٣٠ يومًا</span></div>
+      <div class="list">
+        <div class="it"><div class="mono">عل</div><div class="who"><div class="nm">علي حسن</div><div class="sub">حلقة الفجر</div></div><div class="tag-r">٥ مرات</div></div>
+      </div>
+      <div class="sec"><b>جلسات لم تُسجَّل</b><span>آخر ٧ أيام</span></div>
+      <div class="list">
+        <div class="it"><div class="mono" style="background:var(--night);color:var(--gold-pale)">ع</div><div class="who"><div class="nm">حلقة العصر</div><div class="sub">السبت ٧ نوفمبر</div></div><div class="tag-m">‹</div></div>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- B: create transfer code -->
+  <div class="opt" data-choice="transfer-out" onclick="toggleSelect(this)">
+    <h2>Moving a student: the code</h2>
+    <p class="desc">From the student's page, "نقل إلى مسجد آخر". Only the manager can make this code. It is shown once, works for 7 days and one use. The student stays here until the other mosque uses it; then their history goes with them.</p>
+    <div class="phone"><div class="screen">
+      <div class="hdr" style="padding-bottom:52px">
+        <div class="stat"><span>9:41</span><span>100%</span></div>
+        <div class="row1"><div><div class="circle-name">نقل ياسر</div><div class="date">إلى مسجد آخر</div></div><div class="back">✕</div></div>
+      </div>
+      <div class="codecard">
+        <div class="code"><span>T</span><span>R</span><span>7</span><span>K</span><span>2</span><span>P</span><span>9</span><span>X</span></div>
+        <div class="exp">صالح لمدة ٧ أيام، لمرة واحدة</div>
+      </div>
+      <div class="steps-list">
+        <div><b>١</b>أرسل الرمز إلى مدير المسجد الجديد أو إلى ولي الأمر</div>
+        <div><b>٢</b>يُدخل مدير المسجد الجديد الرمز ويختار حلقة</div>
+        <div><b>٣</b>ينتقل ياسر مع سجله كاملًا</div>
+      </div>
+      <div class="outline">مشاركة الرمز</div>
+      <div class="info">لن يظهر الرمز مرة أخرى. إنشاء رمز جديد يُلغي هذا الرمز.</div>
+      <div class="bottom"><div style="text-align:center;font-size:12.5px;color:var(--emerald)">تم</div></div>
+    </div></div>
+  </div>
+
+  <!-- C: redeem -->
+  <div class="opt" data-choice="transfer-in" onclick="toggleSelect(this)">
+    <h2>Moving a student: receiving</h2>
+    <p class="desc">The new mosque's manager, from the "+" on their home: "استقبال طالب من مسجد آخر". Type the code, choose the circle, done. Dashes and spaces in the code don't matter.</p>
+    <div class="phone"><div class="screen">
+      <div class="hdr" style="padding-bottom:28px">
+        <div class="stat"><span>9:41</span><span>100%</span></div>
+        <div class="row1"><div><div class="circle-name">استقبال طالب</div><div class="date">من مسجد آخر</div></div><div class="back">✕</div></div>
+      </div>
+      <div class="form">
+        <div class="field"><label>رمز النقل</label><div class="code"><span>T</span><span>R</span><span>7</span><span>K</span><span>2</span><span>P</span><span>9</span><span>X</span></div></div>
+        <div class="field"><label>الحلقة</label>
+          <div class="radio">
+            <div class="on"><span>حلقة الفجر<small>الأستاذ أحمد سعيد، ١٢ طالبًا</small></span><i></i></div>
+            <div><span>حلقة العصر<small>الأستاذ محمود ناصر، ٩ طلاب</small></span><i></i></div>
+            <div><span>حلقة المغرب<small>الأستاذ سامر علي، ١٤ طالبًا</small></span><i></i></div>
+          </div>
+        </div>
+      </div>
+      <div class="bottom"><div class="cta">استقبال الطالب</div></div>
+    </div></div>
+  </div>
+
+  <!-- D: account -->
+  <div class="opt" data-choice="account" onclick="toggleSelect(this)">
+    <h2>Account, with unsent records</h2>
+    <p class="desc">حسابي. When records are still on the phone, a gold card says how many and offers to send now. A record the server refused stays in the list with the reason and a retry; nothing is ever thrown away. Sign-out is blocked until everything is sent, and says why.</p>
+    <div class="phone"><div class="screen">
+      <div class="hdr" style="padding-bottom:40px">
+        <div class="stat"><span>9:41</span><span>100%</span></div>
+        <div class="acc"><div class="mono">أح</div><div><div class="nm">أحمد سعيد</div><div class="sb ltr" style="text-align:right">0944 123 456</div></div></div>
+      </div>
+      <div class="unsent">
+        <h4>٣ سجلات لم تُرسل<span>إرسال الآن</span></h4>
+        <p>تُرسل تلقائيًا عند الاتصال بالإنترنت</p>
+        <div class="failed"><b>سجل لم يُقبل: تسميع عمر يوسف</b>ساعة الهاتف غير مضبوطة. اضبطها ثم <span class="retry">أعد المحاولة</span></div>
+      </div>
+      <div class="menu">
+        <div>تبديل الدور<span>أستاذ، حلقة الفجر</span></div>
+        <div>تغيير كلمة المرور<span>‹</span></div>
+        <div>المسجد<span>مسجد الإيمان</span></div>
+        <div class="out">تسجيل الخروج<span>بعد إرسال السجلات</span></div>
+      </div>
+      <div class="arch">
+        <div class="t"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.7"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/></svg>الطلاب</div>
+        <div class="t center"><div class="bubble"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.7"><path d="M5 21V11a7 7 0 0 1 14 0v10M9 21v-5a3 3 0 0 1 6 0v5"/></svg></div>الحلقة</div>
+        <div class="t" style="color:var(--emerald);font-weight:500"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.7"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>حسابي</div>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- E: states -->
+  <div class="opt" data-choice="states" onclick="toggleSelect(this)">
+    <h2>Empty, loading, and error</h2>
+    <p class="desc">Top: a new mosque with no circles yet, which invites the first action. Middle: loading uses quiet placeholder rows in the real layout, never a spinner on a blank screen. Bottom: when the internet fails, a card says what happened and offers to try again; data already on the phone stays visible.</p>
+    <div class="phone"><div class="screen">
+      <div class="hdr" style="padding-bottom:26px">
+        <div class="stat"><span>9:41</span><span>100%</span></div>
+        <div class="row1"><div><div class="circle-name">مسجد الإيمان</div><div class="date">الحلقات</div></div></div>
+      </div>
+      <div class="empty">
+        <div class="art">+</div>
+        <h3>لا توجد حلقات بعد</h3>
+        <p>أنشئ أول حلقة وحدّد أستاذها، ثم أضف الطلاب إليها</p>
+        <div class="btn">إنشاء حلقة</div>
+      </div>
+      <div class="divider">جارٍ التحميل</div>
+      <div class="skel">
+        <div class="row"><i style="width:38px;height:38px;border-radius:12px"></i><div style="flex:1"><i style="width:55%;height:11px"></i><i style="width:35%;height:9px;margin-top:6px"></i></div></div>
+        <div class="row"><i style="width:38px;height:38px;border-radius:12px"></i><div style="flex:1"><i style="width:45%;height:11px"></i><i style="width:30%;height:9px;margin-top:6px"></i></div></div>
+      </div>
+      <div class="divider">تعذّر الاتصال</div>
+      <div class="err"><div class="tx"><b>تعذّر الاتصال بالخادم</b>تحقق من الإنترنت ثم حاول مجددًا</div><div class="b">إعادة المحاولة</div></div>
+    </div></div>
+  </div>
+  </div>
+  <p class="foot">Approve this set, or tell me what to change. This is the last set; after it, building the app starts.</p>
+</div>
+</body>
+</html>

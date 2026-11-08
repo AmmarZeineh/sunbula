@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>سنبلة: إدارة الحلقات</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@500;600;700&family=Readex+Pro:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --night:#0B3B2E;      /* mosque green, deep */
+    --emerald:#136B4C;    /* actions */
+    --leaf:#E2EEE7;       /* tints */
+    --ivory:#F5F7F2;      /* cool ivory ground, not cream */
+    --gold:#C29A4B;       /* illumination gold */
+    --gold-pale:#EADBB8;
+    --ink:#10231B;
+    --mute:#5F6F67;
+    --rule:#DCE4DF;
+    --rose:#B23A36;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{background:#E9EEEA;color:var(--ink);font-family:"Readex Pro",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1200px;margin:0 auto;padding:40px 16px 80px}
+  .intro{max-width:760px;margin-bottom:30px}
+  .intro h1{font-family:"Reem Kufi",sans-serif;font-weight:600;font-size:28px;color:var(--night);margin:0 0 10px;line-height:1.4}
+  .intro p{font-size:15px;line-height:1.85;color:var(--mute);margin:0 0 6px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:26px}
+  .opt{cursor:pointer;border-radius:26px;padding:16px 10px 22px;border:2px solid transparent;transition:border-color .15s,background .15s}
+  .opt:hover{background:rgba(255,255,255,.55)}
+  .opt.selected{border-color:var(--emerald);background:#fff}
+  .opt h2{font-family:"Reem Kufi",sans-serif;font-weight:600;font-size:19px;color:var(--night);margin:0 0 4px;padding:0 8px}
+  .opt .desc{font-size:13.5px;line-height:1.8;color:var(--mute);margin:0 0 16px;padding:0 8px;min-height:74px}
+
+  /* phone */
+  .phone{width:334px;margin:0 auto;border-radius:46px;padding:9px;background:#151a17;box-shadow:0 40px 70px -35px rgba(11,59,46,.55)}
+  .screen{border-radius:38px;overflow:hidden;background:var(--ivory);height:690px;position:relative;display:flex;flex-direction:column}
+
+  /* header: the one bold element — illuminated green band with an arch edge */
+  .hdr{position:relative;background:var(--night);color:var(--ivory);padding:10px 22px 34px;
+       clip-path:ellipse(120% 100% at 50% 0%)}
+  .hdr::before{content:"";position:absolute;inset:0;opacity:.13;
+       background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'%3E%3Cg fill='none' stroke='%23C29A4B' stroke-width='1'%3E%3Crect x='12' y='12' width='20' height='20'/%3E%3Crect x='12' y='12' width='20' height='20' transform='rotate(45 22 22)'/%3E%3Ccircle cx='22' cy='22' r='4'/%3E%3C/g%3E%3C/svg%3E");}
+  .hdr > *{position:relative}
+  .stat{display:flex;justify-content:space-between;font-size:11.5px;opacity:.75;height:28px;align-items:center}
+  .hdr .row1{display:flex;justify-content:space-between;align-items:flex-start;margin-top:8px}
+  .circle-name{font-family:"Reem Kufi",sans-serif;font-weight:600;font-size:24px;line-height:1.3}
+  .date{font-size:12.5px;opacity:.72;margin-top:2px}
+  .icon-btn{width:36px;height:36px;border-radius:12px;border:1px solid rgba(234,219,184,.35);display:grid;place-items:center}
+  .icon-btn svg{width:18px;height:18px;stroke:var(--gold-pale)}
+  .offline{display:inline-flex;align-items:center;gap:7px;margin-top:12px;font-size:11.5px;color:var(--gold-pale);border:1px solid rgba(194,154,75,.55);border-radius:999px;padding:4px 11px 4px 12px}
+  .offline svg{width:13px;height:13px;stroke:var(--gold)}
+  .steps{display:flex;gap:8px;margin-top:16px}
+  .step{flex:1;border-radius:12px;padding:8px 12px;font-size:12px;background:rgba(245,247,242,.08);color:rgba(245,247,242,.75);display:flex;justify-content:space-between;align-items:center}
+  .step b{font-weight:500}
+  .step.cur{background:var(--ivory);color:var(--night)}
+  .step.cur span{color:var(--emerald);font-weight:600}
+  .step .ok{color:var(--gold)}
+
+  /* next up */
+  .next{margin:-14px 16px 0;position:relative;z-index:2;background:#fff;border-radius:20px;padding:14px 16px;
+        box-shadow:0 18px 30px -22px rgba(11,59,46,.6);border:1px solid var(--rule);display:flex;align-items:center;gap:12px}
+  .mono{width:44px;height:44px;flex:none;display:grid;place-items:center;font-family:"Reem Kufi",sans-serif;font-weight:600;font-size:16px;color:var(--night);
+        background:var(--leaf);border-radius:14px;position:relative}
+  .mono.gold{background:var(--night);color:var(--gold-pale)}
+  .next .who{flex:1;min-width:0}
+  .next .lbl{font-size:11.5px;color:var(--mute)}
+  .next .nm{font-size:16px;font-weight:500;margin-top:1px}
+  .next .last{font-size:11.5px;color:var(--mute);margin-top:2px}
+  .go{background:var(--emerald);color:#fff;border-radius:14px;padding:11px 14px;font-size:13px;font-weight:500;white-space:nowrap}
+
+  .sec{padding:18px 20px 6px;display:flex;justify-content:space-between;font-size:12.5px;color:var(--mute)}
+  .sec b{color:var(--ink);font-weight:500}
+  .list{padding:0 16px}
+  .it{display:flex;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid var(--rule)}
+  .it:last-child{border-bottom:0}
+  .it .mono{width:38px;height:38px;border-radius:12px;font-size:14px}
+  .it .who{flex:1}
+  .it .nm{font-size:14px;font-weight:500}
+  .it .sub{font-size:11.5px;color:var(--mute);margin-top:1px}
+  .grade{font-size:12px;font-weight:500;color:var(--night);display:flex;align-items:center;gap:5px}
+  .grade svg{width:14px;height:14px;fill:var(--gold)}
+  .small-go{font-size:12px;color:var(--emerald);font-weight:500;border:1px solid var(--emerald);border-radius:10px;padding:6px 11px}
+
+  /* NAV A: floating dock */
+  .dock{position:absolute;left:50%;transform:translateX(-50%);bottom:18px;background:var(--night);border-radius:24px;padding:7px;display:flex;gap:4px;
+        box-shadow:0 18px 36px -14px rgba(11,59,46,.75)}
+  .dock .t{display:flex;align-items:center;gap:7px;padding:10px 14px;border-radius:18px;color:rgba(245,247,242,.6);font-size:12.5px}
+  .dock .t svg{width:20px;height:20px;stroke:currentColor}
+  .dock .t.on{background:var(--gold);color:var(--night);font-weight:600}
+
+  /* NAV B: arch bar */
+  .arch{margin-top:auto;position:relative;background:#fff;border-top:1px solid var(--rule);height:78px;display:flex;justify-content:space-around;align-items:flex-start;padding-top:12px}
+  .arch .t{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--mute);width:80px}
+  .arch .t svg{width:22px;height:22px;stroke:currentColor}
+  .arch .center{position:relative;top:-30px;color:var(--night);font-weight:600}
+  .arch .center .bubble{width:64px;height:72px;border-radius:32px 32px 18px 18px;background:var(--night);display:grid;place-items:center;
+        box-shadow:0 0 0 5px #fff,0 0 0 6px var(--gold-pale),0 14px 24px -10px rgba(11,59,46,.7)}
+  .arch .center .bubble svg{stroke:var(--gold);width:26px;height:26px}
+
+  /* NAV C: no bar, one action */
+  .action{margin-top:auto;padding:12px 16px 22px;background:linear-gradient(to top,var(--ivory) 70%,rgba(245,247,242,0))}
+  .action .btn{display:flex;justify-content:center;align-items:center;gap:8px;background:var(--night);color:var(--ivory);border-radius:18px;padding:15px;font-size:14px;font-weight:500}
+  .action .btn svg{width:17px;height:17px;stroke:var(--gold)}
+  .action .hint{text-align:center;font-size:11px;color:var(--mute);margin-top:8px}
+
+  .foot{margin-top:34px;text-align:center;color:var(--mute);font-size:14.5px;line-height:1.8}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head><body>
+<style>
+  .intro,.opt h2,.opt .desc,.foot,.note h3,.note p{direction:ltr;text-align:left}
+  .screen{height:690px}
+  .back{width:34px;height:34px;border-radius:11px;border:1px solid rgba(234,219,184,.35);display:grid;place-items:center;color:var(--gold-pale);font-size:15px}
+  .meta-row{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+  .meta-row span{font-size:11px;border-radius:999px;padding:3px 10px;background:rgba(245,247,242,.1);color:var(--ivory)}
+  .lift{margin:-16px 16px 0;position:relative;z-index:2;background:#fff;border-radius:20px;padding:12px 14px;box-shadow:0 18px 30px -22px rgba(11,59,46,.6);border:1px solid var(--rule);display:flex;align-items:center;gap:12px}
+  .lift .tx{flex:1;font-size:12px;color:var(--mute);line-height:1.6}
+  .lift .tx b{display:block;color:var(--ink);font-size:14px;font-weight:500}
+  .go{background:var(--emerald);color:#fff;border-radius:14px;padding:10px 13px;font-size:12.5px;font-weight:500;white-space:nowrap}
+  .acts{display:flex;gap:8px;padding:14px 16px 0}
+  .acts div{flex:1;text-align:center;border:1px solid var(--rule);background:#fff;border-radius:14px;padding:10px 4px;font-size:12px;color:var(--night)}
+  .acts div b{display:block;font-size:17px;color:var(--emerald);font-weight:500;line-height:1.2}
+  .grade{font-size:11.5px;color:var(--mute);white-space:nowrap}
+  .grade.warn{color:var(--rose)}
+
+  .form{padding:16px 18px 0}
+  .field{margin-bottom:12px}
+  .field label{display:block;font-size:12px;color:var(--mute);margin-bottom:6px}
+  .input{border:1px solid var(--rule);border-radius:14px;padding:12px 14px;font-size:14px;background:#fff;display:flex;justify-content:space-between;align-items:center}
+  .input.focus{border-color:var(--emerald);box-shadow:0 0 0 3px rgba(19,107,76,.12)}
+  .input .ph{color:#9AA79F}
+  .ltr{direction:ltr;unicode-bidi:isolate}
+  .days{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+  .days span{height:40px;border-radius:12px;border:1px solid var(--rule);background:#fff;display:grid;place-items:center;font-size:11.5px;color:var(--ink)}
+  .days .on{background:var(--night);border-color:var(--night);color:var(--gold-pale);font-weight:500}
+  .group{background:#fff;border:1px solid var(--rule);border-radius:18px;padding:12px 12px 2px;margin-bottom:10px}
+  .group h4{margin:0 0 8px;font-size:12.5px;font-weight:500;color:var(--night);display:flex;justify-content:space-between}
+  .group h4 span{color:var(--mute);font-weight:400;font-size:11.5px}
+  .group .input{background:var(--ivory)}
+  .addmore{text-align:center;border:1.5px dashed var(--rule);border-radius:14px;padding:10px;font-size:12.5px;color:var(--emerald);font-weight:500;margin-bottom:12px}
+  .hintline{font-size:11.5px;color:var(--mute);line-height:1.7;margin:-2px 0 12px}
+  .cta{margin:0 18px;background:var(--night);color:var(--ivory);border-radius:16px;padding:14px;text-align:center;font-size:14px;font-weight:500}
+  .seg{display:grid;grid-template-columns:1fr 1fr;background:var(--leaf);border-radius:14px;padding:4px}.seg span{text-align:center;font-size:12.5px;padding:9px 0;border-radius:10px;color:var(--night)}.seg .on{background:var(--night);color:var(--gold-pale);font-weight:500}
+  .bottom{margin-top:auto;padding:0 0 22px}
+
+  /* invite */
+  .ok-mark{width:64px;height:64px;margin:30px auto 0;border-radius:32px 32px 18px 18px;border:1.5px solid var(--gold);display:grid;place-items:center;color:var(--gold);font-size:26px}
+  .invite-title{font-family:"Reem Kufi",sans-serif;font-weight:600;font-size:24px;text-align:center;margin-top:10px}
+  .invite-sub{text-align:center;font-size:12.5px;color:var(--gold-pale);margin-top:4px}
+  .codecard{margin:-40px 16px 0;position:relative;z-index:2;background:#fff;border-radius:22px;padding:16px;box-shadow:0 18px 30px -22px rgba(11,59,46,.6);border:1px solid var(--rule)}
+  .codecard .who{display:flex;justify-content:space-between;font-size:12.5px;color:var(--mute);margin-bottom:10px}
+  .codecard .who b{color:var(--ink);font-weight:500}
+  .bigcode{display:flex;gap:5px;direction:ltr;justify-content:center}
+  .bigcode span{width:30px;height:42px;border-radius:10px;background:var(--ivory);border:1px solid var(--rule);display:grid;place-items:center;font-size:18px;font-weight:600;color:var(--night)}
+  .exp{text-align:center;font-size:11.5px;color:var(--mute);margin-top:10px}
+  .wa{margin:16px 16px 0;background:#1F7A55;color:#fff;border-radius:16px;padding:14px;text-align:center;font-size:14px;font-weight:500;display:flex;justify-content:center;gap:8px;align-items:center}
+  .wa svg{width:18px;height:18px;fill:#fff}
+  .copy{margin:10px 16px 0;text-align:center;border:1.5px solid var(--night);color:var(--night);border-radius:16px;padding:12px;font-size:13px;font-weight:500}
+  .warnbox{margin:14px 16px 0;background:#F4EFE1;border-radius:14px;padding:10px 12px;font-size:11.5px;color:#6E5212;line-height:1.75}
+  .pager2{display:flex;justify-content:center;gap:6px;margin-top:12px}
+  .pager2 i{width:20px;height:4px;border-radius:9px;background:var(--rule)}
+  .pager2 i.on{background:var(--emerald)}
+  .note{max-width:900px;margin:36px auto 0;background:#fff;border-radius:22px;padding:20px 24px;border:1px solid var(--rule)}
+  .note h3{font-family:"Reem Kufi",sans-serif;font-weight:600;font-size:18px;color:var(--night);margin:0 0 8px}
+  .note p{font-size:14px;line-height:1.85;color:var(--mute);margin:0 0 8px}
+</style>
+
+<div class="wrap">
+  <div class="intro">
+    <h1>Manager: circles and people</h1>
+    <p>Set 5. What a manager does on a circle day: open a circle, add a circle, add a student, and send the invite code over WhatsApp. There is no separate "add teacher": a teacher is added by giving them a circle (new circle, or "change teacher").</p>
+  </div>
+  <div class="grid">
+
+  <!-- A: circle detail -->
+  <div class="opt" data-choice="circle" onclick="toggleSelect(this)">
+    <h2>A circle</h2>
+    <p class="desc">The circle's teacher and days in the header. The lifted card is today's class: the manager can record it with the same class screen as the teacher. Three actions, then the students with their last recitation. Students not heard for two weeks show in red.</p>
+    <div class="phone"><div class="screen">
+      <div class="hdr" style="padding-bottom:38px">
+        <div class="stat"><span>9:41</span><span>100%</span></div>
+        <div class="row1"><div><div class="circle-name">حلقة الفجر</div><div class="date">الأستاذ أحمد سعيد</div></div><div class="back">→</div></div>
+        <div class="meta-row"><span>السبت، الاثنين، الأربعاء</span><span>١٢ طالبًا</span><span>حضور الشهر ٨٧٪</span></div>
+      </div>
+      <div class="lift"><div class="tx"><b>جلسة اليوم لم تبدأ</b>الأستاذ لم يسجّل الحضور بعد</div><div class="go">فتح الحلقة</div></div>
+      <div class="acts"><div><b>+</b>إضافة طالب</div><div><b>⇄</b>تغيير الأستاذ</div><div><b>✎</b>تعديل الحلقة</div></div>
+      <div class="sec"><b>الطلاب</b><span>١٢</span></div>
+      <div class="list">
+        <div class="it"><div class="mono">عم</div><div class="who"><div class="nm">عمر يوسف</div><div class="sub">النبإ ١ إلى ٤٠، جيد جدًا</div></div><div class="grade">الثلاثاء</div></div>
+        <div class="it"><div class="mono">مص</div><div class="who"><div class="nm">مصطفى علي</div><div class="sub">النازعات ١ إلى ٢٦، يُعاد</div></div><div class="grade">الثلاثاء</div></div>
+        <div class="it"><div class="mono">زي</div><div class="who"><div class="nm">زيد محمد</div><div class="sub">لم يسمّع منذ ١٦ يومًا</div></div><div class="grade warn">٢٥ أكتوبر</div></div>
+      </div>
+      <div class="arch">
+        <div class="t"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.7"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/></svg>الطلاب</div>
+        <div class="t center"><div class="bubble"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.7"><path d="M3 21h18M5 21V10l7-5 7 5v11M10 21v-5h4v5"/></svg></div>المسجد</div>
+        <div class="t"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.7"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>حسابي</div>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- B: add circle -->
+  <div class="opt" data-choice="add-circle" onclick="toggleSelect(this)">
+    <h2>Add a circle</h2>
+    <p class="desc">Name, class days, and the teacher's name and phone. If the teacher is new to the app, the next screen gives the invite to send them. Days start from Saturday, as the week does in Syria.</p>
+    <div class="phone"><div class="screen">
+      <div class="hdr" style="padding-bottom:28px">
+        <div class="stat"><span>9:41</span><span>100%</span></div>
+        <div class="row1"><div><div class="circle-name">حلقة جديدة</div><div class="date">مسجد الإيمان</div></div><div class="back">✕</div></div>
+      </div>
+      <div class="form">
+        <div class="field"><label>اسم الحلقة</label><div class="input focus">حلقة العصر</div></div>
+        <div class="field"><label>أيام الحلقة</label>
+          <div class="days"><span class="on">سبت</span><span>أحد</span><span class="on">اثنين</span><span>ثلاثاء</span><span class="on">أربعاء</span><span>خميس</span><span>جمعة</span></div></div>
+        <div class="group">
+          <h4>الأستاذ<span>يصله رمز دعوة إن كان جديدًا</span></h4>
+          <div class="field"><label>الاسم</label><div class="input"><span class="ph">اسم الأستاذ</span></div></div>
+          <div class="field"><label>رقم الهاتف</label><div class="input"><span class="ph ltr">09xx xxx xxx</span></div></div>
+        </div>
+      </div>
+      <div class="bottom"><div class="cta">إنشاء الحلقة</div></div>
+    </div></div>
+  </div>
+
+  <!-- C: add student -->
+  <div class="opt" data-choice="add-student" onclick="toggleSelect(this)">
+    <h2>Add a student</h2>
+    <p class="desc">Opened from a circle, so the circle is already chosen. The student's name, boy or girl, then at least one parent (up to four), each with a name and phone. Parents new to the app get an invite on the next screen.</p>
+    <div class="phone"><div class="screen">
+      <div class="hdr" style="padding-bottom:28px">
+        <div class="stat"><span>9:41</span><span>100%</span></div>
+        <div class="row1"><div><div class="circle-name">طالب جديد</div><div class="date">حلقة الفجر</div></div><div class="back">✕</div></div>
+      </div>
+      <div class="form">
+        <div class="field"><label>اسم الطالب</label><div class="input">ياسر خالد العلي</div></div>
+        <div class="field"><div class="seg"><span class="on">ولد</span><span>بنت</span></div></div>
+        <div class="group">
+          <h4>ولي الأمر ١</h4>
+          <div class="field"><label>الاسم</label><div class="input">خالد العلي</div></div>
+          <div class="field"><label>رقم الهاتف</label><div class="input focus"><span class="ltr">0933 456 789</span></div></div>
+        </div>
+        <div class="addmore">+ إضافة ولي أمر آخر</div>
+      </div>
+      <div class="bottom"><div class="cta">إضافة الطالب</div></div>
+    </div></div>
+  </div>
+
+  <!-- D: invite -->
+  <div class="opt" data-choice="invite" onclick="toggleSelect(this)">
+    <h2>Send the invite</h2>
+    <p class="desc">Shown right after adding someone new. WhatsApp opens with the ready message (code, app link, how to sign in). The code is shown only this once; if it's lost, the manager can make a new one from the person's page. With two new parents, the screen steps through both.</p>
+    <div class="phone"><div class="screen">
+      <div class="auth-hdr" style="position:relative;background:var(--night);color:var(--ivory);padding:10px 26px 70px;clip-path:ellipse(140% 100% at 50% 0%);text-align:center">
+        <div class="stat"><span>9:41</span><span>100%</span></div>
+        <div class="ok-mark">✓</div>
+        <div class="invite-title">أُضيف ياسر</div>
+        <div class="invite-sub">أرسل رمز الدعوة إلى ولي أمره</div>
+      </div>
+      <div class="codecard">
+        <div class="who"><b>خالد العلي</b><span class="ltr">0933 456 789</span></div>
+        <div class="bigcode"><span>H</span><span>4</span><span>T</span><span>Q</span><span>8</span><span>M</span><span>2</span><span>W</span></div>
+        <div class="exp">صالح لمدة ٧ أيام</div>
+      </div>
+      <div class="wa"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-8.7 14.9L2 22l5.2-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.3-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.1 1 2.1 1.3 2.4 1.5.3.1.5.1.7-.1l.9-1.1c.2-.3.4-.2.7-.1l2 1c.3.1.5.2.5.3.1.2.1.8-.1 1.4z"/></svg>إرسال عبر واتساب</div>
+      <div class="copy">نسخ الرسالة</div>
+      <div class="warnbox">لن يظهر هذا الرمز مرة أخرى. إن ضاع، أنشئ رمزًا جديدًا من صفحة ولي الأمر.</div>
+      <div class="bottom" style="padding-top:12px"><div style="text-align:center;font-size:12.5px;color:var(--emerald)">تم</div></div>
+    </div></div>
+  </div>
+  </div>
+
+  <p class="foot">Approve this set, or tell me what to change.</p>
+</div>
+</body>
+</html>
