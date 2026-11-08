@@ -9,5 +9,42 @@ services:
       POSTGRES_DB: sunbula
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U sunbula -d sunbula']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # The API stack: docker compose --profile app up
+  migrate:
+    profiles: [app]
+    image: sunbula-api
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    command: ['node_modules/.bin/prisma', 'migrate', 'deploy']
+    environment:
+      DATABASE_URL: postgresql://sunbula:sunbula@postgres:5432/sunbula
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: 'no'
+
+  api:
+    profiles: [app]
+    image: sunbula-api
+    # .env.example supplies development defaults; apps/api/.env overrides them when present.
+    env_file:
+      - path: apps/api/.env.example
+      - path: apps/api/.env
+        required: false
+    environment:
+      DATABASE_URL: postgresql://sunbula:sunbula@postgres:5432/sunbula
+    ports:
+      - '3000:3000'
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
 volumes:
   pgdata:
