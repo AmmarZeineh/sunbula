@@ -403,7 +403,7 @@ Owner choices from `apps/mobile/docs/mockups/m-feedback.html`: **L3** for action
   - `ArchVeil`: the deep-green veil with the arch drawing itself in gold and a "جارٍ …" line. Use it as a wrapper or through `ArchVeil.run(context, future, label)`. It blocks input and back navigation while it runs.
   - `SunbulaSnackbar`: the F2 card that drops from the top over the header. It has a rose edge for failures and an emerald edge for success, one line of title and one of detail, and ✕. It auto-dismisses after 4 s, or stays while an optional action is shown. Only one shows at a time; a new one replaces the old. It respects the status bar and safe area.
   - `FieldError`: the rose border state on Sunbula inputs.
-  - `FailureView`: the full failure card for a screen, with what happened and "إعادة المحاولة". A compact variant sits over cached content.
+  - `FailureView`: the full failure for a screen, option A of `m-noconn.html`: centered, the gold arch with the no-signal sign, title, help line, "إعادة المحاولة", which runs ArchVeil. `StaleDataBanner` is option C: a compact rose-edged card with "تحديث" over cached content, plus the "آخر تحديث" line.
   - `PlaceholderRows`: the approved loading rows.
 - Modify: the Task 7 auth screens to use them (sign-in, invite steps, role chooser refresh, the حسابي sign-out block).
 - Modify: `test/architecture_test.dart`. Features may not use `CircularProgressIndicator`, `LinearProgressIndicator`, `SnackBar`, `ScaffoldMessenger`, `showDialog` or `AlertDialog` directly.

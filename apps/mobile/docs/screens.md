@@ -17,6 +17,7 @@ The visual rules behind all of them are in the spec, section 4 (`docs/superpower
 | Manager: circles and people | `mockups/m-manager1.html` | A circle (today's class card, إضافة طالب / تغيير الأستاذ / تعديل الحلقة, students); add a circle (days from Saturday); add a student (with ولد / بنت and up to four parents); send the invite over WhatsApp. |
 | Follow-up, transfers, account, states | `mockups/m-last.html` | Needs follow-up (three groups); transfer code (create, shown once); receiving a transfer (code + circle); account with unsent and refused records and the sign-out block; empty, loading (placeholder rows) and connection error. |
 | Loading and failure (app-wide) | `mockups/m-feedback.html` | Owner choices: **L3** (arch veil) when an action is running, **F2** (card dropping from the top, rose edge; emerald for success) as the app's snackbar, including wrong input with a rose border on the field. Screens load with placeholder rows; a screen whose data failed to load shows the full failure card with "إعادة المحاولة" (owner). See spec section 4. |
+| A screen that couldn't load | `mockups/m-noconn.html` | Option A (owner): centered failure with the arch and no-signal sign, title, help line, "إعادة المحاولة". With saved data on the phone: option C (compact rose-edged card + "تحديث", content stays, "آخر تحديث: …"). |
 | Recitation flow (platform spec) | `mockups/platform-recitation-flow-v3.html` | The original flow, before the restyle. The flow still holds; the look is `m-class.html`. |
 
 ## Decisions made while approving
