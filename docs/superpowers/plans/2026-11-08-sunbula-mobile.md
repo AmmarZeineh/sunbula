@@ -396,24 +396,35 @@ The approved role chooser (`role-chooser.html` option A) shows "٤ حلقات، 
 
 ### Task 7c: Feedback system: loading, failure and snackbar (owner rule, added 2026-11-09)
 
+Owner choices from `apps/mobile/docs/mockups/m-feedback.html`: **L3** for action loading and **F2** as the snackbar. The rules are in spec section 4.
+
 **Files:**
 - Create: `lib/core/design/feedback/`:
-  - `BusyStar` (the turning eight-point star);
-  - a busy state on `PrimaryButton`/`OutlineButton` (`busy: true` → "جارٍ …" label, star, disabled, same size);
-  - `ArchVeil` (the full-screen deep-green veil with the arch drawing itself; `ArchVeil.show/hide` or a widget wrapper);
-  - `InlineFailure` (rose message row) and a `ShakeOnError` wrapper for form cards;
-  - `SunbulaSnackbar` (the rising dark card; `failure` and `success` variants, optional action, one at a time, auto-dismiss for success only, swipe to dismiss, above the tab bar);
-  - `FailureView` (the full failure card for a screen: what happened, "إعادة المحاولة"; a compact variant over cached content);
-  - `PlaceholderRows` (the approved loading rows).
-- Modify: the Task 7 auth screens to use them (sign-in, invite steps, role chooser refresh, حسابي sign-out block).
-- Modify: `test/architecture_test.dart`: features may not use `CircularProgressIndicator`, `LinearProgressIndicator`, `SnackBar`, `ScaffoldMessenger`, `showDialog` or `AlertDialog` directly.
-- Modify: `lib/core/errors/`: one mapping from `ApiFailure` to a presentation `FailureKind { input, connection, server, sessionExpired }`, which picks the widget (input → InlineFailure, connection/server on load → FailureView, on action → SunbulaSnackbar).
+  - `ArchVeil`: the deep-green veil with the arch drawing itself in gold and a "جارٍ …" line. Use it as a wrapper or through `ArchVeil.run(context, future, label)`. It blocks input and back navigation while it runs.
+  - `SunbulaSnackbar`: the F2 card that drops from the top over the header. It has a rose edge for failures and an emerald edge for success, one line of title and one of detail, and ✕. It auto-dismisses after 4 s, or stays while an optional action is shown. Only one shows at a time; a new one replaces the old. It respects the status bar and safe area.
+  - `FieldError`: the rose border state on Sunbula inputs.
+  - `FailureView`: the full failure card for a screen, with what happened and "إعادة المحاولة". A compact variant sits over cached content.
+  - `PlaceholderRows`: the approved loading rows.
+- Modify: the Task 7 auth screens to use them (sign-in, invite steps, role chooser refresh, the حسابي sign-out block).
+- Modify: `test/architecture_test.dart`. Features may not use `CircularProgressIndicator`, `LinearProgressIndicator`, `SnackBar`, `ScaffoldMessenger`, `showDialog` or `AlertDialog` directly.
+- Modify: `lib/core/errors/`. Add one mapping from `ApiFailure` to a presentation `FailureKind { input, connection, server, sessionExpired }`:
+  - an action failure goes to `SunbulaSnackbar` (input also marks the field);
+  - a screen-load failure goes to `FailureView`.
 
 **Interfaces:**
-- Look and motion from `apps/mobile/docs/mockups/m-feedback.html` (L1, L3, F1, F3) and the spec section 4 rule.
-- Reduced motion (`MediaQuery.disableAnimations`): no rotation, no shake, no drawing loop; static star and arch.
+- Reduced motion (`MediaQuery.disableAnimations`): the arch appears drawn and still, and the snackbar appears without the drop.
 
-- [ ] **Step 1: Failing tests:** `busy button shows star and label and ignores taps`; `busy button keeps its size`; `wrong password shakes and shows inline reason`; `no internet on sign-in shows the snackbar with retry`; `snackbar success auto-dismisses, failure stays`; `only one snackbar at a time`; `FailureView retry calls back`; `reduced motion stops animations`; `architecture: features use no stock spinner or snackbar`; goldens (tagged `golden`) for each widget at 1.0 and 1.3.
+- [ ] **Step 1: Failing tests:**
+  - `sign-in shows the arch veil while waiting and blocks taps`;
+  - `wrong password drops the rose snackbar and marks the field`;
+  - `no internet on sign-in drops the snackbar`;
+  - `snackbar auto-dismisses after 4 s and closes with ✕`;
+  - `only one snackbar at a time`;
+  - `success snackbar uses the emerald edge`;
+  - `FailureView retry calls back`;
+  - `reduced motion stops animations`;
+  - `architecture: features use no stock spinner, snackbar or dialog`;
+  - goldens (tagged `golden`) for each widget at 1.0 and 1.3.
 - [ ] **Step 2: Run.** Expected: FAIL.
 - [ ] **Step 3: Implement.**
 - [ ] **Step 4: Run the mobile gate** with `tool/check_goldens.sh`.
