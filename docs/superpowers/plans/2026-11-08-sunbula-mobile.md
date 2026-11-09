@@ -405,6 +405,17 @@ Owner choices from `apps/mobile/docs/mockups/m-feedback.html`: **L3** for action
   - `FieldError`: the rose border state on Sunbula inputs.
   - `FailureView`: the full failure for a screen, option A of `m-noconn.html`: centered, the gold arch with the no-signal sign, title, help line, "إعادة المحاولة", which runs ArchVeil. `StaleDataBanner` is option C: a compact rose-edged card with "تحديث" over cached content, plus the "آخر تحديث" line.
   - `Shimmer` and `ShimmerBlock` (owner): placeholder shapes with a slow, soft light, tinted gold, sweeping across them. Add ready-made `ShimmerRows` and `ShimmerLiftedCard` so each screen can build its own layout from them. Screen loading only; with reduced motion they are static.
+- Create: `lib/core/validation/` (owner request, 2026-11-09). One `Validators` API that every form uses, pure Dart in the domain sense, with no Flutter imports outside a thin form adapter. Each rule returns a `ValidationFailure` enum (never a string). The presentation maps it to Arabic through the ARB file.
+  - `required` (trimmed);
+  - `phone`: the same rule as the server, `libphonenumber` with default region SY, through the `phone_numbers_parser` package. It accepts `09…`, `+963…`, `00963…`, spaces and dashes, and Eastern Arabic digits (normalized). The typed value is still sent as typed;
+  - `password` (at least 8, at most 128);
+  - `confirmMatches`;
+  - `inviteCode` and `transferCode` (8 characters after removing spaces and dashes, letters and digits only, case-insensitive);
+  - `personName` and `studentName`, and `circleName` (trimmed, 1–120);
+  - `scheduleDays` (at least one day);
+  - `compose(...)`, which returns the first failure.
+  - Showing it: a client-side failure marks its own field (rose border, with the message under that field) when the user submits, and again on each later edit of that field. It never uses the snackbar; server failures use the snackbar.
+  - Retrofit: sign-in, the invite steps and every later form use `Validators`. No inline ad-hoc checks.
 - Modify: the Task 7 auth screens to use them (sign-in, invite steps, role chooser refresh, the حسابي sign-out block).
 - Modify: `test/architecture_test.dart`. Features may not use `CircularProgressIndicator`, `LinearProgressIndicator`, `SnackBar`, `ScaffoldMessenger`, `showDialog` or `AlertDialog` directly.
 - Modify: `lib/core/errors/`. Add one mapping from `ApiFailure` to a presentation `FailureKind { input, connection, server, sessionExpired }`:
@@ -425,6 +436,7 @@ Owner choices from `apps/mobile/docs/mockups/m-feedback.html`: **L3** for action
   - `reduced motion stops animations`;
   - `architecture: features use no stock spinner, snackbar or dialog`;
   - `shimmer is static with reduced motion`;
+  - validators: `phone accepts 0944123456, +963944123456, 00963 944 123 456 and ٠٩٤٤١٢٣٤٥٦`; `phone rejects 0944`; `required rejects spaces`; `password rejects 7 characters`; `inviteCode accepts k7mq-2x9p`; `compose returns the first failure`; `sign-in with an empty phone marks the field, sends nothing`;
   - goldens (tagged `golden`) for each widget at 1.0 and 1.3.
 - [ ] **Step 2: Run.** Expected: FAIL.
 - [ ] **Step 3: Implement.**
