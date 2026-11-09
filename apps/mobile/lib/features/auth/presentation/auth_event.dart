@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../../roles/domain/role_set.dart';
 
 /// What happens to the session: the person's actions and the server's.
@@ -33,6 +35,14 @@ final class InviteSubmitted extends AuthEvent {
 /// A form was opened or edited: an error from an earlier attempt goes.
 final class AuthFailureDismissed extends AuthEvent {
   const AuthFailureDismissed();
+}
+
+/// "تحديث" on the role chooser: check the saved profile with the server
+/// again. [done] completes once the attempt is over.
+final class ProfileRefreshRequested extends AuthEvent {
+  const ProfileRefreshRequested({this.done});
+
+  final Completer<void>? done;
 }
 
 /// The person picked [entry] on the role chooser.

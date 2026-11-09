@@ -41,7 +41,7 @@ void main() {
       await tester.pumpAndSettle();
 
       await expectLater(
-        find.byType(RepaintBoundary).first,
+        goldenApp,
         matchesGoldenFile('$_goldens/sign_in_${scaleTag(scale)}.png'),
       );
     }, tags: 'golden');
@@ -68,7 +68,7 @@ void main() {
     await tester.pumpAndSettle();
 
     await expectLater(
-      find.byType(RepaintBoundary).first,
+      goldenApp,
       matchesGoldenFile('$_goldens/invite_code_error_1.0.png'),
     );
   }, tags: 'golden');

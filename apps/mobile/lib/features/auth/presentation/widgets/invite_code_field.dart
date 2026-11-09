@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../../core/design/feedback/field_error.dart';
 import '../../../../core/design/tokens.dart';
 
 /// The eight-character invite code, one box per character, left to right.
@@ -9,13 +10,18 @@ import '../../../../core/design/tokens.dart';
 /// from the invite message; the boxes show it. Letters are shown in capitals,
 /// and anything but letters and digits (spaces, dashes) is dropped before the
 /// length limit, so a pasted "K7MQ-2X9P" fills all eight boxes. The server
-/// ignores case, spaces and dashes too.
+/// ignores case, spaces and dashes too. A long press offers paste; nothing
+/// of the field itself (text, cursor, selection, handles) shows over the
+/// boxes.
+///
+/// An [error] turns the boxes' borders rose, with its message under them.
 class InviteCodeField extends StatefulWidget {
   const InviteCodeField({
     super.key,
     required this.label,
     required this.controller,
     this.onChanged,
+    this.error,
   });
 
   /// The code's length.
@@ -24,6 +30,9 @@ class InviteCodeField extends StatefulWidget {
   final String label;
   final TextEditingController controller;
   final ValueChanged<String>? onChanged;
+
+  /// The field's rose state, or null.
+  final FieldError? error;
 
   @override
   State<InviteCodeField> createState() => _InviteCodeFieldState();
@@ -64,6 +73,8 @@ class _InviteCodeFieldState extends State<InviteCodeField> {
     final code = widget.controller.text;
     // The box the next character goes into; the last one once full.
     final cursor = code.length.clamp(0, InviteCodeField.length - 1);
+    final error = widget.error;
+    final message = error?.message;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -87,6 +98,7 @@ class _InviteCodeFieldState extends State<InviteCodeField> {
                         child: _Box(
                           character: i < code.length ? code[i] : '',
                           focused: _focus.hasFocus && i == cursor,
+                          error: error != null,
                         ),
                       ),
                     ),
@@ -96,9 +108,13 @@ class _InviteCodeFieldState extends State<InviteCodeField> {
             Positioned.fill(
               child: Semantics(
                 label: widget.label,
-                child: Opacity(
-                  opacity: 0,
-                  alwaysIncludeSemantics: true,
+                // Painted, so the paste menu (which follows the field's
+                // layers) can show, but with nothing visible: no text, no
+                // cursor, no selection, no handles, no magnifier.
+                child: TextSelectionTheme(
+                  data: const TextSelectionThemeData(
+                    selectionColor: Colors.transparent,
+                  ),
                   child: TextField(
                     controller: widget.controller,
                     focusNode: _focus,
@@ -106,6 +122,11 @@ class _InviteCodeFieldState extends State<InviteCodeField> {
                     autocorrect: false,
                     enableSuggestions: false,
                     showCursor: false,
+                    selectionControls: _noHandles,
+                    magnifierConfiguration: TextMagnifierConfiguration.disabled,
+                    style: SunbulaType.input.copyWith(
+                      color: Colors.transparent,
+                    ),
                     keyboardType: TextInputType.visiblePassword,
                     textCapitalization: TextCapitalization.characters,
                     textDirection: TextDirection.ltr,
@@ -124,16 +145,29 @@ class _InviteCodeFieldState extends State<InviteCodeField> {
             ),
           ],
         ),
+        if (message != null) FieldErrorMessage(message),
       ],
     );
   }
 }
 
+final TextSelectionControls _noHandles = _NoHandleControls();
+
+/// Selection controls that draw no handles. The context menu (paste) is
+/// still the field's own, built by its `contextMenuBuilder`.
+class _NoHandleControls extends EmptyTextSelectionControls
+    with TextSelectionHandleControls {}
+
 class _Box extends StatelessWidget {
-  const _Box({required this.character, required this.focused});
+  const _Box({
+    required this.character,
+    required this.focused,
+    required this.error,
+  });
 
   final String character;
   final bool focused;
+  final bool error;
 
   @override
   Widget build(BuildContext context) {
@@ -143,10 +177,14 @@ class _Box extends StatelessWidget {
         height: 42,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: focused ? SunbulaColors.surface : SunbulaColors.ivory,
+          color: focused || error ? SunbulaColors.surface : SunbulaColors.ivory,
           borderRadius: BorderRadius.circular(10),
           border: Border.all(
-            color: focused ? SunbulaColors.emerald : SunbulaColors.rule,
+            color: error
+                ? SunbulaColors.rose
+                : focused
+                ? SunbulaColors.emerald
+                : SunbulaColors.rule,
           ),
         ),
         child: Text(

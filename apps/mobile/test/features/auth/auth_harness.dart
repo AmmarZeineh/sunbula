@@ -53,13 +53,18 @@ const Map<String, Object?> guardianRole = {
 const Map<String, Object?> adminRole = {'role': 'ADMIN'};
 
 /// A fake API for the auth routes. [roles] is what `GET /me` answers;
-/// [redeemError] makes `POST /auth/redeem` fail with that code.
+/// [redeemError] and [loginError] make `POST /auth/redeem` and
+/// `POST /auth/login` fail (401) with that code.
 class FakeAuthServer {
-  FakeAuthServer({List<Map<String, Object?>>? roles, this.redeemError})
-    : roles = roles ?? [managerRole, teacherRole];
+  FakeAuthServer({
+    List<Map<String, Object?>>? roles,
+    this.redeemError,
+    this.loginError,
+  }) : roles = roles ?? [managerRole, teacherRole];
 
   List<Map<String, Object?>> roles;
   String? redeemError;
+  String? loginError;
   final List<String> calls = [];
 
   /// The JSON body of each request, in order.
@@ -102,7 +107,10 @@ class FakeAuthServer {
       );
     }
     return switch (request.path) {
-      '/api/v1/auth/login' => FakeReply(201, _pair()),
+      '/api/v1/auth/login' =>
+        loginError == null
+            ? FakeReply(201, _pair())
+            : FakeReply.error(401, loginError!),
       '/api/v1/auth/redeem' =>
         redeemError == null
             ? FakeReply(201, _pair())

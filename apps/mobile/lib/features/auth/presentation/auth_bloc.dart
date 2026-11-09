@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/time/damascus_clock.dart';
 import '../../roles/domain/role_set.dart';
+import '../domain/auth_error.dart';
 import '../domain/auth_outcome.dart';
 import '../domain/profile.dart';
 import '../domain/redeem_invite.dart';
@@ -50,6 +51,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       ),
     );
     on<AuthFailureDismissed>(_onFailureDismissed);
+    on<ProfileRefreshRequested>(_onProfileRefreshRequested);
     on<RoleChosen>(_onRoleChosen);
     on<RoleSwitchRequested>(_onRoleSwitchRequested);
     on<SignOutRequested>(_onSignOutRequested);
@@ -83,21 +85,39 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       return;
     }
     // The saved profile opened the app; now check it with the server.
-    final outcome = await _refreshProfile();
+    _applyRefresh(await _refreshProfile(), emit);
+  }
+
+  Future<void> _onProfileRefreshRequested(
+    ProfileRefreshRequested event,
+    Emitter<AuthState> emit,
+  ) async {
+    try {
+      if (state case AuthSignedIn(active: null)) {
+        _applyRefresh(await _refreshProfile(), emit);
+      }
+    } finally {
+      event.done?.complete();
+    }
+  }
+
+  /// Applies a profile check with the server while no role is in use (the
+  /// chooser, or no role): the fresh roles at once, or, offline, a note that
+  /// the saved ones may be out of date. A role already in use is left alone
+  /// until the next launch.
+  void _applyRefresh(AuthOutcome outcome, Emitter<AuthState> emit) {
     final current = state;
-    if (outcome case AuthSucceeded(:final profile)
-        when current is AuthSignedIn &&
-            current.profile.accountId == profile.accountId &&
-            current.active == null) {
-      // Still choosing (or without a role): the fresh roles apply at once. A
-      // role already in use is left alone until the next launch.
-      final refreshed = _signedIn(profile);
-      final blockedBy = current.signOutBlockedBy;
-      emit(
-        blockedBy == null
-            ? refreshed
-            : refreshed.withSignOutBlockedBy(blockedBy),
-      );
+    if (current is! AuthSignedIn || current.active != null) {
+      return;
+    }
+    switch (outcome) {
+      case AuthSucceeded(:final profile)
+          when current.profile.accountId == profile.accountId:
+        emit(current.refreshedAs(_signedIn(profile)));
+      case AuthFailed(error: AuthOffline()):
+        emit(current.withProfileStale(true));
+      case AuthSucceeded() || AuthFailed():
+        break;
     }
   }
 
@@ -167,7 +187,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         emit(const AuthSignedOut());
       case SignOutBlocked(:final unsent):
         if (state case final AuthSignedIn signedIn) {
-          emit(signedIn.withSignOutBlockedBy(unsent));
+          emit(signedIn.withSignOutRefused(unsent));
         }
     }
   }

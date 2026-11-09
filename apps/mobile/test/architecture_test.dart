@@ -251,4 +251,56 @@ final IconData e = SunbulaIcons.people;
       expect(flaggedLines('final a = roleIcons.manager;'), isEmpty);
     });
   });
+
+  group('feedback', () {
+    List<int> flaggedLines(String source) => [
+      for (final v in checkFeatureFile(
+        'lib/features/manager/presentation/home.dart',
+        source,
+      ))
+        v.line,
+    ];
+
+    test('architecture: features use no stock spinner, snackbar or dialog', () {
+      expect(
+        flaggedLines('''
+const a = CircularProgressIndicator();
+const b = LinearProgressIndicator();
+ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: c));
+showDialog(context: context, builder: (_) => const AlertDialog());
+final m = ScaffoldMessengerState;
+const ok = CircularProgressIndicator.adaptive();
+'''),
+        [1, 2, 3, 3, 4, 4, 5, 6],
+      );
+    });
+
+    test('the Sunbula widgets and bottom sheets are allowed', () {
+      expect(
+        flaggedLines('''
+SunbulaSnackbar.show(context, title: t);
+ArchVeil.run(context, future, label);
+showModalBottomSheet(context: context, builder: b);
+final s = mySnackBarHelper;
+// Never a SnackBar or showDialog here.
+'''),
+        isEmpty,
+      );
+    });
+  });
+
+  test('lib/core/validation is plain Dart apart from its form adapter', () {
+    final files = Directory('lib/core/validation')
+        .listSync()
+        .whereType<File>()
+        .where((f) => !f.path.endsWith('validation_message.dart'));
+    for (final file in files) {
+      expect(
+        file.readAsStringSync(),
+        isNot(contains('package:flutter')),
+        reason: file.path,
+      );
+    }
+    expect(files, isNotEmpty);
+  });
 }

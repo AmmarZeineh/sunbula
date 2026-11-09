@@ -33,6 +33,12 @@ abstract final class SunbulaColors {
   /// Absence and alerts.
   static const Color rose = Color(0xFFB23A36);
 
+  /// Rose tint: the icon tile of a failure card.
+  static const Color roseTint = Color(0xFFF6E3E0);
+
+  /// Placeholder shapes while a screen loads (shimmer).
+  static const Color placeholder = Color(0xFFE3EAE5);
+
   /// Cards, the tab bar and other raised surfaces.
   static const Color surface = Color(0xFFFFFFFF);
 
@@ -322,6 +328,17 @@ abstract final class SunbulaShadows {
   /// Around a focused field: CSS `0 0 0 3px`, 12% emerald.
   static const List<BoxShadow> focusRing = [
     BoxShadow(color: Color(0x1F136B4C), spreadRadius: 3),
+  ];
+
+  /// Under the snackbar card dropped from the top: CSS
+  /// `0 18px 34px -16px`, 55% of the mockup's ink (#0B231B).
+  static const List<BoxShadow> snackbar = [
+    BoxShadow(
+      color: Color(0x8C0B231B),
+      offset: Offset(0, 18),
+      blurRadius: 29,
+      spreadRadius: -16,
+    ),
   ];
 
   /// Under the mihrab bubble, inside its white and pale-gold rings: CSS

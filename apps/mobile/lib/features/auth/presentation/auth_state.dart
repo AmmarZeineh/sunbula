@@ -39,6 +39,8 @@ final class AuthSignedIn extends AuthState {
     required this.roles,
     this.active,
     this.signOutBlockedBy,
+    this.signOutRefusals = 0,
+    this.profileStale = false,
   });
 
   final Profile profile;
@@ -50,13 +52,43 @@ final class AuthSignedIn extends AuthState {
   /// The unsent records that refused the last sign-out, if it was refused.
   final int? signOutBlockedBy;
 
+  /// How many sign-outs were refused in this session; each refusal is told
+  /// once.
+  final int signOutRefusals;
+
+  /// The saved profile could not be checked with the server for lack of a
+  /// connection; the role chooser says so.
+  final bool profileStale;
+
   AuthSignedIn withActive(RoleEntry? active) =>
       AuthSignedIn(profile: profile, roles: roles, active: active);
 
-  AuthSignedIn withSignOutBlockedBy(int unsent) => AuthSignedIn(
+  /// A sign-out refused because [unsent] records wait to be sent.
+  AuthSignedIn withSignOutRefused(int unsent) =>
+      _copy(signOutBlockedBy: unsent, signOutRefusals: signOutRefusals + 1);
+
+  AuthSignedIn withProfileStale(bool stale) => _copy(profileStale: stale);
+
+  /// The same session and choice on a fresh [profile] and [roles]; what the
+  /// person was told about sign-out stays.
+  AuthSignedIn refreshedAs(AuthSignedIn fresh) => AuthSignedIn(
+    profile: fresh.profile,
+    roles: fresh.roles,
+    active: fresh.active,
+    signOutBlockedBy: signOutBlockedBy,
+    signOutRefusals: signOutRefusals,
+  );
+
+  AuthSignedIn _copy({
+    int? signOutBlockedBy,
+    int? signOutRefusals,
+    bool? profileStale,
+  }) => AuthSignedIn(
     profile: profile,
     roles: roles,
     active: active,
-    signOutBlockedBy: unsent,
+    signOutBlockedBy: signOutBlockedBy ?? this.signOutBlockedBy,
+    signOutRefusals: signOutRefusals ?? this.signOutRefusals,
+    profileStale: profileStale ?? this.profileStale,
   );
 }

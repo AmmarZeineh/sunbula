@@ -48,7 +48,7 @@ void main() {
       );
 
       await expectLater(
-        find.byType(RepaintBoundary).first,
+        goldenApp,
         matchesGoldenFile('$_goldens/role_chooser_${scaleTag(scale)}.png'),
       );
     }, tags: 'golden');
@@ -76,7 +76,7 @@ void main() {
     await tester.pumpAndSettle();
 
     await expectLater(
-      find.byType(RepaintBoundary).first,
+      goldenApp,
       matchesGoldenFile('$_goldens/parent_account_tab_1.0.png'),
     );
   }, tags: 'golden');
@@ -97,7 +97,7 @@ void main() {
     );
 
     await expectLater(
-      find.byType(RepaintBoundary).first,
+      goldenApp,
       matchesGoldenFile('$_goldens/no_role_1.0.png'),
     );
   }, tags: 'golden');

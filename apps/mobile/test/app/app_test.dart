@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sunbula/app/app.dart';
+import 'package:sunbula/core/design/feedback/stale_data_banner.dart';
+import 'package:sunbula/core/design/feedback/sunbula_snackbar.dart';
 import 'package:sunbula/core/design/widgets/mihrab_tab_bar.dart';
 import 'package:sunbula/features/auth/presentation/auth_bloc.dart';
 import 'package:sunbula/features/auth/presentation/sign_in_screen.dart';
@@ -175,7 +177,20 @@ void main() {
     await tester.tap(find.text('تسجيل الخروج'));
     await tester.pumpAndSettle();
     expect(find.byType(NoRoleScreen), findsOneWidget);
-    expect(find.text('بعد إرسال السجلات'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(NoRoleScreen),
+        matching: find.text('بعد إرسال السجلات'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(SunbulaSnackbar),
+        matching: find.text('بعد إرسال السجلات'),
+      ),
+      findsOneWidget,
+    );
     expect(h.storedTokens, isNotNull);
 
     // Once they are sent, signing out works.
@@ -219,5 +234,69 @@ void main() {
       ['التسميعات', 'أبنائي', 'حسابي'],
     );
     expect(find.byType(SignInScreen), findsNothing);
+  });
+
+  testWidgets('a refused sign-out drops the snackbar each time', (
+    tester,
+  ) async {
+    final h = AuthHarness(
+      server: FakeAuthServer(roles: [teacherRole]),
+      unsent: 3,
+    );
+    final bloc = h.newBloc();
+    addTearDown(bloc.close);
+    await pumpApp(tester, bloc);
+    await signIn(tester);
+    await tester.tap(find.text('حسابي'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('تسجيل الخروج'));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byType(SunbulaSnackbar),
+        matching: find.text('بعد إرسال السجلات'),
+      ),
+      findsOneWidget,
+    );
+    await tester.pump(SunbulaSnackbar.duration);
+    await tester.pumpAndSettle();
+    expect(find.byType(SunbulaSnackbar), findsNothing);
+
+    await tester.tap(find.text('تسجيل الخروج'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SunbulaSnackbar), findsOneWidget);
+    expect(h.storedTokens, isNotNull);
+    await tester.pump(SunbulaSnackbar.duration);
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('offline at launch, the chooser keeps the saved roles under a '
+      'stale card, and تحديث loads them again', (tester) async {
+    final h = AuthHarness();
+    await signInOutsideTheApp(tester, h);
+    h.server.offline = true;
+
+    final bloc = h.newBloc();
+    addTearDown(bloc.close);
+    await pumpApp(tester, bloc);
+
+    expect(find.byType(RoleChooserScreen), findsOneWidget);
+    expect(find.byType(StaleDataBanner), findsOneWidget);
+    expect(find.text('تعرض آخر بيانات محفوظة'), findsOneWidget);
+
+    // Still offline: the card stays, and the snackbar says so.
+    await tester.tap(find.text('تحديث'));
+    await tester.pumpAndSettle();
+    expect(find.byType(StaleDataBanner), findsOneWidget);
+    expect(find.byType(SunbulaSnackbar), findsOneWidget);
+    await tester.pump(SunbulaSnackbar.duration);
+    await tester.pumpAndSettle();
+
+    h.server.offline = false;
+    await tester.tap(find.text('تحديث'));
+    await tester.pumpAndSettle();
+    expect(find.byType(StaleDataBanner), findsNothing);
+    expect(find.byType(SunbulaSnackbar), findsNothing);
   });
 }

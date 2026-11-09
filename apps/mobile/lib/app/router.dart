@@ -4,12 +4,16 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/design/feedback/sunbula_snackbar.dart';
+import '../core/errors/failure_kind.dart';
 import '../features/auth/presentation/auth_bloc.dart';
 import '../features/auth/presentation/redeem_invite_screen.dart';
 import '../features/auth/presentation/sign_in_screen.dart';
 import '../features/roles/presentation/no_role_screen.dart';
 import '../features/roles/presentation/role_chooser_screen.dart';
 import '../features/roles/presentation/role_shell.dart';
+import '../features/roles/presentation/sign_out_refused_listener.dart';
+import '../l10n/app_localizations.dart';
 import 'launch_screen.dart';
 
 /// The app's top-level locations.
@@ -98,16 +102,18 @@ class _NoRolePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<AuthBloc, AuthState>(
-      builder: (context, state) => switch (state) {
-        AuthSignedIn(:final profile, :final signOutBlockedBy) => NoRoleScreen(
-          name: profile.fullName,
-          signOutBlocked: signOutBlockedBy != null,
-          onSignOut: () =>
-              context.read<AuthBloc>().add(const SignOutRequested()),
-        ),
-        _ => const LaunchScreen(),
-      },
+    return SignOutRefusedListener(
+      child: BlocBuilder<AuthBloc, AuthState>(
+        builder: (context, state) => switch (state) {
+          AuthSignedIn(:final profile, :final signOutBlockedBy) => NoRoleScreen(
+            name: profile.fullName,
+            signOutBlocked: signOutBlockedBy != null,
+            onSignOut: () =>
+                context.read<AuthBloc>().add(const SignOutRequested()),
+          ),
+          _ => const LaunchScreen(),
+        },
+      ),
     );
   }
 }
@@ -119,14 +125,37 @@ class _ChooseRolePage extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocBuilder<AuthBloc, AuthState>(
       builder: (context, state) => switch (state) {
-        AuthSignedIn(:final profile, :final roles) => RoleChooserScreen(
-          name: profile.fullName,
-          entries: roles.entries,
-          onChosen: (entry) => context.read<AuthBloc>().add(RoleChosen(entry)),
-        ),
+        AuthSignedIn(:final profile, :final roles, :final profileStale) =>
+          RoleChooserScreen(
+            name: profile.fullName,
+            entries: roles.entries,
+            onChosen: (entry) =>
+                context.read<AuthBloc>().add(RoleChosen(entry)),
+            stale: profileStale,
+            onRefresh: () => _refresh(context),
+          ),
         // Only for the frame before the redirect leaves this page.
         _ => const LaunchScreen(),
       },
+    );
+  }
+}
+
+/// Checks the saved roles with the server again; still offline, the
+/// no-connection snackbar says so.
+Future<void> _refresh(BuildContext context) async {
+  final bloc = context.read<AuthBloc>();
+  final done = Completer<void>();
+  bloc.add(ProfileRefreshRequested(done: done));
+  await done.future;
+  if (!context.mounted) {
+    return;
+  }
+  if (bloc.state case AuthSignedIn(profileStale: true)) {
+    SunbulaSnackbar.showFailure(
+      context,
+      kind: FailureKind.connection,
+      message: AppLocalizations.of(context).error_NETWORK,
     );
   }
 }
@@ -136,28 +165,30 @@ class _HomePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<AuthBloc, AuthState>(
-      builder: (context, state) => switch (state) {
-        AuthSignedIn(
-          :final profile,
-          :final roles,
-          :final active?,
-          :final signOutBlockedBy,
-        ) =>
-          RoleShell(
-            // A new role starts again on its home tab.
-            key: ValueKey(active),
-            entry: active,
-            name: profile.fullName,
-            canSwitchRole: roles.needsChoice,
-            signOutBlocked: signOutBlockedBy != null,
-            onSwitchRole: () =>
-                context.read<AuthBloc>().add(const RoleSwitchRequested()),
-            onSignOut: () =>
-                context.read<AuthBloc>().add(const SignOutRequested()),
-          ),
-        _ => const LaunchScreen(),
-      },
+    return SignOutRefusedListener(
+      child: BlocBuilder<AuthBloc, AuthState>(
+        builder: (context, state) => switch (state) {
+          AuthSignedIn(
+            :final profile,
+            :final roles,
+            :final active?,
+            :final signOutBlockedBy,
+          ) =>
+            RoleShell(
+              // A new role starts again on its home tab.
+              key: ValueKey(active),
+              entry: active,
+              name: profile.fullName,
+              canSwitchRole: roles.needsChoice,
+              signOutBlocked: signOutBlockedBy != null,
+              onSwitchRole: () =>
+                  context.read<AuthBloc>().add(const RoleSwitchRequested()),
+              onSignOut: () =>
+                  context.read<AuthBloc>().add(const SignOutRequested()),
+            ),
+          _ => const LaunchScreen(),
+        },
+      ),
     );
   }
 }

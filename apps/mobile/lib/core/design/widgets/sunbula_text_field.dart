@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../feedback/field_error.dart';
 import '../tokens.dart';
 
 /// A labeled form field: a quiet ivory box that turns white with an emerald
@@ -10,6 +11,8 @@ import '../tokens.dart';
 /// field stays aligned to the right. An [obscure] field hides what is typed;
 /// with [revealLabel] and [concealLabel] a text toggle beside it shows or
 /// hides it again.
+///
+/// An [error] turns the border rose, with its message under the field.
 class SunbulaTextField extends StatefulWidget {
   const SunbulaTextField({
     super.key,
@@ -27,6 +30,7 @@ class SunbulaTextField extends StatefulWidget {
     this.onChanged,
     this.onSubmitted,
     this.enabled = true,
+    this.error,
   }) : assert(
          (revealLabel == null) == (concealLabel == null) &&
              (obscure || revealLabel == null),
@@ -47,6 +51,9 @@ class SunbulaTextField extends StatefulWidget {
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
   final bool enabled;
+
+  /// The field's rose state, or null.
+  final FieldError? error;
 
   @override
   State<SunbulaTextField> createState() => _SunbulaTextFieldState();
@@ -83,6 +90,8 @@ class _SunbulaTextFieldState extends State<SunbulaTextField> {
     final revealLabel = widget.revealLabel;
     final concealLabel = widget.concealLabel;
     final toggles = revealLabel != null && concealLabel != null;
+    final error = widget.error;
+    final message = error?.message;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -101,12 +110,20 @@ class _SunbulaTextFieldState extends State<SunbulaTextField> {
             end: toggles ? 0 : _sidePadding,
           ),
           decoration: BoxDecoration(
-            color: focused ? SunbulaColors.surface : SunbulaColors.ivory,
+            color: focused || error != null
+                ? SunbulaColors.surface
+                : SunbulaColors.ivory,
             borderRadius: BorderRadius.circular(SunbulaRadius.button),
             border: Border.all(
-              color: focused ? SunbulaColors.emerald : SunbulaColors.rule,
+              color: error != null
+                  ? SunbulaColors.rose
+                  : focused
+                  ? SunbulaColors.emerald
+                  : SunbulaColors.rule,
             ),
-            boxShadow: focused ? SunbulaShadows.focusRing : null,
+            boxShadow: focused && error == null
+                ? SunbulaShadows.focusRing
+                : null,
           ),
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: _minTapSize),
@@ -151,6 +168,7 @@ class _SunbulaTextFieldState extends State<SunbulaTextField> {
             ),
           ),
         ),
+        if (message != null) FieldErrorMessage(message),
       ],
     );
   }
