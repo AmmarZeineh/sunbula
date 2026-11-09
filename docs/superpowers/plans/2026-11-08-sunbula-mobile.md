@@ -404,7 +404,7 @@ Owner choices from `apps/mobile/docs/mockups/m-feedback.html`: **L3** for action
   - `SunbulaSnackbar`: the F2 card that drops from the top over the header. It has a rose edge for failures and an emerald edge for success, one line of title and one of detail, and ✕. It auto-dismisses after 4 s, or stays while an optional action is shown. Only one shows at a time; a new one replaces the old. It respects the status bar and safe area.
   - `FieldError`: the rose border state on Sunbula inputs.
   - `FailureView`: the full failure for a screen, option A of `m-noconn.html`: centered, the gold arch with the no-signal sign, title, help line, "إعادة المحاولة", which runs ArchVeil. `StaleDataBanner` is option C: a compact rose-edged card with "تحديث" over cached content, plus the "آخر تحديث" line.
-  - `PlaceholderRows`: the approved loading rows.
+  - `Shimmer` and `ShimmerBlock` (owner): placeholder shapes with a slow, soft light, tinted gold, sweeping across them. Add ready-made `ShimmerRows` and `ShimmerLiftedCard` so each screen can build its own layout from them. Screen loading only; with reduced motion they are static.
 - Modify: the Task 7 auth screens to use them (sign-in, invite steps, role chooser refresh, the حسابي sign-out block).
 - Modify: `test/architecture_test.dart`. Features may not use `CircularProgressIndicator`, `LinearProgressIndicator`, `SnackBar`, `ScaffoldMessenger`, `showDialog` or `AlertDialog` directly.
 - Modify: `lib/core/errors/`. Add one mapping from `ApiFailure` to a presentation `FailureKind { input, connection, server, sessionExpired }`:
@@ -424,6 +424,7 @@ Owner choices from `apps/mobile/docs/mockups/m-feedback.html`: **L3** for action
   - `FailureView retry calls back`;
   - `reduced motion stops animations`;
   - `architecture: features use no stock spinner, snackbar or dialog`;
+  - `shimmer is static with reduced motion`;
   - goldens (tagged `golden`) for each widget at 1.0 and 1.3.
 - [ ] **Step 2: Run.** Expected: FAIL.
 - [ ] **Step 3: Implement.**
