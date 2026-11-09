@@ -15,6 +15,8 @@ part 'admin_account_dto_roles_inner_one_of1.g.dart';
 /// * [role]
 /// * [mosqueId]
 /// * [mosqueName]
+/// * [activeCircleCount]
+/// * [activeStudentCount]
 @BuiltValue()
 abstract class AdminAccountDtoRolesInnerOneOf1
     implements
@@ -31,6 +33,12 @@ abstract class AdminAccountDtoRolesInnerOneOf1
 
   @BuiltValueField(wireName: r'mosqueName')
   String get mosqueName;
+
+  @BuiltValueField(wireName: r'activeCircleCount')
+  int get activeCircleCount;
+
+  @BuiltValueField(wireName: r'activeStudentCount')
+  int get activeStudentCount;
 
   AdminAccountDtoRolesInnerOneOf1._();
 
@@ -76,6 +84,16 @@ class _$AdminAccountDtoRolesInnerOneOf1Serializer
     yield serializers.serialize(
       object.mosqueName,
       specifiedType: const FullType(String),
+    );
+    yield r'activeCircleCount';
+    yield serializers.serialize(
+      object.activeCircleCount,
+      specifiedType: const FullType(int),
+    );
+    yield r'activeStudentCount';
+    yield serializers.serialize(
+      object.activeStudentCount,
+      specifiedType: const FullType(int),
     );
   }
 
@@ -132,6 +150,18 @@ class _$AdminAccountDtoRolesInnerOneOf1Serializer
                   )
                   as String;
           result.mosqueName = valueDes;
+          break;
+        case r'activeCircleCount':
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(int))
+                  as int;
+          result.activeCircleCount = valueDes;
+          break;
+        case r'activeStudentCount':
+          final valueDes =
+              serializers.deserialize(value, specifiedType: const FullType(int))
+                  as int;
+          result.activeStudentCount = valueDes;
           break;
         default:
           unhandled.add(key);

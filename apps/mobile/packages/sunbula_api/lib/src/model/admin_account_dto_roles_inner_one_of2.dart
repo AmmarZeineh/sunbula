@@ -17,6 +17,7 @@ part 'admin_account_dto_roles_inner_one_of2.g.dart';
 /// * [circleName]
 /// * [mosqueId]
 /// * [mosqueName]
+/// * [scheduleDays]
 @BuiltValue()
 abstract class AdminAccountDtoRolesInnerOneOf2
     implements
@@ -39,6 +40,9 @@ abstract class AdminAccountDtoRolesInnerOneOf2
 
   @BuiltValueField(wireName: r'mosqueName')
   String get mosqueName;
+
+  @BuiltValueField(wireName: r'scheduleDays')
+  BuiltList<int> get scheduleDays;
 
   AdminAccountDtoRolesInnerOneOf2._();
 
@@ -94,6 +98,11 @@ class _$AdminAccountDtoRolesInnerOneOf2Serializer
     yield serializers.serialize(
       object.mosqueName,
       specifiedType: const FullType(String),
+    );
+    yield r'scheduleDays';
+    yield serializers.serialize(
+      object.scheduleDays,
+      specifiedType: const FullType(BuiltList, [FullType(int)]),
     );
   }
 
@@ -168,6 +177,15 @@ class _$AdminAccountDtoRolesInnerOneOf2Serializer
                   )
                   as String;
           result.mosqueName = valueDes;
+          break;
+        case r'scheduleDays':
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(BuiltList, [FullType(int)]),
+                  )
+                  as BuiltList<int>;
+          result.scheduleDays.replace(valueDes);
           break;
         default:
           unhandled.add(key);

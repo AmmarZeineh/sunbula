@@ -73,6 +73,10 @@ class _$AdminAccountDtoRolesInnerOneOf1
   final String mosqueId;
   @override
   final String mosqueName;
+  @override
+  final int activeCircleCount;
+  @override
+  final int activeStudentCount;
 
   factory _$AdminAccountDtoRolesInnerOneOf1([
     void Function(AdminAccountDtoRolesInnerOneOf1Builder)? updates,
@@ -82,6 +86,8 @@ class _$AdminAccountDtoRolesInnerOneOf1
     required this.role,
     required this.mosqueId,
     required this.mosqueName,
+    required this.activeCircleCount,
+    required this.activeStudentCount,
   }) : super._();
   @override
   AdminAccountDtoRolesInnerOneOf1 rebuild(
@@ -98,7 +104,9 @@ class _$AdminAccountDtoRolesInnerOneOf1
     return other is AdminAccountDtoRolesInnerOneOf1 &&
         role == other.role &&
         mosqueId == other.mosqueId &&
-        mosqueName == other.mosqueName;
+        mosqueName == other.mosqueName &&
+        activeCircleCount == other.activeCircleCount &&
+        activeStudentCount == other.activeStudentCount;
   }
 
   @override
@@ -107,6 +115,8 @@ class _$AdminAccountDtoRolesInnerOneOf1
     _$hash = $jc(_$hash, role.hashCode);
     _$hash = $jc(_$hash, mosqueId.hashCode);
     _$hash = $jc(_$hash, mosqueName.hashCode);
+    _$hash = $jc(_$hash, activeCircleCount.hashCode);
+    _$hash = $jc(_$hash, activeStudentCount.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -116,7 +126,9 @@ class _$AdminAccountDtoRolesInnerOneOf1
     return (newBuiltValueToStringHelper(r'AdminAccountDtoRolesInnerOneOf1')
           ..add('role', role)
           ..add('mosqueId', mosqueId)
-          ..add('mosqueName', mosqueName))
+          ..add('mosqueName', mosqueName)
+          ..add('activeCircleCount', activeCircleCount)
+          ..add('activeStudentCount', activeStudentCount))
         .toString();
   }
 }
@@ -142,6 +154,16 @@ class AdminAccountDtoRolesInnerOneOf1Builder
   String? get mosqueName => _$this._mosqueName;
   set mosqueName(String? mosqueName) => _$this._mosqueName = mosqueName;
 
+  int? _activeCircleCount;
+  int? get activeCircleCount => _$this._activeCircleCount;
+  set activeCircleCount(int? activeCircleCount) =>
+      _$this._activeCircleCount = activeCircleCount;
+
+  int? _activeStudentCount;
+  int? get activeStudentCount => _$this._activeStudentCount;
+  set activeStudentCount(int? activeStudentCount) =>
+      _$this._activeStudentCount = activeStudentCount;
+
   AdminAccountDtoRolesInnerOneOf1Builder() {
     AdminAccountDtoRolesInnerOneOf1._defaults(this);
   }
@@ -152,6 +174,8 @@ class AdminAccountDtoRolesInnerOneOf1Builder
       _role = $v.role;
       _mosqueId = $v.mosqueId;
       _mosqueName = $v.mosqueName;
+      _activeCircleCount = $v.activeCircleCount;
+      _activeStudentCount = $v.activeStudentCount;
       _$v = null;
     }
     return this;
@@ -188,6 +212,16 @@ class AdminAccountDtoRolesInnerOneOf1Builder
             mosqueName,
             r'AdminAccountDtoRolesInnerOneOf1',
             'mosqueName',
+          ),
+          activeCircleCount: BuiltValueNullFieldError.checkNotNull(
+            activeCircleCount,
+            r'AdminAccountDtoRolesInnerOneOf1',
+            'activeCircleCount',
+          ),
+          activeStudentCount: BuiltValueNullFieldError.checkNotNull(
+            activeStudentCount,
+            r'AdminAccountDtoRolesInnerOneOf1',
+            'activeStudentCount',
           ),
         );
     replace(_$result);
