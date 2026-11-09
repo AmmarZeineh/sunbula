@@ -6,10 +6,12 @@ import '../core/config/api_base_url.dart';
 import '../core/network/dio_factory.dart';
 import '../core/network/session_expiry.dart';
 import '../core/storage/token_store.dart';
+import '../core/time/damascus_clock.dart';
 import '../features/auth/data/auth_repository_impl.dart';
 import '../features/auth/data/profile_store.dart';
 import '../features/auth/domain/auth_repository.dart';
 import '../features/auth/domain/redeem_invite.dart';
+import '../features/auth/domain/refresh_profile.dart';
 import '../features/auth/domain/restore_session.dart';
 import '../features/auth/domain/sign_in.dart';
 import '../features/auth/domain/sign_out.dart';
@@ -47,11 +49,13 @@ Future<void> configureDependencies() async {
         signIn: SignIn(sl()),
         redeemInvite: RedeemInvite(sl()),
         restoreSession: RestoreSession(sl()),
+        refreshProfile: RefreshProfile(sl()),
         // Nothing is queued yet; the outbox (Task 8) replaces this count.
         signOut: SignOut(sl(), unsentCount: () async => 0),
         sessionEnded: sl<AuthRepository>().sessionEnded,
         // Only Arabic ships, so the copy is looked up once, outside a widget.
         roleCopy: L10nRoleCopy(lookupAppLocalizations(const Locale('ar'))),
+        clock: DamascusClock(),
       ),
     );
 }

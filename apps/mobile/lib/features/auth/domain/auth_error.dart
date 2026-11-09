@@ -30,9 +30,8 @@ final class AuthUnexpected extends AuthError {
   const AuthUnexpected();
 }
 
-/// The credentials were right, but the account has no role in this app (for
-/// example only the platform admin role, or a teacher whose circle was given
-/// to someone else).
-final class AuthNoRole extends AuthError {
-  const AuthNoRole();
+/// The session changed (signed out, or signed in again) while the request
+/// was on the wire; its answer belongs to a session that has ended.
+final class AuthSessionChanged extends AuthError {
+  const AuthSessionChanged();
 }

@@ -30,7 +30,11 @@ class RoleCard extends StatelessWidget {
     final light = entry.role == AppRole.guardian;
     return Semantics(
       button: true,
-      label: [roleLabel, entry.title, entry.hint].join('\n'),
+      label: [
+        roleLabel,
+        entry.title,
+        if (entry.hint.isNotEmpty) entry.hint,
+      ].join('\n'),
       excludeSemantics: true,
       child: DecoratedBox(
         decoration: const BoxDecoration(

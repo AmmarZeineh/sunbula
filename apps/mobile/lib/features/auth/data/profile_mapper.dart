@@ -12,19 +12,31 @@ Profile profileFromMe(MeResponseDto me) => Profile(
 );
 
 AccountRole? _roleOf(Object? value) => switch (value) {
-  AdminAccountDtoRolesInnerOneOf1(:final mosqueId, :final mosqueName) =>
-    ManagerRole(mosqueId: mosqueId, mosqueName: mosqueName),
+  AdminAccountDtoRolesInnerOneOf1(
+    :final mosqueId,
+    :final mosqueName,
+    :final activeCircleCount,
+    :final activeStudentCount,
+  ) =>
+    ManagerRole(
+      mosqueId: mosqueId,
+      mosqueName: mosqueName,
+      activeCircleCount: activeCircleCount,
+      activeStudentCount: activeStudentCount,
+    ),
   AdminAccountDtoRolesInnerOneOf2(
     :final circleId,
     :final circleName,
     :final mosqueId,
     :final mosqueName,
+    :final scheduleDays,
   ) =>
     TeacherRole(
       circleId: circleId,
       circleName: circleName,
       mosqueId: mosqueId,
       mosqueName: mosqueName,
+      scheduleDays: List.unmodifiable(scheduleDays),
     ),
   AdminAccountDtoRolesInnerOneOf3(:final studentId, :final studentName) =>
     GuardianRole(studentId: studentId, studentName: studentName),

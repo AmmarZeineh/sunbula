@@ -19,11 +19,18 @@ class SunbulaApp extends StatefulWidget {
 }
 
 class _SunbulaAppState extends State<SunbulaApp> {
-  late final GoRouter _router = createRouter(widget.authBloc);
+  late final StreamListenable _refresh = StreamListenable(
+    widget.authBloc.stream,
+  );
+  late final GoRouter _router = createRouter(
+    widget.authBloc,
+    refresh: _refresh,
+  );
 
   @override
   void dispose() {
     _router.dispose();
+    _refresh.dispose();
     super.dispose();
   }
 

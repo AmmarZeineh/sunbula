@@ -81,6 +81,24 @@ void main() {
     expect(firstCard.top - question.bottom, closeTo(70 - 46, 0.5));
   });
 
+  testWidgets('a tap on the raised part of the first card chooses it', (
+    tester,
+  ) async {
+    final chosen = <RoleEntry>[];
+    await pumpPhone(
+      tester,
+      RoleChooserScreen(name: null, entries: _entries, onChosen: chosen.add),
+      textScale: 1,
+      height: 690,
+    );
+    final card = tester.getRect(find.byType(RoleCard).first);
+
+    // 10 pt into the card: over the header's arch, inside the 46 pt rise.
+    await tester.tapAt(Offset(card.center.dx, card.top + 10));
+
+    expect(chosen, [_entries.first]);
+  });
+
   testWidgets('each card reads as one button', (tester) async {
     final semantics = tester.ensureSemantics();
     await pumpPhone(
@@ -96,6 +114,11 @@ void main() {
         isButton: true,
         label: 'أستاذ\nحلقة الفجر\n${_entries[1].hint}',
       ),
+    );
+    // No hint, no trailing line break.
+    expect(
+      tester.getSemantics(find.byType(RoleCard).first),
+      isSemantics(isButton: true, label: 'مدير\n${_entries.first.title}'),
     );
     semantics.dispose();
   });

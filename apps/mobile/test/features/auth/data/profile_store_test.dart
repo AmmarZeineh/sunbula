@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sunbula/features/auth/data/profile_store.dart';
@@ -11,12 +13,18 @@ void main() {
     phone: '+963944123456',
     fullName: null,
     roles: [
-      ManagerRole(mosqueId: 'm1', mosqueName: 'مسجد النور'),
+      ManagerRole(
+        mosqueId: 'm1',
+        mosqueName: 'مسجد النور',
+        activeCircleCount: 4,
+        activeStudentCount: 52,
+      ),
       TeacherRole(
         circleId: 'c1',
         circleName: 'حلقة الفجر',
         mosqueId: 'm1',
         mosqueName: 'مسجد النور',
+        scheduleDays: [0, 2, 4],
       ),
       GuardianRole(studentId: 's1', studentName: 'أحمد'),
     ],
@@ -47,5 +55,41 @@ void main() {
     });
 
     expect(await SecureProfileStore().read(), isNull);
+  });
+
+  test('a profile saved by the previous build (no role summaries) still '
+      'loads, with the summaries unknown', () async {
+    FlutterSecureStorage.setMockInitialValues({
+      SecureProfileStore.storageKey: jsonEncode({
+        'accountId': 'account-1',
+        'phone': '+963944123456',
+        'fullName': 'خالد',
+        'roles': [
+          {'role': 'MANAGER', 'mosqueId': 'm1', 'mosqueName': 'مسجد النور'},
+          {
+            'role': 'TEACHER',
+            'circleId': 'c1',
+            'circleName': 'حلقة الفجر',
+            'mosqueId': 'm1',
+            'mosqueName': 'مسجد النور',
+          },
+        ],
+      }),
+    });
+
+    final read = await SecureProfileStore().read();
+
+    expect(read!.roles, const [
+      ManagerRole(mosqueId: 'm1', mosqueName: 'مسجد النور'),
+      TeacherRole(
+        circleId: 'c1',
+        circleName: 'حلقة الفجر',
+        mosqueId: 'm1',
+        mosqueName: 'مسجد النور',
+      ),
+    ]);
+    final manager = read.roles.first as ManagerRole;
+    expect(manager.activeCircleCount, isNull);
+    expect((read.roles.last as TeacherRole).scheduleDays, isNull);
   });
 }

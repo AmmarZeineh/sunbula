@@ -7,6 +7,5 @@ String authErrorMessage(AppLocalizations l10n, AuthError error) =>
     switch (error) {
       AuthOffline() => l10n.error_NETWORK,
       AuthRefused(:final code) => errorCodeMessage(l10n, code),
-      AuthUnexpected() => l10n.error_UNKNOWN,
-      AuthNoRole() => l10n.authNoRole,
+      AuthUnexpected() || AuthSessionChanged() => l10n.error_UNKNOWN,
     };

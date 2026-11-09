@@ -24,19 +24,39 @@ sealed class AccountRole {
 
 /// Manages [mosqueName].
 final class ManagerRole extends AccountRole {
-  const ManagerRole({required this.mosqueId, required this.mosqueName});
+  const ManagerRole({
+    required this.mosqueId,
+    required this.mosqueName,
+    this.activeCircleCount,
+    this.activeStudentCount,
+  });
 
   final String mosqueId;
   final String mosqueName;
+
+  /// The mosque's active circles; null when unknown (a profile saved by an
+  /// older version of the app).
+  final int? activeCircleCount;
+
+  /// The mosque's active students; null when unknown.
+  final int? activeStudentCount;
 
   @override
   bool operator ==(Object other) =>
       other is ManagerRole &&
       other.mosqueId == mosqueId &&
-      other.mosqueName == mosqueName;
+      other.mosqueName == mosqueName &&
+      other.activeCircleCount == activeCircleCount &&
+      other.activeStudentCount == activeStudentCount;
 
   @override
-  int get hashCode => Object.hash(ManagerRole, mosqueId, mosqueName);
+  int get hashCode => Object.hash(
+    ManagerRole,
+    mosqueId,
+    mosqueName,
+    activeCircleCount,
+    activeStudentCount,
+  );
 }
 
 /// Teaches [circleName] in [mosqueName].
@@ -46,6 +66,7 @@ final class TeacherRole extends AccountRole {
     required this.circleName,
     required this.mosqueId,
     required this.mosqueName,
+    this.scheduleDays,
   });
 
   final String circleId;
@@ -53,17 +74,43 @@ final class TeacherRole extends AccountRole {
   final String mosqueId;
   final String mosqueName;
 
+  /// The circle's class days, 0 = Sunday to 6 = Saturday; null when unknown
+  /// (a profile saved by an older version of the app).
+  final List<int>? scheduleDays;
+
   @override
   bool operator ==(Object other) =>
       other is TeacherRole &&
       other.circleId == circleId &&
       other.circleName == circleName &&
       other.mosqueId == mosqueId &&
-      other.mosqueName == mosqueName;
+      other.mosqueName == mosqueName &&
+      _sameDays(other.scheduleDays, scheduleDays);
 
   @override
-  int get hashCode =>
-      Object.hash(TeacherRole, circleId, circleName, mosqueId, mosqueName);
+  int get hashCode => Object.hash(
+    TeacherRole,
+    circleId,
+    circleName,
+    mosqueId,
+    mosqueName,
+    scheduleDays == null ? null : Object.hashAll(scheduleDays!),
+  );
+}
+
+bool _sameDays(List<int>? a, List<int>? b) {
+  if (a == null || b == null) {
+    return a == b;
+  }
+  if (a.length != b.length) {
+    return false;
+  }
+  for (var i = 0; i < a.length; i++) {
+    if (a[i] != b[i]) {
+      return false;
+    }
+  }
+  return true;
 }
 
 /// A parent of [studentName].

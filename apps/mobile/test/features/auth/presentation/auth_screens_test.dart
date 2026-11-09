@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sunbula/features/auth/presentation/auth_bloc.dart';
@@ -111,6 +112,28 @@ void main() {
       });
     });
 
+    testWidgets('the show and hide toggle is a full-size tap target', (
+      tester,
+    ) async {
+      for (final scale in kTextScales) {
+        await pumpScreen(
+          tester,
+          SignInScreen(onOpenInvite: () async {}),
+          textScale: scale,
+        );
+        final target = tester.getSize(
+          find
+              .ancestor(
+                of: find.text('إظهار'),
+                matching: find.byType(GestureDetector),
+              )
+              .first,
+        );
+        expect(target.width, greaterThanOrEqualTo(48));
+        expect(target.height, greaterThanOrEqualTo(48));
+      }
+    });
+
     testWidgets('the password can be shown and hidden again', (tester) async {
       await pumpScreen(tester, SignInScreen(onOpenInvite: () async {}));
       bool obscured() => tester.widget<TextField>(field(1)).obscureText;
@@ -179,6 +202,40 @@ void main() {
       }
     });
 
+    testWidgets('a pasted code fills all eight boxes, without spaces or '
+        'dashes', (tester) async {
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async => switch (call.method) {
+          'Clipboard.getData' => {'text': ' k7mq-2x9p '},
+          'Clipboard.hasStrings' => {'value': true},
+          _ => null,
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+      await pumpScreen(tester, const RedeemInviteScreen());
+      final codeField = tester.widget<TextField>(field(1));
+      expect(codeField.enableInteractiveSelection, isTrue);
+
+      await tester.tap(field(1));
+      await tester.pump();
+      final editable = tester.state<EditableTextState>(
+        find.descendant(of: field(1), matching: find.byType(EditableText)),
+      );
+      await editable.pasteText(SelectionChangedCause.toolbar);
+      await tester.pumpAndSettle();
+
+      expect(codeField.controller!.text, 'K7MQ2X9P');
+      for (final c in 'K7MQ2X9P'.split('')) {
+        expect(find.text(c), findsOneWidget);
+      }
+    });
+
     testWidgets('continue waits for the phone and the whole code', (
       tester,
     ) async {
@@ -212,6 +269,29 @@ void main() {
       await tester.tap(find.text('متابعة'));
       await tester.pumpAndSettle();
     }
+
+    testWidgets('step 2 fits at text scale 1.3, with an error showing', (
+      tester,
+    ) async {
+      await pumpScreen(tester, const RedeemInviteScreen(), textScale: 1.3);
+      await toStepTwo(tester);
+      await tester.enterText(field(0), 'short');
+      await tester.enterText(field(1), 'short');
+      await tester.tap(find.text('إنشاء الحساب والدخول'));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      for (final text in [
+        'خطوة أخيرة',
+        'اختر كلمة مرور لحسابك',
+        'ثمانية أحرف على الأقل. ستستخدمها في كل مرة تدخل فيها',
+        'تأكيد كلمة المرور',
+        'إنشاء الحساب والدخول',
+        arabic.error_PASSWORD_TOO_SHORT,
+      ]) {
+        expect(find.text(text), findsWidgets, reason: text);
+      }
+    });
 
     Future<void> submitPasswords(
       WidgetTester tester,

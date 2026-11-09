@@ -6,7 +6,9 @@ import 'package:flutter/widgets.dart';
 /// Lays out [child] [overlap] points above its own top edge and is that much
 /// shorter than the child, like a negative top margin: placed after an arched
 /// header, the child rises over the header's lower edge. Taps on the raised
-/// part reach the child.
+/// part reach the child when every ancestor's box covers that part: keep the
+/// header and this in one Column, not as separate ListView children (a list
+/// wraps each in a repaint boundary that cuts those taps off).
 class RaisedBy extends SingleChildRenderObjectWidget {
   const RaisedBy({super.key, required this.overlap, required super.child});
 

@@ -66,6 +66,8 @@ Map<String, Object?> profileToJson(Profile p) => {
           'role': 'MANAGER',
           'mosqueId': role.mosqueId,
           'mosqueName': role.mosqueName,
+          'activeCircleCount': role.activeCircleCount,
+          'activeStudentCount': role.activeStudentCount,
         },
         TeacherRole() => {
           'role': 'TEACHER',
@@ -73,6 +75,7 @@ Map<String, Object?> profileToJson(Profile p) => {
           'circleName': role.circleName,
           'mosqueId': role.mosqueId,
           'mosqueName': role.mosqueName,
+          'scheduleDays': role.scheduleDays,
         },
         GuardianRole() => {
           'role': 'GUARDIAN',
@@ -83,7 +86,9 @@ Map<String, Object?> profileToJson(Profile p) => {
   ],
 };
 
-/// Throws on a malformed value.
+/// Throws on a malformed value. The role summaries (counts, class days) are
+/// missing from profiles saved by older versions of the app; they read as
+/// unknown.
 Profile profileFromJson(Map<String, Object?> json) => Profile(
   accountId: json['accountId']! as String,
   phone: json['phone']! as String,
@@ -94,12 +99,17 @@ Profile profileFromJson(Map<String, Object?> json) => Profile(
         'MANAGER' => ManagerRole(
           mosqueId: role['mosqueId']! as String,
           mosqueName: role['mosqueName']! as String,
+          activeCircleCount: role['activeCircleCount'] as int?,
+          activeStudentCount: role['activeStudentCount'] as int?,
         ),
         'TEACHER' => TeacherRole(
           circleId: role['circleId']! as String,
           circleName: role['circleName']! as String,
           mosqueId: role['mosqueId']! as String,
           mosqueName: role['mosqueName']! as String,
+          scheduleDays: (role['scheduleDays'] as List?)?.cast<int>().toList(
+            growable: false,
+          ),
         ),
         'GUARDIAN' => GuardianRole(
           studentId: role['studentId']! as String,

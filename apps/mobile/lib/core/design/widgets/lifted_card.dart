@@ -6,9 +6,11 @@ import 'raised_by.dart';
 /// The screen's most important item as a white card raised over the lower
 /// edge of the `ArchedHeader` above it, such as the next student to recite.
 ///
-/// Place it directly after the header in the same column or list. It draws
-/// [overlap] points higher than its slot and takes up that much less space,
-/// like a negative top margin; taps on the raised part reach the card.
+/// Place it directly after the header in the same Column. It draws [overlap]
+/// points higher than its slot and takes up that much less space, like a
+/// negative top margin; taps on the raised part reach the card. Not as a
+/// direct child of a ListView: the list wraps each child in a repaint
+/// boundary, and taps outside that boundary's box never reach the card.
 class LiftedCard extends StatelessWidget {
   const LiftedCard({
     super.key,

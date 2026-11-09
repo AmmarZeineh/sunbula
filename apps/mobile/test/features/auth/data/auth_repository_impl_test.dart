@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sunbula/features/auth/domain/auth_error.dart';
 import 'package:sunbula/features/auth/domain/auth_outcome.dart';
@@ -21,7 +23,12 @@ void main() {
     expect(profile.accountId, 'account-1');
     expect(profile.fullName, 'خالد');
     expect(profile.roles, const [
-      ManagerRole(mosqueId: 'mosque-1', mosqueName: 'مسجد النور'),
+      ManagerRole(
+        mosqueId: 'mosque-1',
+        mosqueName: 'مسجد النور',
+        activeCircleCount: 4,
+        activeStudentCount: 52,
+      ),
       GuardianRole(studentId: 'student-1', studentName: 'أحمد'),
     ]);
     expect(h.storedTokens!.accessToken, 'access-1');
@@ -92,4 +99,42 @@ void main() {
       expect(h.server.bodies.last, {'refreshToken': 'refresh-1'});
     },
   );
+
+  test('stale /me after sign-out and new sign-in does not overwrite the new '
+      'profile', () async {
+    final h = AuthHarness();
+    await h.repository.signIn(phone: '0944', password: 'secret-123');
+
+    // A's profile refresh is slow…
+    h.server.holdNextMe = Completer<void>();
+    final hold = h.server.holdNextMe!;
+    final stale = h.repository.refreshProfile();
+    await pumpEventQueue();
+    // …A signs out and B signs in meanwhile.
+    await h.repository.signOut();
+    h.server.accountId = 'account-2';
+    await h.repository.signIn(phone: '0955', password: 'secret-456');
+    expect(h.profiles.profile!.accountId, 'account-2');
+
+    hold.complete();
+    final outcome = await stale;
+
+    expect((outcome as AuthFailed).error, const AuthSessionChanged());
+    expect(h.profiles.profile!.accountId, 'account-2');
+  });
+
+  test('a stale /me after sign-out does not bring the profile back', () async {
+    final h = AuthHarness();
+    await h.repository.signIn(phone: '0944', password: 'secret-123');
+    h.server.holdNextMe = Completer<void>();
+    final hold = h.server.holdNextMe!;
+    final stale = h.repository.refreshProfile();
+    await pumpEventQueue();
+
+    await h.repository.signOut();
+    hold.complete();
+    await stale;
+
+    expect(h.profiles.profile, isNull);
+  });
 }

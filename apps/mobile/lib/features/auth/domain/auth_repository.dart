@@ -21,7 +21,8 @@ abstract interface class AuthRepository {
   /// The profile saved at the last sign-in or [refreshProfile], or null.
   Future<Profile?> cachedProfile();
 
-  /// Loads the profile from the server and saves it.
+  /// Loads the profile from the server and saves it, unless the session
+  /// changed (signed out, or signed in again) while it was loading.
   Future<AuthOutcome> refreshProfile();
 
   /// Forgets the session on the phone, then tells the server (best effort:
