@@ -313,18 +313,36 @@ void main() {
     expect((restored as AuthSignedIn).profileStale, isTrue);
 
     // Still offline: still stale.
-    var done = Completer<void>();
+    var done = Completer<AuthError?>();
     var state = await settle(second, ProfileRefreshRequested(done: done));
-    expect(done.isCompleted, isTrue);
+    expect(await done.future, const AuthOffline());
     expect((state as AuthSignedIn).profileStale, isTrue);
 
     h.server.offline = false;
     h.server.roles = [managerRole, teacherRole, guardianRole];
-    done = Completer<void>();
+    done = Completer<AuthError?>();
     state = await settle(second, ProfileRefreshRequested(done: done));
-    expect(done.isCompleted, isTrue);
+    expect(await done.future, isNull);
     expect((state as AuthSignedIn).profileStale, isFalse);
     expect(state.roles.entries, hasLength(3));
+    await second.close();
+  });
+
+  test('choosing a role and coming back keeps the stale mark', () async {
+    final h = AuthHarness();
+    final first = h.newBloc();
+    await settle(first, const AuthStarted());
+    await signedIn(first);
+    await first.close();
+    h.server.offline = true;
+    final second = h.newBloc();
+    final restored = await settle(second, const AuthStarted()) as AuthSignedIn;
+
+    await settle(second, RoleChosen(restored.roles.entries.first));
+    final back = await settle(second, const RoleSwitchRequested());
+
+    expect((back as AuthSignedIn).active, isNull);
+    expect(back.profileStale, isTrue);
     await second.close();
   });
 

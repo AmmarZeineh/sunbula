@@ -86,6 +86,28 @@ void main() {
       }, tags: 'golden');
     }
 
+    testWidgets('a long snackbar at text scale $scale', (tester) async {
+      await pumpPhone(
+        tester,
+        _page(body: const SizedBox()),
+        textScale: scale,
+        height: 360,
+        topInset: 28,
+      );
+      SunbulaSnackbar.show(
+        tester.element(find.byType(Scaffold)),
+        title: arabic.error_ACCOUNT_ALREADY_ACTIVE,
+      );
+      await tester.pumpAndSettle();
+
+      await expectLater(
+        goldenApp,
+        matchesGoldenFile('$_goldens/snackbar_long_$tag.png'),
+      );
+      await tester.pump(SunbulaSnackbar.duration);
+      await tester.pumpAndSettle();
+    }, tags: 'golden');
+
     testWidgets('field errors at text scale $scale', (tester) async {
       final phone = TextEditingController(text: '0944');
       final password = TextEditingController(text: 'secret');

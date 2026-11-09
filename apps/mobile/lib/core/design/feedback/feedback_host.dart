@@ -61,6 +61,15 @@ class SunbulaFeedbackHostState extends State<SunbulaFeedbackHost> {
     _snackbarSerial++;
   });
 
+  /// Takes away a snackbar that offers an action (it stays until closed),
+  /// such as when the session ends: its action belongs to a screen that is
+  /// gone.
+  void hideActionSnackbar() {
+    if (_snackbar?.actionLabel != null) {
+      hideSnackbar();
+    }
+  }
+
   /// Takes the snackbar away, if one is showing.
   void hideSnackbar() {
     if (_snackbar != null) {

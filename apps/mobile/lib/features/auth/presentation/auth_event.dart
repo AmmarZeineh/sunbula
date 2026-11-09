@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import '../../roles/domain/role_set.dart';
+import '../domain/auth_error.dart';
 
 /// What happens to the session: the person's actions and the server's.
 sealed class AuthEvent {
@@ -38,11 +39,12 @@ final class AuthFailureDismissed extends AuthEvent {
 }
 
 /// "تحديث" on the role chooser: check the saved profile with the server
-/// again. [done] completes once the attempt is over.
+/// again. [done] completes once the attempt is over, with why it failed, or
+/// null.
 final class ProfileRefreshRequested extends AuthEvent {
   const ProfileRefreshRequested({this.done});
 
-  final Completer<void>? done;
+  final Completer<AuthError?>? done;
 }
 
 /// The person picked [entry] on the role chooser.

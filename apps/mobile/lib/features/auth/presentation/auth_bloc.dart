@@ -92,12 +92,17 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     ProfileRefreshRequested event,
     Emitter<AuthState> emit,
   ) async {
+    AuthError? error;
     try {
       if (state case AuthSignedIn(active: null)) {
-        _applyRefresh(await _refreshProfile(), emit);
+        final outcome = await _refreshProfile();
+        _applyRefresh(outcome, emit);
+        if (outcome case AuthFailed(error: final failed)) {
+          error = failed;
+        }
       }
     } finally {
-      event.done?.complete();
+      event.done?.complete(error);
     }
   }
 

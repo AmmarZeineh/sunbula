@@ -63,5 +63,9 @@ void main() {
       FailureKind.server,
     );
     expect(failureKindOf(const UnexpectedFailure(null)), FailureKind.server);
+    expect(
+      failureKindOf(const ServerFailure(400, 'UNREADABLE_PAYLOAD', '')),
+      FailureKind.server,
+    );
   });
 }

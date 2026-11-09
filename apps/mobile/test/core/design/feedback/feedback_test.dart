@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sunbula/core/design/feedback/arch_veil.dart';
@@ -12,6 +13,7 @@ import 'package:sunbula/core/design/feedback/stale_data_banner.dart';
 import 'package:sunbula/core/design/feedback/sunbula_snackbar.dart';
 import 'package:sunbula/core/design/tokens.dart';
 import 'package:sunbula/core/errors/failure_kind.dart';
+import 'package:sunbula/core/network/api_failure.dart';
 
 import '../../../features/auth/auth_harness.dart';
 import '../../../helpers/golden_harness.dart';
@@ -168,6 +170,73 @@ void main() {
       expect(find.text('تحقق من الاتصال ثم حاول مجددًا'), findsOneWidget);
     });
 
+    testWidgets('the longest auth message shows in full at 320 pt and text '
+        'scale 1.3', (tester) async {
+      await pumpPhone(
+        tester,
+        Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => SunbulaSnackbar.show(
+                context,
+                title: arabic.error_ACCOUNT_ALREADY_ACTIVE,
+                detail: arabic.feedbackNoConnectionDetail,
+              ),
+              child: const Text('go'),
+            ),
+          ),
+        ),
+        textScale: 1.3,
+        height: 690,
+        topInset: 24,
+      );
+      await tester.tap(find.text('go'));
+      await tester.pumpAndSettle();
+
+      for (final text in [
+        arabic.error_ACCOUNT_ALREADY_ACTIVE,
+        arabic.feedbackNoConnectionDetail,
+      ]) {
+        final finder = find.text(text);
+        final widget = tester.widget<Text>(finder);
+        expect(widget.maxLines, isNull, reason: text);
+        expect(widget.overflow, isNot(TextOverflow.ellipsis), reason: text);
+        final paragraph = tester.renderObject<RenderParagraph>(finder);
+        expect(paragraph.didExceedMaxLines, isFalse, reason: text);
+        // Wholly inside the card, not scrolled away.
+        final card = tester.getRect(find.byType(SunbulaSnackbar));
+        final lines = tester.getRect(finder);
+        expect(card.top <= lines.top && lines.bottom <= card.bottom, isTrue);
+      }
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a very long message scrolls inside a card of at most 40% of '
+        'the screen', (tester) async {
+      await pumpPage(
+        tester,
+        (context) => SunbulaSnackbar.show(
+          context,
+          title: List.filled(40, arabic.error_ACCOUNT_ALREADY_ACTIVE).join(' '),
+        ),
+      );
+      await tester.tap(find.text('go'));
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.getSize(find.byType(SunbulaSnackbar)).height,
+        lessThanOrEqualTo(690 * SunbulaSnackbar.maxHeightShare),
+      );
+      expect(
+        find.descendant(
+          of: find.byType(SunbulaSnackbar),
+          matching: find.byType(Scrollable),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('drops below the status bar', (tester) async {
       await pumpPage(
         tester,
@@ -277,6 +346,39 @@ void main() {
       expect(find.byType(ArchVeilView), findsNothing);
     });
 
+    for (final (thrown, title) in [
+      (const NetworkFailure(), 'لا يوجد اتصال بالإنترنت'),
+      (StateError('bug'), arabic.error_UNKNOWN),
+    ]) {
+      testWidgets('a retry that throws ${thrown.runtimeType} drops the '
+          'snackbar', (tester) async {
+        await pumpPhone(
+          tester,
+          Scaffold(
+            body: FailureView(
+              kind: FailureKind.connection,
+              onRetry: () async => throw thrown,
+            ),
+          ),
+          textScale: 1,
+        );
+
+        await tester.tap(find.text('إعادة المحاولة'));
+        await tester.pumpAndSettle();
+
+        expect(find.byType(ArchVeilView), findsNothing);
+        expect(
+          find.descendant(
+            of: find.byType(SunbulaSnackbar),
+            matching: find.text(title),
+          ),
+          findsOneWidget,
+        );
+        await tester.pump(SunbulaSnackbar.duration);
+        await tester.pumpAndSettle();
+      });
+    }
+
     testWidgets('stale data refreshes under the veil', (tester) async {
       var refreshes = 0;
       await pumpPhone(
@@ -345,6 +447,47 @@ void main() {
 
       expect(find.byType(ShimmerBlock), findsWidgets);
       expect(runningTickers, 0);
+    });
+
+    testWidgets('screen readers hear one "جارٍ التحميل" for a shimmer', (
+      tester,
+    ) async {
+      reduceMotion(tester);
+      await pumpPhone(
+        tester,
+        const Scaffold(
+          body: Shimmer(
+            child: Column(children: [ShimmerLiftedCard(), ShimmerRows()]),
+          ),
+        ),
+        textScale: 1,
+      );
+
+      expect(find.bySemanticsLabel('جارٍ التحميل'), findsOneWidget);
+    });
+
+    testWidgets('shimmer blocks have intrinsic sizes', (tester) async {
+      reduceMotion(tester);
+      await pumpPhone(
+        tester,
+        const Scaffold(
+          body: Shimmer(
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  ShimmerBlock(width: 40, height: 40),
+                  Expanded(child: ShimmerBlock(height: 12)),
+                ],
+              ),
+            ),
+          ),
+        ),
+        textScale: 1,
+      );
+
+      expect(tester.getSize(find.byType(IntrinsicHeight)).height, 40);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('shimmer sweeps otherwise', (tester) async {

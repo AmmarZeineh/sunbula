@@ -47,9 +47,30 @@ class _SunbulaAppState extends State<SunbulaApp> {
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         debugShowCheckedModeBanner: false,
         // The veil and the snackbar, above every screen.
-        builder: (context, child) => SunbulaFeedbackHost(child: child!),
+        builder: (context, child) =>
+            SunbulaFeedbackHost(child: _SessionEndReset(child: child!)),
         routerConfig: _router,
       ),
+    );
+  }
+}
+
+/// When the session ends (signed out, or ended by the server), takes away a
+/// snackbar that waits on an action: that action belongs to a screen of the
+/// ended session.
+class _SessionEndReset extends StatelessWidget {
+  const _SessionEndReset({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocListener<AuthBloc, AuthState>(
+      listenWhen: (previous, current) =>
+          previous is AuthSignedIn && current is AuthSignedOut,
+      listener: (context, state) =>
+          SunbulaFeedbackHost.of(context).hideActionSnackbar(),
+      child: child,
     );
   }
 }

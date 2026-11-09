@@ -60,8 +60,15 @@ final class AuthSignedIn extends AuthState {
   /// connection; the role chooser says so.
   final bool profileStale;
 
-  AuthSignedIn withActive(RoleEntry? active) =>
-      AuthSignedIn(profile: profile, roles: roles, active: active);
+  /// [active] in use. The refused sign-out hint goes; whether the roles
+  /// could be checked with the server stays.
+  AuthSignedIn withActive(RoleEntry? active) => AuthSignedIn(
+    profile: profile,
+    roles: roles,
+    active: active,
+    signOutRefusals: signOutRefusals,
+    profileStale: profileStale,
+  );
 
   /// A sign-out refused because [unsent] records wait to be sent.
   AuthSignedIn withSignOutRefused(int unsent) =>

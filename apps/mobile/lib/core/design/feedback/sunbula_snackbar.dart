@@ -111,109 +111,123 @@ class SunbulaSnackbar extends StatelessWidget {
     final accent = success ? SunbulaColors.emerald : SunbulaColors.rose;
     final detail = content.detail;
     final actionLabel = content.actionLabel;
+    // Never cut: the lines wrap as far as they need; past [maxHeightShare]
+    // of the screen the card scrolls inside.
+    final maxHeight = MediaQuery.sizeOf(context).height * maxHeightShare;
     return Semantics(
       liveRegion: true,
       container: true,
-      child: DecoratedBox(
-        decoration: const BoxDecoration(boxShadow: SunbulaShadows.snackbar),
-        child: Material(
-          color: SunbulaColors.surface,
-          borderRadius: BorderRadius.circular(_radius),
-          clipBehavior: Clip.antiAlias,
-          child: IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: maxHeight),
+        child: DecoratedBox(
+          decoration: const BoxDecoration(boxShadow: SunbulaShadows.snackbar),
+          child: Material(
+            color: SunbulaColors.surface,
+            borderRadius: BorderRadius.circular(_radius),
+            clipBehavior: Clip.antiAlias,
+            child: Stack(
               children: [
-                ColoredBox(
-                  key: edgeKey,
-                  color: accent,
-                  child: const SizedBox(width: 4),
-                ),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsetsDirectional.fromSTEB(9, 11, 0, 11),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 30,
-                          height: 30,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: success
-                                ? SunbulaColors.leaf
-                                : SunbulaColors.roseTint,
-                            borderRadius: BorderRadius.circular(10),
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(start: _edge),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsetsDirectional.fromSTEB(
+                            9,
+                            11,
+                            0,
+                            11,
                           ),
-                          child: Icon(
-                            content.icon ??
-                                (success
-                                    ? SunbulaIcons.done
-                                    : SunbulaIcons.alert),
-                            size: 16,
-                            color: accent,
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
+                          child: Row(
                             children: [
-                              Text(
-                                content.title,
-                                style: SunbulaType.body.copyWith(
-                                  color: SunbulaColors.ink,
-                                  fontWeight: FontWeight.w500,
+                              Container(
+                                width: 30,
+                                height: 30,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: success
+                                      ? SunbulaColors.leaf
+                                      : SunbulaColors.roseTint,
+                                  borderRadius: BorderRadius.circular(10),
                                 ),
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
+                                child: Icon(
+                                  content.icon ??
+                                      (success
+                                          ? SunbulaIcons.done
+                                          : SunbulaIcons.alert),
+                                  size: 16,
+                                  color: accent,
+                                ),
                               ),
-                              if (detail != null)
-                                Text(
-                                  detail,
-                                  style: SunbulaType.small.copyWith(
-                                    color: SunbulaColors.mute,
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      content.title,
+                                      style: SunbulaType.body.copyWith(
+                                        color: SunbulaColors.ink,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                    if (detail != null)
+                                      Text(
+                                        detail,
+                                        style: SunbulaType.small.copyWith(
+                                          color: SunbulaColors.mute,
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                              if (actionLabel != null)
+                                TextButton(
+                                  onPressed: content.onAction,
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: SunbulaColors.emerald,
+                                    textStyle: SunbulaType.buttonSmall,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: SunbulaSpace.sm,
+                                    ),
+                                    minimumSize: const Size(48, 48),
                                   ),
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
+                                  child: Text(actionLabel),
                                 ),
                             ],
                           ),
                         ),
-                        if (actionLabel != null)
-                          TextButton(
-                            onPressed: content.onAction,
-                            style: TextButton.styleFrom(
-                              foregroundColor: SunbulaColors.emerald,
-                              textStyle: SunbulaType.buttonSmall,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: SunbulaSpace.sm,
+                      ),
+                      Semantics(
+                        container: true,
+                        button: true,
+                        label: l10n.feedbackClose,
+                        child: InkWell(
+                          onTap: onClose,
+                          child: const SizedBox(
+                            width: 44,
+                            height: 48,
+                            child: ExcludeSemantics(
+                              child: Icon(
+                                SunbulaIcons.close,
+                                size: 16,
+                                color: SunbulaColors.mute,
                               ),
-                              minimumSize: const Size(48, 48),
                             ),
-                            child: Text(actionLabel),
                           ),
-                      ],
-                    ),
-                  ),
-                ),
-                Semantics(
-                  container: true,
-                  button: true,
-                  label: l10n.feedbackClose,
-                  child: InkWell(
-                    onTap: onClose,
-                    child: const SizedBox(
-                      width: 44,
-                      child: ExcludeSemantics(
-                        child: Icon(
-                          SunbulaIcons.close,
-                          size: 16,
-                          color: SunbulaColors.mute,
                         ),
                       ),
-                    ),
+                    ],
                   ),
+                ),
+                PositionedDirectional(
+                  start: 0,
+                  top: 0,
+                  bottom: 0,
+                  width: _edge,
+                  child: ColoredBox(key: edgeKey, color: accent),
                 ),
               ],
             ),
@@ -223,6 +237,10 @@ class SunbulaSnackbar extends StatelessWidget {
     );
   }
 
+  /// The most of the screen's height a snackbar takes; a longer one scrolls.
+  static const double maxHeightShare = 0.4;
+
+  static const double _edge = 4;
   static const double _radius = 18;
 }
 
@@ -258,7 +276,7 @@ class _SnackbarLayerState extends State<SnackbarLayer>
     duration: SnackbarLayer.drop,
     reverseDuration: SnackbarLayer.leave,
   );
-  late final Animation<double> _curve = CurvedAnimation(
+  late final CurvedAnimation _curve = CurvedAnimation(
     parent: _motion,
     curve: _dropCurve,
     reverseCurve: Curves.easeIn,
@@ -323,6 +341,7 @@ class _SnackbarLayerState extends State<SnackbarLayer>
   @override
   void dispose() {
     _timer?.cancel();
+    _curve.dispose();
     _motion.dispose();
     super.dispose();
   }

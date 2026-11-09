@@ -1,6 +1,7 @@
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
+import '../../../l10n/app_localizations.dart';
 import '../tokens.dart';
 
 /// Screen loading (owner): the [ShimmerBlock]s under it are placeholder
@@ -10,6 +11,9 @@ import '../tokens.dart';
 ///
 /// Wrap the part of a screen that is loading, laid out like its real
 /// content; the header stays real. For actions, use `ArchVeil` instead.
+///
+/// Screen readers hear "جارٍ التحميل" once for the whole region; the blocks
+/// themselves say nothing.
 class Shimmer extends StatefulWidget {
   const Shimmer({super.key, required this.child});
 
@@ -51,11 +55,16 @@ class _ShimmerState extends State<Shimmer> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    return _ShimmerScope(
-      sweep: MediaQuery.disableAnimationsOf(context) ? null : _sweep,
-      box: _box,
-      rtl: Directionality.of(context) == TextDirection.rtl,
-      child: widget.child,
+    return Semantics(
+      container: true,
+      liveRegion: true,
+      label: AppLocalizations.of(context).feedbackLoading,
+      child: _ShimmerScope(
+        sweep: MediaQuery.disableAnimationsOf(context) ? null : _sweep,
+        box: _box,
+        rtl: Directionality.of(context) == TextDirection.rtl,
+        child: widget.child,
+      ),
     );
   }
 }
@@ -196,18 +205,31 @@ class RenderShimmerBlock extends RenderBox {
     super.detach();
   }
 
-  @override
-  bool get sizedByParent => false;
+  /// [width], or as wide as the slot when it has a bound (else nothing).
+  Size _sizeFor(BoxConstraints constraints) => constraints.constrain(
+    Size(
+      _width ?? (constraints.hasBoundedWidth ? constraints.maxWidth : 0),
+      _height,
+    ),
+  );
 
   @override
-  void performLayout() {
-    final width = _width ?? constraints.maxWidth;
-    size = constraints.constrain(Size(width, _height));
-  }
+  void performLayout() => size = _sizeFor(constraints);
 
   @override
-  Size computeDryLayout(BoxConstraints constraints) =>
-      constraints.constrain(Size(_width ?? constraints.maxWidth, _height));
+  Size computeDryLayout(BoxConstraints constraints) => _sizeFor(constraints);
+
+  @override
+  double computeMinIntrinsicWidth(double height) => _width ?? 0;
+
+  @override
+  double computeMaxIntrinsicWidth(double height) => _width ?? 0;
+
+  @override
+  double computeMinIntrinsicHeight(double width) => _height;
+
+  @override
+  double computeMaxIntrinsicHeight(double width) => _height;
 
   @override
   void paint(PaintingContext context, Offset offset) {
