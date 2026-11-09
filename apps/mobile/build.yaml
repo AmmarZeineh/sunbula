@@ -1,0 +1,11 @@
+targets:
+  $default:
+    builders:
+      drift_dev:
+        options:
+          # Migrations (drift_dev make-migrations): the schema of every
+          # version is kept under drift_schemas/, with tests in test/drift/.
+          databases:
+            app: lib/core/db/app_database.dart
+          schema_dir: drift_schemas/
+          test_dir: test/drift/

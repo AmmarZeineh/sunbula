@@ -169,12 +169,19 @@ class AuthHarness {
   /// What the outbox would report.
   int unsent;
 
+  /// The accounts whose local data a sign-out cleared, in order.
+  final List<String> cleared = [];
+
   AuthBloc newBloc() => AuthBloc(
     signIn: SignIn(repository),
     redeemInvite: RedeemInvite(repository),
     restoreSession: RestoreSession(repository),
     refreshProfile: RefreshProfile(repository),
-    signOut: SignOut(repository, unsentCount: () async => unsent),
+    signOut: SignOut(
+      repository,
+      unsentCount: () async => unsent,
+      clearAccountData: (accountId) async => cleared.add(accountId),
+    ),
     sessionEnded: repository.sessionEnded,
     roleCopy: L10nRoleCopy(arabic),
     clock: DamascusClock(now: () => harnessNow),

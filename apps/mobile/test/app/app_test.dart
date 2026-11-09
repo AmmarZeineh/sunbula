@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sunbula/app/app.dart';
@@ -314,6 +316,32 @@ void main() {
     await tester.tap(find.text('تحديث'));
     await tester.pumpAndSettle();
     expect(find.byType(StaleDataBanner), findsNothing);
+    expect(find.byType(SunbulaSnackbar), findsNothing);
+  });
+
+  testWidgets('a chooser refresh overtaken by the session ending drops no '
+      'snackbar', (tester) async {
+    final h = AuthHarness();
+    await signInOutsideTheApp(tester, h);
+    h.server.offline = true;
+    final bloc = h.newBloc();
+    addTearDown(bloc.close);
+    await pumpApp(tester, bloc);
+    expect(find.byType(StaleDataBanner), findsOneWidget);
+
+    h.server.offline = false;
+    final hold = Completer<void>();
+    h.server.holdNextMe = hold;
+    await tester.tap(find.text('تحديث'));
+    await tester.pump();
+    // The session ends while GET /me is on the wire, and its answer arrives
+    // before the next frame takes the chooser away.
+    h.expiry.notify();
+    hold.complete();
+    await tester.pump();
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SignInScreen), findsOneWidget);
     expect(find.byType(SunbulaSnackbar), findsNothing);
   });
 

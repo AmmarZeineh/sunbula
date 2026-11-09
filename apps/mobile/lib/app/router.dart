@@ -143,12 +143,14 @@ class _ChooseRolePage extends StatelessWidget {
 }
 
 /// Checks the saved roles with the server again; when that fails, the
-/// snackbar says why.
+/// snackbar says why. A refresh overtaken by the session ending (signed out,
+/// or ended by the server) says nothing: the person is on their way to
+/// sign-in, and its answer belongs to the ended session.
 Future<void> _refresh(BuildContext context) async {
   final done = Completer<AuthError?>();
   context.read<AuthBloc>().add(ProfileRefreshRequested(done: done));
   final error = await done.future;
-  if (error != null && context.mounted) {
+  if (error != null && error is! AuthSessionChanged && context.mounted) {
     SunbulaSnackbar.showFailure(
       context,
       kind: authFailureKind(error),
