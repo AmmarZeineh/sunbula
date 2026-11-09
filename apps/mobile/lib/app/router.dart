@@ -5,8 +5,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/design/feedback/sunbula_snackbar.dart';
-import '../core/errors/failure_kind.dart';
+import '../features/auth/domain/auth_error.dart';
 import '../features/auth/presentation/auth_bloc.dart';
+import '../features/auth/presentation/auth_error_message.dart';
 import '../features/auth/presentation/redeem_invite_screen.dart';
 import '../features/auth/presentation/sign_in_screen.dart';
 import '../features/roles/presentation/no_role_screen.dart';
@@ -141,21 +142,17 @@ class _ChooseRolePage extends StatelessWidget {
   }
 }
 
-/// Checks the saved roles with the server again; still offline, the
-/// no-connection snackbar says so.
+/// Checks the saved roles with the server again; when that fails, the
+/// snackbar says why.
 Future<void> _refresh(BuildContext context) async {
-  final bloc = context.read<AuthBloc>();
-  final done = Completer<void>();
-  bloc.add(ProfileRefreshRequested(done: done));
-  await done.future;
-  if (!context.mounted) {
-    return;
-  }
-  if (bloc.state case AuthSignedIn(profileStale: true)) {
+  final done = Completer<AuthError?>();
+  context.read<AuthBloc>().add(ProfileRefreshRequested(done: done));
+  final error = await done.future;
+  if (error != null && context.mounted) {
     SunbulaSnackbar.showFailure(
       context,
-      kind: FailureKind.connection,
-      message: AppLocalizations.of(context).error_NETWORK,
+      kind: authFailureKind(error),
+      message: authErrorMessage(AppLocalizations.of(context), error),
     );
   }
 }

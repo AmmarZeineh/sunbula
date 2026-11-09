@@ -289,18 +289,67 @@ final s = mySnackBarHelper;
     });
   });
 
-  test('lib/core/validation is plain Dart apart from its form adapter', () {
-    final files = Directory('lib/core/validation')
-        .listSync()
-        .whereType<File>()
-        .where((f) => !f.path.endsWith('validation_message.dart'));
-    for (final file in files) {
+  group('validation', () {
+    test('lib/core/validation is plain Dart apart from its form adapter', () {
+      final files = Directory('lib/core/validation')
+          .listSync()
+          .whereType<File>()
+          .where((f) => f.path.endsWith('.dart'))
+          .toList();
+      final violations = [
+        for (final file in files)
+          ...checkValidationFile(
+            'lib/core/validation/${file.uri.pathSegments.last}',
+            file.readAsStringSync(),
+          ),
+      ];
+
+      expect(files, isNotEmpty);
+      expect(violations, isEmpty, reason: violations.join('\n'));
+    });
+
+    List<int> flaggedLines(String source) => [
+      for (final v in checkValidationFile(
+        'lib/core/validation/validators.dart',
+        source,
+      ))
+        v.line,
+    ];
+
+    test('the rules may import Dart, the phone parser and each other', () {
       expect(
-        file.readAsStringSync(),
-        isNot(contains('package:flutter')),
-        reason: file.path,
+        flaggedLines('''
+import 'dart:math';
+import 'package:phone_numbers_parser/phone_numbers_parser.dart';
+import 'validation_failure.dart';
+import 'package:sunbula/core/validation/field_check.dart';
+'''),
+        isEmpty,
       );
-    }
-    expect(files, isNotEmpty);
+    });
+
+    test('the rules must not reach Flutter, l10n or the design system', () {
+      expect(
+        flaggedLines('''
+import 'package:flutter/foundation.dart';
+import '../../l10n/app_localizations.dart';
+import '../design/tokens.dart';
+import 'package:sunbula/l10n/app_localizations.dart';
+import 'dart:ui';
+import 'package:meta/meta.dart';
+'''),
+        [1, 2, 3, 4, 5, 6],
+      );
+    });
+
+    test('the form adapter may use the localizations', () {
+      expect(
+        checkValidationFile(
+          validationAdapter,
+          "import '../../l10n/app_localizations.dart';",
+        ),
+        isEmpty,
+      );
+    });
   });
 }

@@ -115,6 +115,42 @@ final RegExp _rawStyle = RegExp(
   r')',
 );
 
+/// The form adapter of `lib/core/validation`, the one file there that may
+/// reach Flutter (through the app's localizations).
+const String validationAdapter = 'lib/core/validation/validation_message.dart';
+
+/// Checks one file under `lib/core/validation` (its [path] relative to the
+/// package root): the rules are plain Dart, so each import is the Dart SDK
+/// (not `dart:ui`), `phone_numbers_parser`, or another file of the folder.
+/// Only [validationAdapter] may import more.
+List<Violation> checkValidationFile(String path, String source) {
+  if (path == validationAdapter) {
+    return const [];
+  }
+  final violations = <Violation>[];
+  for (final directive in _directives(source)) {
+    for (final uri in directive.uris) {
+      final target = _resolveInternal(path, uri);
+      final allowed = target != null
+          ? target.startsWith('lib/core/validation/')
+          : (uri.startsWith('dart:') && uri != 'dart:ui') ||
+                uri.startsWith('package:phone_numbers_parser/');
+      if (!allowed) {
+        violations.add(
+          Violation(
+            path,
+            directive.line,
+            'validation imports `$uri`; the rules may import only Dart, '
+            'phone_numbers_parser and each other (messages belong in '
+            'validation_message.dart)',
+          ),
+        );
+      }
+    }
+  }
+  return violations;
+}
+
 /// A stock loading indicator, snackbar or dialog, which feature code must
 /// not use (owner rule: every loading and failure uses the Sunbula feedback
 /// widgets). Bottom sheets stay allowed.

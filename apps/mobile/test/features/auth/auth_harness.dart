@@ -79,6 +79,9 @@ class FakeAuthServer {
   /// When set, only `GET /me` fails on the network.
   bool offlineMe = false;
 
+  /// When set, `GET /me` fails (500) with this code.
+  String? meError;
+
   /// The account `GET /me` describes.
   String accountId = 'account-1';
 
@@ -116,6 +119,7 @@ class FakeAuthServer {
             ? FakeReply(201, _pair())
             : FakeReply.error(401, redeemError!),
       '/api/v1/auth/logout' => const FakeReply(204),
+      '/api/v1/me' when meError != null => FakeReply.error(500, meError!),
       '/api/v1/me' => await _me(),
       _ => FakeReply.error(404, 'ROUTE_NOT_FOUND'),
     };

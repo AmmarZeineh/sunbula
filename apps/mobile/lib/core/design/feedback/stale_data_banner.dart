@@ -4,7 +4,7 @@ import '../../../l10n/app_localizations.dart';
 import '../icons.dart';
 import '../tokens.dart';
 import '../widgets/outline_button.dart';
-import 'arch_veil.dart';
+import 'retry_under_veil.dart';
 
 /// Over cached content that could not be refreshed (owner; option C of
 /// `m-noconn.html`): a compact card with a rose leading edge, "لا يوجد
@@ -20,7 +20,8 @@ class StaleDataBanner extends StatelessWidget {
     this.refreshingLabel,
   });
 
-  /// Loads the data again; the veil shows until it completes.
+  /// Loads the data again; the veil shows until it completes. Should it
+  /// throw, the failure snackbar says why.
   final Future<void> Function() onRefresh;
 
   /// The veil's line while refreshing; by default "جارٍ التحميل".
@@ -93,9 +94,9 @@ class StaleDataBanner extends StatelessWidget {
                       const SizedBox(width: 10),
                       OutlineButton.compact(
                         label: l10n.feedbackRefresh,
-                        onPressed: () => ArchVeil.run(
+                        onPressed: () => retryUnderVeil(
                           context,
-                          onRefresh(),
+                          onRefresh,
                           refreshingLabel ?? l10n.feedbackLoading,
                         ),
                       ),

@@ -4,7 +4,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../errors/failure_kind.dart';
 import '../icons.dart';
 import '../tokens.dart';
-import 'arch_veil.dart';
+import 'retry_under_veil.dart';
 
 /// A screen whose data could not load (owner; option A of `m-noconn.html`):
 /// centered in the page, the gold arch with a sign of what happened, a title,
@@ -24,7 +24,8 @@ class FailureView extends StatelessWidget {
 
   final FailureKind kind;
 
-  /// Loads the screen again; the veil shows until it completes.
+  /// Loads the screen again; the veil shows until it completes. Should it
+  /// throw, the failure snackbar says why.
   final Future<void> Function() onRetry;
 
   /// The help line, such as "لم نتمكن من تحميل الحلقات…"; by default the
@@ -73,9 +74,9 @@ class FailureView extends StatelessWidget {
             const SizedBox(height: 18),
             _RetryButton(
               label: l10n.feedbackRetry,
-              onPressed: () => ArchVeil.run(
+              onPressed: () => retryUnderVeil(
                 context,
-                onRetry(),
+                onRetry,
                 retryingLabel ?? l10n.feedbackLoading,
               ),
             ),

@@ -293,10 +293,57 @@ void main() {
     await tester.pump(SunbulaSnackbar.duration);
     await tester.pumpAndSettle();
 
+    // Online, but the server fails: the snackbar says so, not "no
+    // connection".
     h.server.offline = false;
+    h.server.meError = 'INTERNAL_ERROR';
+    await tester.tap(find.text('تحديث'));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byType(SunbulaSnackbar),
+        matching: find.text(arabic.error_INTERNAL_ERROR),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('لا يوجد اتصال بالإنترنت'), findsOneWidget);
+    await tester.pump(SunbulaSnackbar.duration);
+    await tester.pumpAndSettle();
+
+    h.server.meError = null;
     await tester.tap(find.text('تحديث'));
     await tester.pumpAndSettle();
     expect(find.byType(StaleDataBanner), findsNothing);
     expect(find.byType(SunbulaSnackbar), findsNothing);
   });
+
+  for (final ending in ['sign-out', 'session expiry']) {
+    testWidgets('a snackbar waiting on an action goes on $ending', (
+      tester,
+    ) async {
+      final h = AuthHarness(server: FakeAuthServer(roles: [teacherRole]));
+      final bloc = h.newBloc();
+      addTearDown(bloc.close);
+      await pumpApp(tester, bloc);
+      await signIn(tester);
+      SunbulaSnackbar.show(
+        tester.element(find.byType(MihrabTabBar)),
+        title: 'لم يُرسل',
+        actionLabel: 'إرسال الآن',
+        onAction: () {},
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(SunbulaSnackbar), findsOneWidget);
+
+      if (ending == 'sign-out') {
+        bloc.add(const SignOutRequested());
+      } else {
+        h.expiry.notify();
+      }
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SignInScreen), findsOneWidget);
+      expect(find.byType(SunbulaSnackbar), findsNothing);
+    });
+  }
 }
