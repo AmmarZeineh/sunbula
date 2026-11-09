@@ -2,13 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/design/feedback/feedback_host.dart';
 import '../core/design/theme.dart';
 import '../features/auth/presentation/auth_bloc.dart';
 import '../l10n/app_localizations.dart';
 import 'router.dart';
 
 /// The root widget: Arabic, right-to-left, in the Sunbula theme, routed by
-/// the session in [authBloc].
+/// the session in [authBloc], under the app's feedback host.
 class SunbulaApp extends StatefulWidget {
   const SunbulaApp({super.key, required this.authBloc});
 
@@ -45,6 +46,8 @@ class _SunbulaAppState extends State<SunbulaApp> {
         supportedLocales: AppLocalizations.supportedLocales,
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         debugShowCheckedModeBanner: false,
+        // The veil and the snackbar, above every screen.
+        builder: (context, child) => SunbulaFeedbackHost(child: child!),
         routerConfig: _router,
       ),
     );

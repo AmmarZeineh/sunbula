@@ -254,6 +254,59 @@
   "@offlinePillUnsent": {
     "description": "Header pill while online with records not yet sent: the work is saved on the phone."
   },
+  "signInBusy": "جارٍ الدخول",
+  "@signInBusy": {
+    "description": "The arch veil while signing in or creating the account from an invite (approved m-feedback.html, L3)."
+  },
+  "feedbackNoConnectionTitle": "لا يوجد اتصال بالإنترنت",
+  "@feedbackNoConnectionTitle": {
+    "description": "Title of the no-connection snackbar, failure screen and stale-data card (approved m-feedback.html F2, m-noconn.html)."
+  },
+  "feedbackNoConnectionDetail": "تحقق من الاتصال ثم حاول مجددًا",
+  "@feedbackNoConnectionDetail": {
+    "description": "Detail line of the no-connection snackbar and failure screen (approved m-feedback.html F2)."
+  },
+  "feedbackRetry": "إعادة المحاولة",
+  "@feedbackRetry": {
+    "description": "The failure screen's retry button (approved m-noconn.html A)."
+  },
+  "feedbackRefresh": "تحديث",
+  "@feedbackRefresh": {
+    "description": "The stale-data card's refresh button (approved m-noconn.html C)."
+  },
+  "feedbackStaleDetail": "تعرض آخر بيانات محفوظة",
+  "@feedbackStaleDetail": {
+    "description": "Detail line of the stale-data card: the screen shows the last saved data (approved m-noconn.html C)."
+  },
+  "feedbackLastUpdated": "آخر تحديث: {when}",
+  "@feedbackLastUpdated": {
+    "description": "Below cached content: when it was last loaded, such as اليوم ٨:١٥ صباحًا (approved m-noconn.html C).",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "feedbackClose": "إغلاق",
+  "@feedbackClose": {
+    "description": "Screen-reader label of the snackbar's close (✕) button. Provisional: not in a mockup."
+  },
+  "feedbackLoadFailedTitle": "تعذّر تحميل البيانات",
+  "@feedbackLoadFailedTitle": {
+    "description": "Title of the failure screen when the cause is not the connection. Provisional: not in a mockup."
+  },
+  "feedbackLoading": "جارٍ التحميل",
+  "@feedbackLoading": {
+    "description": "The arch veil while a failed screen retries or cached data refreshes. Provisional: not in a mockup."
+  },
+  "validationRequired": "هذا الحقل مطلوب.",
+  "@validationRequired": {
+    "description": "Under an empty required field after submitting. Provisional: not in a mockup."
+  },
+  "validationPasswordTooLong": "كلمة المرور ١٢٨ حرفًا على الأكثر.",
+  "@validationPasswordTooLong": {
+    "description": "Under a password over 128 characters. Provisional: not in a mockup."
+  },
   "error_ACCOUNT_ALREADY_ACTIVE": "لهذا الحساب كلمة مرور من قبل. سجّل الدخول بها، أو اطلب من مدير المنصة إعادة تعيينها.",
   "@error_ACCOUNT_ALREADY_ACTIVE": {
     "description": "API error ACCOUNT_ALREADY_ACTIVE."

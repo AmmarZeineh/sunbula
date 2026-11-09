@@ -137,4 +137,25 @@ void main() {
 
     expect(h.profiles.profile, isNull);
   });
+
+  test('a /me in flight when the server ends the session does not save the '
+      'ended profile', () async {
+    final h = AuthHarness();
+    final ended = h.repository.sessionEnded.listen((_) {});
+    addTearDown(ended.cancel);
+    await h.repository.signIn(phone: '0944', password: 'secret-123');
+    h.server.holdNextMe = Completer<void>();
+    final hold = h.server.holdNextMe!;
+    final stale = h.repository.refreshProfile();
+    await pumpEventQueue();
+
+    h.expiry.notify();
+    await pumpEventQueue();
+    expect(h.profiles.profile, isNull);
+    hold.complete();
+    final outcome = await stale;
+
+    expect((outcome as AuthFailed).error, const AuthSessionChanged());
+    expect(h.profiles.profile, isNull);
+  });
 }

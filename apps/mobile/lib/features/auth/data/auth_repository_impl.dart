@@ -123,8 +123,12 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
-  Stream<void> get sessionEnded =>
-      _expiry.expired.asyncMap((_) => _profiles.clear());
+  Stream<void> get sessionEnded => _expiry.expired.asyncMap((_) {
+    // The session is over: a profile load still on the wire must not save
+    // the ended account's profile.
+    _generation++;
+    return _profiles.clear();
+  });
 
   Future<void> _forget() async {
     _generation++;

@@ -1,3 +1,4 @@
+import '../../../core/errors/failure_kind.dart';
 import '../../../core/network/api_failure_message.dart';
 import '../../../l10n/app_localizations.dart';
 import '../domain/auth_error.dart';
@@ -9,3 +10,10 @@ String authErrorMessage(AppLocalizations l10n, AuthError error) =>
       AuthRefused(:final code) => errorCodeMessage(l10n, code),
       AuthUnexpected() || AuthSessionChanged() => l10n.error_UNKNOWN,
     };
+
+/// How [error] is shown (see [FailureKind]).
+FailureKind authFailureKind(AuthError error) => switch (error) {
+  AuthOffline() => FailureKind.connection,
+  AuthRefused(:final code) => failureKindOfCode(code),
+  AuthUnexpected() || AuthSessionChanged() => FailureKind.server,
+};

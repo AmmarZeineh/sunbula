@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sunbula/app/router.dart';
 import 'package:sunbula/features/auth/domain/auth_error.dart';
@@ -295,6 +297,49 @@ void main() {
     expect(restored, isA<AuthSignedIn>());
     expect((restored as AuthSignedIn).roles.entries, hasLength(2));
     await second.close();
+  });
+
+  test('offline at launch, the chooser is marked stale; a refresh online '
+      'clears it', () async {
+    final h = AuthHarness();
+    final first = h.newBloc();
+    await settle(first, const AuthStarted());
+    await signedIn(first);
+    await first.close();
+
+    h.server.offline = true;
+    final second = h.newBloc();
+    final restored = await settle(second, const AuthStarted());
+    expect((restored as AuthSignedIn).profileStale, isTrue);
+
+    // Still offline: still stale.
+    var done = Completer<void>();
+    var state = await settle(second, ProfileRefreshRequested(done: done));
+    expect(done.isCompleted, isTrue);
+    expect((state as AuthSignedIn).profileStale, isTrue);
+
+    h.server.offline = false;
+    h.server.roles = [managerRole, teacherRole, guardianRole];
+    done = Completer<void>();
+    state = await settle(second, ProfileRefreshRequested(done: done));
+    expect(done.isCompleted, isTrue);
+    expect((state as AuthSignedIn).profileStale, isFalse);
+    expect(state.roles.entries, hasLength(3));
+    await second.close();
+  });
+
+  test('each refused sign-out is counted once', () async {
+    final h = AuthHarness(unsent: 2);
+    final bloc = h.newBloc();
+    await settle(bloc, const AuthStarted());
+    await signedIn(bloc);
+
+    var state = await settle(bloc, const SignOutRequested());
+    expect((state as AuthSignedIn).signOutRefusals, 1);
+    state = await settle(bloc, const SignOutRequested());
+    expect((state as AuthSignedIn).signOutRefusals, 2);
+    expect(state.signOutBlockedBy, 2);
+    await bloc.close();
   });
 
   test('opens on sign-in without a stored session', () async {

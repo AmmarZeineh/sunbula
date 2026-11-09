@@ -1,7 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sunbula/core/design/feedback/arch_veil_view.dart';
+import 'package:sunbula/core/design/feedback/sunbula_snackbar.dart';
+import 'package:sunbula/core/design/tokens.dart';
 import 'package:sunbula/features/auth/presentation/auth_bloc.dart';
 import 'package:sunbula/features/auth/presentation/redeem_invite_screen.dart';
 import 'package:sunbula/features/auth/presentation/sign_in_screen.dart';
@@ -28,6 +33,17 @@ Future<AuthBloc> pumpScreen(
 }
 
 Finder field(int index) => find.byType(TextField).at(index);
+
+/// The border color of the [index]th Sunbula text field.
+Color borderOf(WidgetTester tester, int index) {
+  final box = tester.widget<AnimatedContainer>(
+    find.ancestor(of: field(index), matching: find.byType(AnimatedContainer)),
+  );
+  return (box.decoration! as BoxDecoration).border!.top.color;
+}
+
+Color snackbarEdge(WidgetTester tester) =>
+    tester.widget<ColoredBox>(find.byKey(SunbulaSnackbar.edgeKey)).color;
 
 void main() {
   group('sign-in', () {
@@ -68,9 +84,76 @@ void main() {
       });
     }
 
-    testWidgets('a wrong password shows the error, and typing clears it', (
+    testWidgets('sign-in shows the arch veil while waiting and blocks taps', (
       tester,
     ) async {
+      final server = FakeAuthServer(roles: [teacherRole]);
+      var opened = 0;
+      final bloc = await pumpScreen(
+        tester,
+        SignInScreen(onOpenInvite: () async => opened++),
+        server: server,
+      );
+      server.holdNextMe = Completer<void>();
+      final hold = server.holdNextMe!;
+
+      await tester.enterText(field(0), '0944 123 456');
+      await tester.enterText(field(1), 'secret-123');
+      await tester.tap(find.text('دخول'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(find.byType(ArchVeilView), findsOneWidget);
+      expect(find.text('جارٍ الدخول'), findsOneWidget);
+      expect(
+        tester.widget<TextField>(field(1)).focusNode?.hasFocus ?? false,
+        isFalse,
+        reason: 'no typing under the veil',
+      );
+      await tester.tap(find.text('وصلني رمز دعوة'), warnIfMissed: false);
+      await tester.tap(find.text('دخول'), warnIfMissed: false);
+      await tester.pump();
+      expect(opened, 0);
+      expect(
+        server.calls.where((c) => c == 'POST /api/v1/auth/login'),
+        hasLength(1),
+      );
+
+      hold.complete();
+      await tester.pumpAndSettle();
+      expect(bloc.state, isA<AuthSignedIn>());
+      expect(find.byType(ArchVeilView), findsNothing);
+    });
+
+    testWidgets('wrong password drops the rose snackbar and marks the field', (
+      tester,
+    ) async {
+      final server = FakeAuthServer(loginError: 'INVALID_CREDENTIALS');
+      await pumpScreen(
+        tester,
+        SignInScreen(onOpenInvite: () async {}),
+        server: server,
+      );
+
+      await tester.enterText(field(0), '0944 123 456');
+      await tester.enterText(field(1), 'wrong-pass');
+      await tester.tap(find.text('دخول'));
+      await tester.pumpAndSettle();
+
+      expect(find.text(arabic.error_INVALID_CREDENTIALS), findsOneWidget);
+      expect(snackbarEdge(tester), SunbulaColors.rose);
+      expect(borderOf(tester, 1), SunbulaColors.rose);
+      expect(borderOf(tester, 0), isNot(SunbulaColors.rose));
+
+      // Editing the password clears its mark.
+      await tester.enterText(field(1), 'wrong-pass2');
+      await tester.pump();
+      expect(borderOf(tester, 1), isNot(SunbulaColors.rose));
+      await tester.pump(SunbulaSnackbar.duration);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('no internet on sign-in drops the snackbar', (tester) async {
       final server = FakeAuthServer();
       final bloc = await pumpScreen(
         tester,
@@ -80,16 +163,46 @@ void main() {
       server.offline = true;
 
       await tester.enterText(field(0), '0944 123 456');
-      await tester.enterText(field(1), 'wrong-pass');
+      await tester.enterText(field(1), 'secret-123');
       await tester.tap(find.text('دخول'));
       await tester.pumpAndSettle();
 
-      expect(find.text(arabic.error_NETWORK), findsOneWidget);
+      expect(find.text('لا يوجد اتصال بالإنترنت'), findsOneWidget);
+      expect(find.text('تحقق من الاتصال ثم حاول مجددًا'), findsOneWidget);
+      expect(find.byType(ArchVeilView), findsNothing);
       expect(bloc.state, isA<AuthSignedOut>());
-
-      await tester.enterText(field(1), 'wrong-pass2');
+      await tester.pump(SunbulaSnackbar.duration);
       await tester.pumpAndSettle();
-      expect(find.text(arabic.error_NETWORK), findsNothing);
+      expect(find.text('لا يوجد اتصال بالإنترنت'), findsNothing);
+    });
+
+    testWidgets('sign-in with an empty phone marks the field, sends nothing', (
+      tester,
+    ) async {
+      final server = FakeAuthServer();
+      await pumpScreen(
+        tester,
+        SignInScreen(onOpenInvite: () async {}),
+        server: server,
+      );
+
+      await tester.enterText(field(1), 'secret-123');
+      await tester.tap(find.text('دخول'));
+      await tester.pumpAndSettle();
+
+      expect(borderOf(tester, 0), SunbulaColors.rose);
+      expect(find.text(arabic.validationRequired), findsOneWidget);
+      expect(find.byType(SunbulaSnackbar), findsNothing);
+      expect(server.calls, isNot(contains('POST /api/v1/auth/login')));
+
+      // From now on the message follows each edit of the field.
+      await tester.enterText(field(0), '0944');
+      await tester.pump();
+      expect(find.text(arabic.error_INVALID_PHONE), findsOneWidget);
+      await tester.enterText(field(0), '0944 123 456');
+      await tester.pump();
+      expect(find.text(arabic.error_INVALID_PHONE), findsNothing);
+      expect(borderOf(tester, 0), isNot(SunbulaColors.rose));
     });
 
     testWidgets('sends the phone as typed', (tester) async {
@@ -236,6 +349,56 @@ void main() {
       }
     });
 
+    testWidgets('long-pressing the code offers paste without selection '
+        'handles', (tester) async {
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async => switch (call.method) {
+          'Clipboard.getData' => {'text': 'k7mq-2x9p'},
+          'Clipboard.hasStrings' => {'value': true},
+          _ => null,
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+      await pumpScreen(tester, const RedeemInviteScreen());
+      final codeField = tester.widget<TextField>(field(1));
+      expect(
+        codeField.selectionControls!.getHandleSize(20),
+        Size.zero,
+        reason: 'no handles over the boxes',
+      );
+
+      await tester.longPress(field(1));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('لصق'));
+      await tester.pumpAndSettle();
+
+      expect(codeField.controller!.text, 'K7MQ2X9P');
+      for (final c in 'K7MQ2X9P'.split('')) {
+        expect(find.text(c), findsOneWidget);
+      }
+    });
+
+    testWidgets('continue with a wrong phone or short code says why under '
+        'each', (tester) async {
+      await pumpScreen(tester, const RedeemInviteScreen());
+
+      await tester.enterText(field(0), '0944');
+      await tester.enterText(field(1), 'K7MQ2X9');
+      await tester.tap(find.text('متابعة'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('رمز الدعوة'), findsOneWidget);
+      expect(find.text(arabic.error_INVALID_PHONE), findsOneWidget);
+      expect(find.text(arabic.error_INVALID_INVITE), findsOneWidget);
+      expect(find.byType(SunbulaSnackbar), findsNothing);
+    });
+
     testWidgets('continue waits for the phone and the whole code', (
       tester,
     ) async {
@@ -339,7 +502,10 @@ void main() {
 
       expect(find.text('رمز الدعوة'), findsOneWidget);
       expect(
-        find.text('الرمز غير صحيح. تأكد منه أو اطلب رمزًا جديدًا'),
+        find.descendant(
+          of: find.byType(SunbulaSnackbar),
+          matching: find.text('الرمز غير صحيح. تأكد منه أو اطلب رمزًا جديدًا'),
+        ),
         findsOneWidget,
       );
       expect(server.bodies.last, {

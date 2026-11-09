@@ -34,4 +34,19 @@ abstract final class SunbulaIcons {
 
   /// Onward, in right-to-left: points left (`caret-left`).
   static const IconData forward = IconData(0xe138, fontFamily: _family);
+
+  /// No connection (`wifi-slash`).
+  static const IconData noSignal = IconData(0xe4f2, fontFamily: _family);
+
+  /// Something went wrong (`warning-circle`).
+  static const IconData alert = IconData(0xe4e2, fontFamily: _family);
+
+  /// Done, saved (`check`).
+  static const IconData done = IconData(0xe182, fontFamily: _family);
+
+  /// Closes a card (`x`).
+  static const IconData close = IconData(0xe4f6, fontFamily: _family);
+
+  /// Try again (`arrows-clockwise`).
+  static const IconData retry = IconData(0xe094, fontFamily: _family);
 }

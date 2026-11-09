@@ -76,6 +76,17 @@ List<Violation> checkFeatureFile(String path, String source) {
         ),
       );
     }
+    for (final match in _stockFeedback.allMatches(code)) {
+      violations.add(
+        Violation(
+          path,
+          i + 1,
+          'uses `${match.group(0)}`; use the Sunbula feedback widgets from '
+          'core/design/feedback (ArchVeil, SunbulaSnackbar, FailureView, '
+          'Shimmer) instead',
+        ),
+      );
+    }
     for (final match in _rawIcon.allMatches(code)) {
       violations.add(
         Violation(
@@ -102,6 +113,20 @@ final RegExp _rawStyle = RegExp(
   r'|Colors\.(?!transparent\b)\w+'
   r'|CupertinoColors\.\w+'
   r')',
+);
+
+/// A stock loading indicator, snackbar or dialog, which feature code must
+/// not use (owner rule: every loading and failure uses the Sunbula feedback
+/// widgets). Bottom sheets stay allowed.
+final RegExp _stockFeedback = RegExp(
+  r'(?<![\w$])(?:'
+  r'CircularProgressIndicator'
+  r'|LinearProgressIndicator'
+  r'|SnackBar\w*'
+  r'|ScaffoldMessenger\w*'
+  r'|showDialog'
+  r'|AlertDialog'
+  r')(?![\w$])',
 );
 
 /// An icon taken from an icon set instead of the `SunbulaIcons` facade:
