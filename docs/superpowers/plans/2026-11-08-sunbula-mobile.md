@@ -394,6 +394,31 @@ The approved role chooser (`role-chooser.html` option A) shows "٤ حلقات، 
 - [ ] **Step 4: Run the backend gate** and regenerate openapi.
 - [ ] **Step 5: Commit** `feat(api): role summaries on GET /me`.
 
+### Task 7c: Feedback system: loading, failure and snackbar (owner rule, added 2026-11-09)
+
+**Files:**
+- Create: `lib/core/design/feedback/`:
+  - `BusyStar` (the turning eight-point star);
+  - a busy state on `PrimaryButton`/`OutlineButton` (`busy: true` → "جارٍ …" label, star, disabled, same size);
+  - `ArchVeil` (the full-screen deep-green veil with the arch drawing itself; `ArchVeil.show/hide` or a widget wrapper);
+  - `InlineFailure` (rose message row) and a `ShakeOnError` wrapper for form cards;
+  - `SunbulaSnackbar` (the rising dark card; `failure` and `success` variants, optional action, one at a time, auto-dismiss for success only, swipe to dismiss, above the tab bar);
+  - `FailureView` (the full failure card for a screen: what happened, "إعادة المحاولة"; a compact variant over cached content);
+  - `PlaceholderRows` (the approved loading rows).
+- Modify: the Task 7 auth screens to use them (sign-in, invite steps, role chooser refresh, حسابي sign-out block).
+- Modify: `test/architecture_test.dart`: features may not use `CircularProgressIndicator`, `LinearProgressIndicator`, `SnackBar`, `ScaffoldMessenger`, `showDialog` or `AlertDialog` directly.
+- Modify: `lib/core/errors/`: one mapping from `ApiFailure` to a presentation `FailureKind { input, connection, server, sessionExpired }`, which picks the widget (input → InlineFailure, connection/server on load → FailureView, on action → SunbulaSnackbar).
+
+**Interfaces:**
+- Look and motion from `apps/mobile/docs/mockups/m-feedback.html` (L1, L3, F1, F3) and the spec section 4 rule.
+- Reduced motion (`MediaQuery.disableAnimations`): no rotation, no shake, no drawing loop; static star and arch.
+
+- [ ] **Step 1: Failing tests:** `busy button shows star and label and ignores taps`; `busy button keeps its size`; `wrong password shakes and shows inline reason`; `no internet on sign-in shows the snackbar with retry`; `snackbar success auto-dismisses, failure stays`; `only one snackbar at a time`; `FailureView retry calls back`; `reduced motion stops animations`; `architecture: features use no stock spinner or snackbar`; goldens (tagged `golden`) for each widget at 1.0 and 1.3.
+- [ ] **Step 2: Run.** Expected: FAIL.
+- [ ] **Step 3: Implement.**
+- [ ] **Step 4: Run the mobile gate** with `tool/check_goldens.sh`.
+- [ ] **Step 5: Commit** `feat(mobile): Sunbula loading, failure and snackbar widgets`.
+
 ### Task 8: Local database, cache and sync engine
 
 **Files:**

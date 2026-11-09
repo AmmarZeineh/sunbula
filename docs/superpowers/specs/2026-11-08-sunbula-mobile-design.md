@@ -65,6 +65,14 @@ Tokens:
 - **Lists:** rows are separated by rules inside quiet sections, not as identical floating cards. Avatars are monograms in rounded squares.
 - **Offline status:** a gold-outlined pill in the header saying the work is saved on the phone. It appears whenever the device is offline or has unsent records.
 - **Quality floor:** right-to-left everywhere, Eastern Arabic numerals in UI copy, accessible contrast, large tap targets for use in class, and the system text-scale setting respected.
+- **Loading and failure (owner rule, 2026-11-09): every loading state and every failure uses the Sunbula feedback widgets, never a stock spinner, `SnackBar` or dialog.** The options are in `apps/mobile/docs/mockups/m-feedback.html`. The owner delegated these choices, which are the builder's call:
+  - **Button busy (L1):** the label changes to its "جارٍ …" form, and the gold eight-point star turns beside it. The button is disabled and keeps its size.
+  - **Long blocking wait (L3):** the deep-green veil with the arch drawing itself in gold. Use it only for waits that must block the screen, such as saving a recitation or creating a circle with its invite.
+  - **Screen loading:** the approved placeholder rows in the real layout (`m-last.html`).
+  - **Wrong input (F1):** one short shake of the form card, a rose border on the field at fault, and the reason inside the card.
+  - **Snackbar (F3 form):** the rising dark card used for end-session. It has a failure variant (a rose dot, the reason, optionally "إعادة المحاولة") and a success variant (a gold dot, for example "حُفظ"). It is for the result of an action that leaves the user where they are.
+  - **Screen failure (owner):** a screen whose data could not load, for example for lack of internet, shows a full failure widget with what happened and "إعادة المحاولة", never only a snackbar. Data already on the phone stays visible, with the failure card above it.
+  - Reduced motion is respected: animations stop and the state is still clear.
 - **Process rule:** every screen not shown in the reference mockups gets an HTML mockup in this system, which the owner approves before implementation (section 12).
 
 ## 5. App entry and roles
