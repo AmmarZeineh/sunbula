@@ -30,6 +30,12 @@ class AuthRepositoryImpl implements AuthRepository {
   final ProfileStore _profiles;
   final SessionExpiry _expiry;
 
+  /// Bumped whenever a session starts or ends. A profile load writes its
+  /// result only if no session started or ended while it was on the wire, so
+  /// a late answer for an account that has signed out can never become the
+  /// profile of the next one.
+  int _generation = 0;
+
   @override
   Future<AuthOutcome> signIn({
     required String phone,
@@ -65,6 +71,7 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<AuthOutcome> _startSession(
     Future<Response<TokenPairDto>> Function() request,
   ) async {
+    _generation++;
     final AuthOutcome outcome = await _guard(() async {
       final pair = _body(await request());
       await _tokens.write(
@@ -88,11 +95,17 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<Profile?> cachedProfile() => _profiles.read();
 
   @override
-  Future<AuthOutcome> refreshProfile() => _guard(() async {
-    final profile = profileFromMe(_body(await _me.meControllerMe()));
-    await _profiles.write(profile);
-    return AuthSucceeded(profile);
-  });
+  Future<AuthOutcome> refreshProfile() {
+    final generation = _generation;
+    return _guard(() async {
+      final profile = profileFromMe(_body(await _me.meControllerMe()));
+      if (generation != _generation) {
+        return const AuthFailed(AuthSessionChanged());
+      }
+      await _profiles.write(profile);
+      return AuthSucceeded(profile);
+    });
+  }
 
   @override
   Future<void> signOut() async {
@@ -114,6 +127,7 @@ class AuthRepositoryImpl implements AuthRepository {
       _expiry.expired.asyncMap((_) => _profiles.clear());
 
   Future<void> _forget() async {
+    _generation++;
     await _tokens.clear();
     await _profiles.clear();
   }

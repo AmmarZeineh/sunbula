@@ -53,6 +53,11 @@ class SunbulaTextField extends StatefulWidget {
 }
 
 class _SunbulaTextFieldState extends State<SunbulaTextField> {
+  static const double _sidePadding = 14;
+
+  /// The smallest tap target, and so the smallest height of the box's inside.
+  static const double _minTapSize = 48;
+
   final FocusNode _focus = FocusNode();
   bool _revealed = false;
 
@@ -77,6 +82,7 @@ class _SunbulaTextFieldState extends State<SunbulaTextField> {
     final focused = _focus.hasFocus;
     final revealLabel = widget.revealLabel;
     final concealLabel = widget.concealLabel;
+    final toggles = revealLabel != null && concealLabel != null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -88,7 +94,12 @@ class _SunbulaTextFieldState extends State<SunbulaTextField> {
         const SizedBox(height: 6),
         AnimatedContainer(
           duration: const Duration(milliseconds: 120),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+          // A toggle reaches the field's end edge, so its tap target spans
+          // the field's height and at least 48 pt of its width.
+          padding: EdgeInsetsDirectional.only(
+            start: _sidePadding,
+            end: toggles ? 0 : _sidePadding,
+          ),
           decoration: BoxDecoration(
             color: focused ? SunbulaColors.surface : SunbulaColors.ivory,
             borderRadius: BorderRadius.circular(SunbulaRadius.button),
@@ -97,60 +108,75 @@ class _SunbulaTextFieldState extends State<SunbulaTextField> {
             ),
             boxShadow: focused ? SunbulaShadows.focusRing : null,
           ),
-          child: Row(
-            children: [
-              Expanded(
-                // The label above names the field for screen readers.
-                child: Semantics(
-                  label: widget.label,
-                  child: TextField(
-                    controller: widget.controller,
-                    focusNode: _focus,
-                    enabled: widget.enabled,
-                    obscureText: widget.obscure && !_revealed,
-                    autocorrect: !widget.obscure && !widget.ltr,
-                    enableSuggestions: !widget.obscure && !widget.ltr,
-                    keyboardType: widget.keyboardType,
-                    textInputAction: widget.textInputAction,
-                    autofillHints: widget.autofillHints,
-                    inputFormatters: widget.inputFormatters,
-                    onChanged: widget.onChanged,
-                    onSubmitted: widget.onSubmitted,
-                    textDirection: widget.ltr ? TextDirection.ltr : null,
-                    textAlign: widget.ltr ? TextAlign.right : TextAlign.start,
-                    style: SunbulaType.input.copyWith(color: SunbulaColors.ink),
-                    cursorColor: SunbulaColors.emerald,
-                    decoration: InputDecoration(
-                      isCollapsed: true,
-                      border: InputBorder.none,
-                      hintText: widget.hint,
-                      hintStyle: SunbulaType.input.copyWith(
-                        color: SunbulaColors.hint,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: _minTapSize),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 13),
+                    // The label above names the field for screen readers.
+                    child: Semantics(label: widget.label, child: _textField()),
+                  ),
+                ),
+                if (toggles)
+                  Semantics(
+                    button: true,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => setState(() => _revealed = !_revealed),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(
+                          minWidth: _minTapSize,
+                          minHeight: _minTapSize,
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: _sidePadding,
+                          ),
+                          child: Center(
+                            widthFactor: 1,
+                            child: Text(
+                              _revealed ? concealLabel : revealLabel,
+                              style: SunbulaType.small.copyWith(
+                                color: SunbulaColors.emerald,
+                              ),
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ),
-              if (revealLabel != null && concealLabel != null) ...[
-                const SizedBox(width: SunbulaSpace.sm),
-                Semantics(
-                  button: true,
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => setState(() => _revealed = !_revealed),
-                    child: Text(
-                      _revealed ? concealLabel : revealLabel,
-                      style: SunbulaType.small.copyWith(
-                        color: SunbulaColors.emerald,
-                      ),
-                    ),
-                  ),
-                ),
               ],
-            ],
+            ),
           ),
         ),
       ],
     );
   }
+
+  Widget _textField() => TextField(
+    controller: widget.controller,
+    focusNode: _focus,
+    enabled: widget.enabled,
+    obscureText: widget.obscure && !_revealed,
+    autocorrect: !widget.obscure && !widget.ltr,
+    enableSuggestions: !widget.obscure && !widget.ltr,
+    keyboardType: widget.keyboardType,
+    textInputAction: widget.textInputAction,
+    autofillHints: widget.autofillHints,
+    inputFormatters: widget.inputFormatters,
+    onChanged: widget.onChanged,
+    onSubmitted: widget.onSubmitted,
+    textDirection: widget.ltr ? TextDirection.ltr : null,
+    textAlign: widget.ltr ? TextAlign.right : TextAlign.start,
+    style: SunbulaType.input.copyWith(color: SunbulaColors.ink),
+    cursorColor: SunbulaColors.emerald,
+    decoration: InputDecoration(
+      isCollapsed: true,
+      border: InputBorder.none,
+      hintText: widget.hint,
+      hintStyle: SunbulaType.input.copyWith(color: SunbulaColors.hint),
+    ),
+  );
 }

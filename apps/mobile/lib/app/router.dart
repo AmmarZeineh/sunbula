@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../features/auth/presentation/auth_bloc.dart';
 import '../features/auth/presentation/redeem_invite_screen.dart';
 import '../features/auth/presentation/sign_in_screen.dart';
+import '../features/roles/presentation/no_role_screen.dart';
 import '../features/roles/presentation/role_chooser_screen.dart';
 import '../features/roles/presentation/role_shell.dart';
 import 'launch_screen.dart';
@@ -18,6 +19,9 @@ abstract final class AppRoutes {
   static const String invite = '/invite';
   static const String chooseRole = '/choose-role';
 
+  /// Signed in, but the account has no role in the app.
+  static const String noRole = '/no-role';
+
   /// The home of the role in use.
   static const String home = '/home';
 }
@@ -27,7 +31,7 @@ abstract final class AppRoutes {
 ///
 /// Owner rule: after sign-in, or when the app opens on a stored session, more
 /// than one role goes to the role chooser and exactly one goes straight to
-/// that role's home.
+/// that role's home. An account with none goes to the no-role screen.
 String? authRedirect(AuthState state, String location) {
   String? goTo(String target) => location == target ? null : target;
   return switch (state) {
@@ -36,6 +40,9 @@ String? authRedirect(AuthState state, String location) {
       location == AppRoutes.signIn || location == AppRoutes.invite
           ? null
           : AppRoutes.signIn,
+    AuthSignedIn(:final roles) when roles.entries.isEmpty => goTo(
+      AppRoutes.noRole,
+    ),
     AuthSignedIn(active: null) => goTo(AppRoutes.chooseRole),
     AuthSignedIn() =>
       const {
@@ -43,16 +50,18 @@ String? authRedirect(AuthState state, String location) {
             AppRoutes.signIn,
             AppRoutes.invite,
             AppRoutes.chooseRole,
+            AppRoutes.noRole,
           }.contains(location)
           ? AppRoutes.home
           : null,
   };
 }
 
-/// The app's router, following [bloc]'s session.
-GoRouter createRouter(AuthBloc bloc) => GoRouter(
+/// The app's router, following [bloc]'s session. [refresh] must fire on each
+/// of the bloc's states (see [StreamListenable]); the caller disposes it.
+GoRouter createRouter(AuthBloc bloc, {required Listenable refresh}) => GoRouter(
   initialLocation: AppRoutes.launch,
-  refreshListenable: _StreamListenable(bloc.stream),
+  refreshListenable: refresh,
   redirect: (context, state) => authRedirect(bloc.state, state.matchedLocation),
   routes: [
     GoRoute(
@@ -74,11 +83,34 @@ GoRouter createRouter(AuthBloc bloc) => GoRouter(
       builder: (context, state) => const _ChooseRolePage(),
     ),
     GoRoute(
+      path: AppRoutes.noRole,
+      builder: (context, state) => const _NoRolePage(),
+    ),
+    GoRoute(
       path: AppRoutes.home,
       builder: (context, state) => const _HomePage(),
     ),
   ],
 );
+
+class _NoRolePage extends StatelessWidget {
+  const _NoRolePage();
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<AuthBloc, AuthState>(
+      builder: (context, state) => switch (state) {
+        AuthSignedIn(:final profile, :final signOutBlockedBy) => NoRoleScreen(
+          name: profile.fullName,
+          signOutBlocked: signOutBlockedBy != null,
+          onSignOut: () =>
+              context.read<AuthBloc>().add(const SignOutRequested()),
+        ),
+        _ => const LaunchScreen(),
+      },
+    );
+  }
+}
 
 class _ChooseRolePage extends StatelessWidget {
   const _ChooseRolePage();
@@ -130,9 +162,10 @@ class _HomePage extends StatelessWidget {
   }
 }
 
-/// Notifies the router each time [stream] emits.
-class _StreamListenable extends ChangeNotifier {
-  _StreamListenable(Stream<Object?> stream) {
+/// Notifies its listeners each time [stream] emits, such as a router that
+/// follows a bloc. Dispose it to stop listening.
+class StreamListenable extends ChangeNotifier {
+  StreamListenable(Stream<Object?> stream) {
     _subscription = stream.listen((_) => notifyListeners());
   }
 

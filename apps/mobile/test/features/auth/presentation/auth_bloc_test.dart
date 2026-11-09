@@ -52,7 +52,7 @@ void main() {
         role: AppRole.teacher,
         scopeId: 'circle-1',
         title: 'حلقة الفجر',
-        hint: 'مسجد النور',
+        hint: 'الجلسة القادمة: اليوم',
       ),
     );
     expect(authRedirect(state, AppRoutes.signIn), AppRoutes.home);
@@ -167,21 +167,117 @@ void main() {
     await bloc.close();
   });
 
-  test('an account with no role in the app is refused and not kept', () async {
-    final h = AuthHarness(server: FakeAuthServer(roles: [adminRole]));
+  test(
+    'no-role account keeps its session and goes to the no-role screen',
+    () async {
+      final h = AuthHarness(server: FakeAuthServer(roles: [adminRole]));
+      final bloc = h.newBloc();
+      await settle(bloc, const AuthStarted());
+
+      final state = await settle(
+        bloc,
+        const SignInSubmitted(phone: '0944', password: 'secret-123'),
+      );
+
+      expect(state, isA<AuthSignedIn>());
+      expect((state as AuthSignedIn).roles.entries, isEmpty);
+      expect(authRedirect(state, AppRoutes.signIn), AppRoutes.noRole);
+      expect(h.storedTokens, isNotNull);
+      await bloc.close();
+    },
+  );
+
+  test('a restored account whose roles are gone is not signed out', () async {
+    final h = AuthHarness(server: FakeAuthServer(roles: [teacherRole]));
+    final first = h.newBloc();
+    await settle(first, const AuthStarted());
+    await signedIn(first);
+    await first.close();
+
+    // The circle went to another teacher.
+    h.server.roles = [];
+    final second = h.newBloc();
+    final state = await settle(second, const AuthStarted());
+
+    // This launch opens on the saved profile, whose one role is in use, so
+    // the fresh (empty) roles wait for the next launch. The session stays.
+    expect(state, isA<AuthSignedIn>());
+    await second.close();
+    final third = h.newBloc();
+    final next = await settle(third, const AuthStarted());
+    expect((next as AuthSignedIn).roles.entries, isEmpty);
+    expect(authRedirect(next, AppRoutes.home), AppRoutes.noRole);
+    expect(h.storedTokens, isNotNull);
+    await third.close();
+  });
+
+  test('no-role sign-out with unsent records is refused', () async {
+    final h = AuthHarness(server: FakeAuthServer(roles: []), unsent: 2);
     final bloc = h.newBloc();
     await settle(bloc, const AuthStarted());
-
-    final state = await settle(
+    await settle(
       bloc,
       const SignInSubmitted(phone: '0944', password: 'secret-123'),
     );
 
-    expect(
-      (state as AuthSignedOut).errorFor(AuthForm.signIn),
-      const AuthNoRole(),
+    final state = await settle(bloc, const SignOutRequested());
+
+    expect((state as AuthSignedIn).signOutBlockedBy, 2);
+    expect(state.roles.entries, isEmpty);
+    expect(h.storedTokens, isNotNull);
+    expect(h.server.calls, isNot(contains('POST /api/v1/auth/logout')));
+    await bloc.close();
+  });
+
+  test('roles refreshed at launch apply at once on the chooser', () async {
+    final h = AuthHarness();
+    final first = h.newBloc();
+    await settle(first, const AuthStarted());
+    await signedIn(first);
+    await first.close();
+
+    // A third role was added since the profile was saved.
+    h.server.roles = [managerRole, teacherRole, guardianRole];
+    final second = h.newBloc();
+    final state = await settle(second, const AuthStarted());
+
+    expect((state as AuthSignedIn).active, isNull);
+    expect(state.roles.entries, hasLength(3));
+    expect(h.profiles.profile!.roles, hasLength(3));
+    await second.close();
+  });
+
+  test('roles refreshed at launch leave a role in use alone', () async {
+    final h = AuthHarness(server: FakeAuthServer(roles: [teacherRole]));
+    final first = h.newBloc();
+    await settle(first, const AuthStarted());
+    await signedIn(first);
+    await first.close();
+
+    h.server.roles = [managerRole, teacherRole];
+    final second = h.newBloc();
+    final state = await settle(second, const AuthStarted());
+
+    expect((state as AuthSignedIn).roles.entries, hasLength(1));
+    expect(state.active, isNotNull);
+    // Saved for the next launch.
+    expect(h.profiles.profile!.roles, hasLength(2));
+    await second.close();
+  });
+
+  test('the role hints follow role-chooser.html', () async {
+    final h = AuthHarness(
+      server: FakeAuthServer(roles: [managerRole, teacherRole, guardianRole]),
     );
-    expect(h.storedTokens, isNull);
+    final bloc = h.newBloc();
+    await settle(bloc, const AuthStarted());
+
+    final state = await signedIn(bloc);
+
+    expect(
+      [for (final e in state.roles.entries) e.hint],
+      ['٤ حلقات، ٥٢ طالبًا', 'الجلسة القادمة: اليوم', 'أحمد'],
+    );
     await bloc.close();
   });
 

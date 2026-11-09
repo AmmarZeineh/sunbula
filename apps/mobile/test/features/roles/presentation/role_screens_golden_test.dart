@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sunbula/features/roles/domain/role_set.dart';
+import 'package:sunbula/features/roles/presentation/no_role_screen.dart';
 import 'package:sunbula/features/roles/presentation/role_chooser_screen.dart';
 import 'package:sunbula/features/roles/presentation/role_shell.dart';
 
@@ -13,13 +14,13 @@ const _entries = [
     role: AppRole.manager,
     scopeId: 'm1',
     title: 'مسجد النور',
-    hint: '',
+    hint: '٤ حلقات، ٥٢ طالبًا',
   ),
   RoleEntry(
     role: AppRole.teacher,
     scopeId: 'c1',
     title: 'حلقة الفجر',
-    hint: 'مسجد النور',
+    hint: 'الجلسة القادمة: غدًا',
   ),
   RoleEntry(
     role: AppRole.guardian,
@@ -77,6 +78,27 @@ void main() {
     await expectLater(
       find.byType(RepaintBoundary).first,
       matchesGoldenFile('$_goldens/parent_account_tab_1.0.png'),
+    );
+  }, tags: 'golden');
+
+  testWidgets('no-role screen with sign-out refused', (tester) async {
+    await pumpPhone(
+      tester,
+      RepaintBoundary(
+        child: NoRoleScreen(
+          name: 'خالد',
+          signOutBlocked: true,
+          onSignOut: () {},
+        ),
+      ),
+      textScale: 1,
+      height: 690,
+      topInset: 28,
+    );
+
+    await expectLater(
+      find.byType(RepaintBoundary).first,
+      matchesGoldenFile('$_goldens/no_role_1.0.png'),
     );
   }, tags: 'golden');
 }

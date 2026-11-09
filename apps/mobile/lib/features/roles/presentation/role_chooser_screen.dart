@@ -26,39 +26,44 @@ class RoleChooserScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return Scaffold(
-      body: ListView(
+      // One Column, not a ListView: a list wraps each child in a repaint
+      // boundary whose bounds would cut off taps on the raised part.
+      body: SingleChildScrollView(
         padding: EdgeInsets.only(
           bottom: MediaQuery.paddingOf(context).bottom + SunbulaSpace.xxl,
         ),
-        children: [
-          WelcomeHeader(
-            greeting: l10n.roleChooserGreeting,
-            name: name,
-            question: l10n.roleChooserQuestion,
-          ),
-          RaisedBy(
-            overlap: WelcomeHeader.overlap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: SunbulaSpace.gutter,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  for (final (i, entry) in entries.indexed) ...[
-                    if (i > 0) const SizedBox(height: SunbulaSpace.md),
-                    RoleCard(
-                      icon: roleIcon(entry.role),
-                      roleLabel: roleLabel(l10n, entry.role),
-                      entry: entry,
-                      onTap: () => onChosen(entry),
-                    ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            WelcomeHeader(
+              greeting: l10n.roleChooserGreeting,
+              name: name,
+              question: l10n.roleChooserQuestion,
+            ),
+            RaisedBy(
+              overlap: WelcomeHeader.overlap,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: SunbulaSpace.gutter,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final (i, entry) in entries.indexed) ...[
+                      if (i > 0) const SizedBox(height: SunbulaSpace.md),
+                      RoleCard(
+                        icon: roleIcon(entry.role),
+                        roleLabel: roleLabel(l10n, entry.role),
+                        entry: entry,
+                        onTap: () => onChosen(entry),
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

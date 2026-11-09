@@ -30,39 +30,44 @@ class AuthLayout extends StatelessWidget {
   Widget build(BuildContext context) {
     final footer = this.footer;
     return Scaffold(
-      body: ListView(
+      // One Column, not a ListView: a list wraps each child in a repaint
+      // boundary whose bounds would cut off taps on the raised part.
+      body: SingleChildScrollView(
         padding: EdgeInsets.only(
           bottom: MediaQuery.paddingOf(context).bottom + SunbulaSpace.xxl,
         ),
-        children: [
-          _AuthHeader(mark: mark, brand: brand, tagline: tagline),
-          RaisedBy(
-            overlap: _overlap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: SunbulaSpace.gutter,
-              ),
-              child: DecoratedBox(
-                decoration: const BoxDecoration(
-                  borderRadius: BorderRadius.all(
-                    Radius.circular(SunbulaRadius.form),
-                  ),
-                  boxShadow: SunbulaShadows.form,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _AuthHeader(mark: mark, brand: brand, tagline: tagline),
+            RaisedBy(
+              overlap: _overlap,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: SunbulaSpace.gutter,
                 ),
-                child: Container(
-                  padding: const EdgeInsets.fromLTRB(18, 22, 18, 18),
-                  decoration: BoxDecoration(
-                    color: SunbulaColors.surface,
-                    borderRadius: BorderRadius.circular(SunbulaRadius.form),
-                    border: Border.all(color: SunbulaColors.rule),
+                child: DecoratedBox(
+                  decoration: const BoxDecoration(
+                    borderRadius: BorderRadius.all(
+                      Radius.circular(SunbulaRadius.form),
+                    ),
+                    boxShadow: SunbulaShadows.form,
                   ),
-                  child: form,
+                  child: Container(
+                    padding: const EdgeInsets.fromLTRB(18, 22, 18, 18),
+                    decoration: BoxDecoration(
+                      color: SunbulaColors.surface,
+                      borderRadius: BorderRadius.circular(SunbulaRadius.form),
+                      border: Border.all(color: SunbulaColors.rule),
+                    ),
+                    child: form,
+                  ),
                 ),
               ),
             ),
-          ),
-          ?footer,
-        ],
+            ?footer,
+          ],
+        ),
       ),
     );
   }

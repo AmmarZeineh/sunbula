@@ -4,6 +4,7 @@ import 'package:sunbula/app/app.dart';
 import 'package:sunbula/core/design/widgets/mihrab_tab_bar.dart';
 import 'package:sunbula/features/auth/presentation/auth_bloc.dart';
 import 'package:sunbula/features/auth/presentation/sign_in_screen.dart';
+import 'package:sunbula/features/roles/presentation/no_role_screen.dart';
 import 'package:sunbula/features/roles/presentation/role_chooser_screen.dart';
 
 import '../features/auth/auth_harness.dart';
@@ -19,6 +20,19 @@ Future<void> signIn(WidgetTester tester) async {
   await tester.tap(find.text('دخول'));
   await tester.pumpAndSettle();
 }
+
+/// Signs in on a first bloc that is then closed: the stores keep the
+/// session, as when the app is killed and opened again.
+Future<void> signInOutsideTheApp(WidgetTester tester, AuthHarness h) =>
+    tester.runAsync(() async {
+      final first = h.newBloc()..add(const AuthStarted());
+      await pumpEventQueue();
+      first.add(
+        const SignInSubmitted(phone: '0944 123 456', password: 'secret-123'),
+      );
+      await pumpEventQueue();
+      await first.close();
+    });
 
 void main() {
   testWidgets('opens right-to-left in Arabic on sign-in when signed out', (
@@ -139,6 +153,71 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(RoleChooserScreen), findsOneWidget);
+    expect(find.byType(SignInScreen), findsNothing);
+  });
+
+  testWidgets('no-role account sees the no-role screen', (tester) async {
+    final h = AuthHarness(
+      server: FakeAuthServer(roles: [adminRole]),
+      unsent: 1,
+    );
+    final bloc = h.newBloc();
+    addTearDown(bloc.close);
+    await pumpApp(tester, bloc);
+
+    await signIn(tester);
+
+    expect(find.byType(NoRoleScreen), findsOneWidget);
+    expect(find.text(arabic.noRoleTitle), findsOneWidget);
+    expect(find.text(arabic.noRoleBody), findsOneWidget);
+
+    // Records wait on the phone: signing out is refused, with the reason.
+    await tester.tap(find.text('تسجيل الخروج'));
+    await tester.pumpAndSettle();
+    expect(find.byType(NoRoleScreen), findsOneWidget);
+    expect(find.text('بعد إرسال السجلات'), findsOneWidget);
+    expect(h.storedTokens, isNotNull);
+
+    // Once they are sent, signing out works.
+    h.unsent = 0;
+    await tester.tap(find.text('تسجيل الخروج'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SignInScreen), findsOneWidget);
+    expect(h.storedTokens, isNull);
+  });
+
+  testWidgets('a cold start with a stored session skips sign-in', (
+    tester,
+  ) async {
+    final h = AuthHarness();
+    await signInOutsideTheApp(tester, h);
+
+    // The app opens again on the stored session: two roles, the chooser.
+    final bloc = h.newBloc();
+    addTearDown(bloc.close);
+    await pumpApp(tester, bloc);
+
+    expect(find.byType(RoleChooserScreen), findsOneWidget);
+    expect(find.byType(SignInScreen), findsNothing);
+    expect(find.text('٤ حلقات، ٥٢ طالبًا'), findsOneWidget);
+    expect(find.text('الجلسة القادمة: اليوم'), findsOneWidget);
+  });
+
+  testWidgets('a cold start with one stored role opens its home', (
+    tester,
+  ) async {
+    final h = AuthHarness(server: FakeAuthServer(roles: [guardianRole]));
+    await signInOutsideTheApp(tester, h);
+
+    final bloc = h.newBloc();
+    addTearDown(bloc.close);
+    await pumpApp(tester, bloc);
+
+    final bar = tester.widget<MihrabTabBar>(find.byType(MihrabTabBar));
+    expect(
+      [for (final t in bar.tabs) t.label],
+      ['التسميعات', 'أبنائي', 'حسابي'],
+    );
     expect(find.byType(SignInScreen), findsNothing);
   });
 }

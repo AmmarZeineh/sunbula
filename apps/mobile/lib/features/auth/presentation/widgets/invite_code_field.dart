@@ -5,9 +5,11 @@ import '../../../../core/design/tokens.dart';
 
 /// The eight-character invite code, one box per character, left to right.
 ///
-/// One hidden text field takes the typing; the boxes show it. Letters are
-/// shown in capitals, and anything but letters and digits is dropped (the
-/// server ignores case, spaces and dashes too).
+/// One hidden text field takes the typing, or a paste of the code copied
+/// from the invite message; the boxes show it. Letters are shown in capitals,
+/// and anything but letters and digits (spaces, dashes) is dropped before the
+/// length limit, so a pasted "K7MQ-2X9P" fills all eight boxes. The server
+/// ignores case, spaces and dashes too.
 class InviteCodeField extends StatefulWidget {
   const InviteCodeField({
     super.key,
@@ -104,7 +106,6 @@ class _InviteCodeFieldState extends State<InviteCodeField> {
                     autocorrect: false,
                     enableSuggestions: false,
                     showCursor: false,
-                    enableInteractiveSelection: false,
                     keyboardType: TextInputType.visiblePassword,
                     textCapitalization: TextCapitalization.characters,
                     textDirection: TextDirection.ltr,

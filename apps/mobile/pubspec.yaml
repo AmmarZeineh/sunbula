@@ -44,6 +44,9 @@ flutter:
   # the JSON is bundled; its .sha256 beside it is checked by a test.
   assets:
     - assets/mushaf/mushaf-pages-v1.json
+    # The font licences, shown on the app's licence page (lib/app/licenses.dart).
+    - assets/fonts/OFL.txt
+    - assets/fonts/Phosphor-LICENSE.txt
 
   # Both text families ship as their Google Fonts variable TTFs (OFL, see assets/fonts/OFL.txt).
   # The engine maps FontWeight onto the wght axis, so one file serves every declared weight.

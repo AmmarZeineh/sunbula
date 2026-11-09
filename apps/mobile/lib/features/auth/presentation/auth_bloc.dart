@@ -2,10 +2,12 @@ import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/time/damascus_clock.dart';
 import '../../roles/domain/role_set.dart';
 import '../domain/auth_outcome.dart';
 import '../domain/profile.dart';
 import '../domain/redeem_invite.dart';
+import '../domain/refresh_profile.dart';
 import '../domain/restore_session.dart';
 import '../domain/sign_in.dart';
 import '../domain/sign_out.dart';
@@ -22,9 +24,11 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     required this._signIn,
     required this._redeemInvite,
     required this._restoreSession,
+    required this._refreshProfile,
     required this._signOut,
     required Stream<void> sessionEnded,
     required this._roleCopy,
+    required this._clock,
   }) : super(const AuthRestoring()) {
     on<AuthStarted>(_onStarted);
     on<SignInSubmitted>(
@@ -61,14 +65,40 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   final SignIn _signIn;
   final RedeemInvite _redeemInvite;
   final RestoreSession _restoreSession;
+  final RefreshProfile _refreshProfile;
   final SignOut _signOut;
   final RoleCopy _roleCopy;
+  final DamascusClock _clock;
   late final StreamSubscription<void> _sessionEnded;
 
   Future<void> _onStarted(AuthStarted event, Emitter<AuthState> emit) async {
     emit(const AuthRestoring());
-    final profile = await _restoreSession();
-    emit(profile == null ? const AuthSignedOut() : _signedIn(profile));
+    final restored = await _restoreSession();
+    if (restored == null) {
+      emit(const AuthSignedOut());
+      return;
+    }
+    emit(_signedIn(restored.profile));
+    if (!restored.saved) {
+      return;
+    }
+    // The saved profile opened the app; now check it with the server.
+    final outcome = await _refreshProfile();
+    final current = state;
+    if (outcome case AuthSucceeded(:final profile)
+        when current is AuthSignedIn &&
+            current.profile.accountId == profile.accountId &&
+            current.active == null) {
+      // Still choosing (or without a role): the fresh roles apply at once. A
+      // role already in use is left alone until the next launch.
+      final refreshed = _signedIn(profile);
+      final blockedBy = current.signOutBlockedBy;
+      emit(
+        blockedBy == null
+            ? refreshed
+            : refreshed.withSignOutBlockedBy(blockedBy),
+      );
+    }
   }
 
   Future<void> _submit(
@@ -90,9 +120,10 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   }
 
   /// Signed in on [profile]. With one way in, that is the role in use; with
-  /// more, the person chooses each time (owner rule), so none is.
+  /// more, the person chooses each time (owner rule), so none is; with none,
+  /// the account has no role in the app.
   AuthSignedIn _signedIn(Profile profile) {
-    final roles = RoleSet.of(profile, _roleCopy);
+    final roles = RoleSet.of(profile, _roleCopy, today: _clock.today());
     return AuthSignedIn(profile: profile, roles: roles, active: roles.single);
   }
 
