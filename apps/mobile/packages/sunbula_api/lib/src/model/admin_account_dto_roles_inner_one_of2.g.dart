@@ -77,6 +77,8 @@ class _$AdminAccountDtoRolesInnerOneOf2
   final String mosqueId;
   @override
   final String mosqueName;
+  @override
+  final BuiltList<int> scheduleDays;
 
   factory _$AdminAccountDtoRolesInnerOneOf2([
     void Function(AdminAccountDtoRolesInnerOneOf2Builder)? updates,
@@ -88,6 +90,7 @@ class _$AdminAccountDtoRolesInnerOneOf2
     required this.circleName,
     required this.mosqueId,
     required this.mosqueName,
+    required this.scheduleDays,
   }) : super._();
   @override
   AdminAccountDtoRolesInnerOneOf2 rebuild(
@@ -106,7 +109,8 @@ class _$AdminAccountDtoRolesInnerOneOf2
         circleId == other.circleId &&
         circleName == other.circleName &&
         mosqueId == other.mosqueId &&
-        mosqueName == other.mosqueName;
+        mosqueName == other.mosqueName &&
+        scheduleDays == other.scheduleDays;
   }
 
   @override
@@ -117,6 +121,7 @@ class _$AdminAccountDtoRolesInnerOneOf2
     _$hash = $jc(_$hash, circleName.hashCode);
     _$hash = $jc(_$hash, mosqueId.hashCode);
     _$hash = $jc(_$hash, mosqueName.hashCode);
+    _$hash = $jc(_$hash, scheduleDays.hashCode);
     _$hash = $jf(_$hash);
     return _$hash;
   }
@@ -128,7 +133,8 @@ class _$AdminAccountDtoRolesInnerOneOf2
           ..add('circleId', circleId)
           ..add('circleName', circleName)
           ..add('mosqueId', mosqueId)
-          ..add('mosqueName', mosqueName))
+          ..add('mosqueName', mosqueName)
+          ..add('scheduleDays', scheduleDays))
         .toString();
   }
 }
@@ -162,6 +168,12 @@ class AdminAccountDtoRolesInnerOneOf2Builder
   String? get mosqueName => _$this._mosqueName;
   set mosqueName(String? mosqueName) => _$this._mosqueName = mosqueName;
 
+  ListBuilder<int>? _scheduleDays;
+  ListBuilder<int> get scheduleDays =>
+      _$this._scheduleDays ??= ListBuilder<int>();
+  set scheduleDays(ListBuilder<int>? scheduleDays) =>
+      _$this._scheduleDays = scheduleDays;
+
   AdminAccountDtoRolesInnerOneOf2Builder() {
     AdminAccountDtoRolesInnerOneOf2._defaults(this);
   }
@@ -174,6 +186,7 @@ class AdminAccountDtoRolesInnerOneOf2Builder
       _circleName = $v.circleName;
       _mosqueId = $v.mosqueId;
       _mosqueName = $v.mosqueName;
+      _scheduleDays = $v.scheduleDays.toBuilder();
       _$v = null;
     }
     return this;
@@ -193,35 +206,52 @@ class AdminAccountDtoRolesInnerOneOf2Builder
   AdminAccountDtoRolesInnerOneOf2 build() => _build();
 
   _$AdminAccountDtoRolesInnerOneOf2 _build() {
-    final _$result =
-        _$v ??
-        _$AdminAccountDtoRolesInnerOneOf2._(
-          role: BuiltValueNullFieldError.checkNotNull(
-            role,
-            r'AdminAccountDtoRolesInnerOneOf2',
-            'role',
-          ),
-          circleId: BuiltValueNullFieldError.checkNotNull(
-            circleId,
-            r'AdminAccountDtoRolesInnerOneOf2',
-            'circleId',
-          ),
-          circleName: BuiltValueNullFieldError.checkNotNull(
-            circleName,
-            r'AdminAccountDtoRolesInnerOneOf2',
-            'circleName',
-          ),
-          mosqueId: BuiltValueNullFieldError.checkNotNull(
-            mosqueId,
-            r'AdminAccountDtoRolesInnerOneOf2',
-            'mosqueId',
-          ),
-          mosqueName: BuiltValueNullFieldError.checkNotNull(
-            mosqueName,
-            r'AdminAccountDtoRolesInnerOneOf2',
-            'mosqueName',
-          ),
+    _$AdminAccountDtoRolesInnerOneOf2 _$result;
+    try {
+      _$result =
+          _$v ??
+          _$AdminAccountDtoRolesInnerOneOf2._(
+            role: BuiltValueNullFieldError.checkNotNull(
+              role,
+              r'AdminAccountDtoRolesInnerOneOf2',
+              'role',
+            ),
+            circleId: BuiltValueNullFieldError.checkNotNull(
+              circleId,
+              r'AdminAccountDtoRolesInnerOneOf2',
+              'circleId',
+            ),
+            circleName: BuiltValueNullFieldError.checkNotNull(
+              circleName,
+              r'AdminAccountDtoRolesInnerOneOf2',
+              'circleName',
+            ),
+            mosqueId: BuiltValueNullFieldError.checkNotNull(
+              mosqueId,
+              r'AdminAccountDtoRolesInnerOneOf2',
+              'mosqueId',
+            ),
+            mosqueName: BuiltValueNullFieldError.checkNotNull(
+              mosqueName,
+              r'AdminAccountDtoRolesInnerOneOf2',
+              'mosqueName',
+            ),
+            scheduleDays: scheduleDays.build(),
+          );
+    } catch (_) {
+      late String _$failedField;
+      try {
+        _$failedField = 'scheduleDays';
+        scheduleDays.build();
+      } catch (e) {
+        throw BuiltValueNestedFieldError(
+          r'AdminAccountDtoRolesInnerOneOf2',
+          _$failedField,
+          e.toString(),
         );
+      }
+      rethrow;
+    }
     replace(_$result);
     return _$result;
   }

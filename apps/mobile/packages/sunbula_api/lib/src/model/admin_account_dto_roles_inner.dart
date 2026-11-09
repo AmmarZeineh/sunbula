@@ -20,8 +20,11 @@ part 'admin_account_dto_roles_inner.g.dart';
 /// * [role]
 /// * [mosqueId]
 /// * [mosqueName]
+/// * [activeCircleCount]
+/// * [activeStudentCount]
 /// * [circleId]
 /// * [circleName]
+/// * [scheduleDays]
 /// * [studentId]
 /// * [studentName]
 @BuiltValue()
