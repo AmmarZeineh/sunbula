@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
@@ -374,10 +375,82 @@ void main() {
           ),
           findsOneWidget,
         );
+        // Anything but an API failure is a bug, and is reported as one.
+        expect(
+          tester.takeException(),
+          thrown is ApiFailure ? isNull : same(thrown),
+        );
         await tester.pump(SunbulaSnackbar.duration);
         await tester.pumpAndSettle();
       });
     }
+
+    testWidgets('a retry that fails with a bug reports it with its stack '
+        'before the snackbar', (tester) async {
+      final reports = <FlutterErrorDetails>[];
+      var snackbarAtReport = true;
+      final previous = FlutterError.onError;
+      FlutterError.onError = (details) {
+        reports.add(details);
+        snackbarAtReport = find.byType(SunbulaSnackbar).evaluate().isNotEmpty;
+      };
+      try {
+        await pumpPhone(
+          tester,
+          Scaffold(
+            body: FailureView(
+              kind: FailureKind.connection,
+              onRetry: () async => throw StateError('bug'),
+            ),
+          ),
+          textScale: 1,
+        );
+
+        await tester.tap(find.text('إعادة المحاولة'));
+        await tester.pumpAndSettle();
+      } finally {
+        FlutterError.onError = previous;
+      }
+
+      expect(reports, hasLength(1));
+      expect(reports.single.exception, isA<StateError>());
+      expect(reports.single.stack, isNotNull);
+      expect(snackbarAtReport, isFalse);
+      expect(find.byType(SunbulaSnackbar), findsOneWidget);
+      await tester.pump(SunbulaSnackbar.duration);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('a retry that fails with a raw DioException shows the API '
+        'failure it stands for', (tester) async {
+      await pumpPhone(
+        tester,
+        Scaffold(
+          body: FailureView(
+            kind: FailureKind.server,
+            onRetry: () async => throw DioException.connectionError(
+              requestOptions: RequestOptions(path: '/api/v1/me'),
+              reason: 'offline',
+            ),
+          ),
+        ),
+        textScale: 1,
+      );
+
+      await tester.tap(find.text('إعادة المحاولة'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(
+          of: find.byType(SunbulaSnackbar),
+          matching: find.text('لا يوجد اتصال بالإنترنت'),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+      await tester.pump(SunbulaSnackbar.duration);
+      await tester.pumpAndSettle();
+    });
 
     testWidgets('stale data refreshes under the veil', (tester) async {
       var refreshes = 0;

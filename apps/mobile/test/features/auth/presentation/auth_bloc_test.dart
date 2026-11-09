@@ -121,6 +121,7 @@ void main() {
     expect(h.storedTokens, tokens);
     expect(h.profiles.profile, isNotNull);
     expect(h.server.calls, isNot(contains('POST /api/v1/auth/logout')));
+    expect(h.cleared, isEmpty);
     await bloc.close();
   });
 
@@ -138,6 +139,8 @@ void main() {
     expect(h.storedTokens, isNull);
     expect(h.profiles.profile, isNull);
     expect(h.server.calls, contains('POST /api/v1/auth/logout'));
+    // The account's offline cache goes with the session.
+    expect(h.cleared, ['account-1']);
     await bloc.close();
   });
 
@@ -152,6 +155,8 @@ void main() {
 
     expect(state, isA<AuthSignedOut>());
     expect(h.profiles.profile, isNull);
+    // Not a sign-out: the account's cache waits for it to sign in again.
+    expect(h.cleared, isEmpty);
     await bloc.close();
   });
 

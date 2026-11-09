@@ -1,0 +1,48 @@
+import 'package:drift/drift.dart';
+import 'package:drift_flutter/drift_flutter.dart';
+
+import '../sync/outbox_item.dart';
+import 'tables/cached_progress.dart';
+import 'tables/cached_recitations.dart';
+import 'tables/cached_sessions.dart';
+import 'tables/cached_students.dart';
+import 'tables/outbox_items.dart';
+import 'tables/utc_instant.dart';
+
+part 'app_database.g.dart';
+
+/// The phone's own database: the outbound queue and the offline cache.
+///
+/// Every row belongs to one account (`accountId`), so a second account
+/// signing in on the phone neither sees nor sends the first one's data.
+///
+/// Raising [schemaVersion] needs a migration step and a schema export: run
+/// `dart run drift_dev make-migrations` (see `build.yaml`), which snapshots
+/// the schema under `drift_schemas/` and extends `test/drift/`.
+@DriftDatabase(
+  tables: [
+    OutboxItems,
+    CachedStudents,
+    CachedProgress,
+    CachedRecitations,
+    CachedSessions,
+  ],
+)
+class AppDatabase extends _$AppDatabase {
+  AppDatabase(super.executor);
+
+  /// The database file on the phone, `sunbula.sqlite` in the app's
+  /// documents directory.
+  factory AppDatabase.onDevice() => AppDatabase(driftDatabase(name: 'sunbula'));
+
+  @override
+  int get schemaVersion => 1;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onCreate: (m) => m.createAll(),
+    beforeOpen: (details) async {
+      await customStatement('PRAGMA foreign_keys = ON');
+    },
+  );
+}

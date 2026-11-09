@@ -4,6 +4,8 @@ analyzer:
   # Generated code (tool/generate_api.sh); it is not ours to lint.
   exclude:
     - packages/sunbula_api/**
+    # The schema snapshots drift_dev writes for the migration tests.
+    - test/drift/*/generated/**
   language:
     strict-casts: true
     strict-inference: true
