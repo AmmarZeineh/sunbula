@@ -25,6 +25,7 @@ class FallbackRenderer implements MushafPageRenderer {
     BuildContext c,
     MushafPage page, {
     required Map<WordRef, MistakeMark> marks,
+    Set<WordRef> previous = const {},
     ValueChanged<WordRef>? onWordTap,
     required Widget Function(MushafLine line) otherLine,
   }) => MushafLineGrid(
@@ -34,6 +35,7 @@ class FallbackRenderer implements MushafPageRenderer {
     wordText: _text,
     endText: _number,
     marks: marks,
+    previous: previous,
     onWordTap: onWordTap,
     otherLine: otherLine,
   );

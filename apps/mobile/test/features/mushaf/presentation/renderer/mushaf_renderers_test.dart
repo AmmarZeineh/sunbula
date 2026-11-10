@@ -37,6 +37,7 @@ Future<void> _pump(
   MushafPageRenderer renderer,
   MushafPage page, {
   Map<WordRef, MistakeMark> marks = const {},
+  Set<WordRef> previous = const {},
   ValueChanged<WordRef>? onWordTap,
   Size size = _pageSize,
 }) async {
@@ -52,6 +53,7 @@ Future<void> _pump(
               context,
               page,
               marks: marks,
+              previous: previous,
               onWordTap: onWordTap,
               otherLine: (line) => SizedBox.expand(key: _other(line.number)),
             ),
@@ -239,6 +241,30 @@ void main() {
       SunbulaMistakeColors.diacritics,
     );
     expect(decorationOf(page.lines[3].words[0].ref), isNull);
+  });
+
+  testWidgets('last time\'s mistakes are underlined unless marked now', (
+    tester,
+  ) async {
+    final page = await mushaf.page(582);
+    final before = page.lines[3].words[1].ref;
+    final again = page.lines[4].words[0].ref;
+    final clean = page.lines[4].words[1].ref;
+    await _pump(
+      tester,
+      glyph,
+      page,
+      marks: {again: const MistakeMark(MistakeType.forgot)},
+      previous: {before, again},
+    );
+
+    Finder dashed(WordRef ref) => find.descendant(
+      of: find.byKey(ValueKey(ref)),
+      matching: find.byKey(const ValueKey('previous-mistake')),
+    );
+    expect(dashed(before), findsOneWidget);
+    expect(dashed(again), findsNothing, reason: 'the new mark shows instead');
+    expect(dashed(clean), findsNothing);
   });
 
   for (final number in [1, 2, 582, 604]) {

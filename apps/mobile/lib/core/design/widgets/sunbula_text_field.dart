@@ -31,6 +31,8 @@ class SunbulaTextField extends StatefulWidget {
     this.onSubmitted,
     this.enabled = true,
     this.error,
+    this.minLines,
+    this.maxLines = 1,
   }) : assert(
          (revealLabel == null) == (concealLabel == null) &&
              (obscure || revealLabel == null),
@@ -54,6 +56,11 @@ class SunbulaTextField extends StatefulWidget {
 
   /// The field's rose state, or null.
   final FieldError? error;
+
+  /// The field's height in lines of text: [minLines] when empty, growing to
+  /// [maxLines]. A note takes several lines; the default is one.
+  final int? minLines;
+  final int? maxLines;
 
   @override
   State<SunbulaTextField> createState() => _SunbulaTextFieldState();
@@ -181,6 +188,8 @@ class _SunbulaTextFieldState extends State<SunbulaTextField> {
     autocorrect: !widget.obscure && !widget.ltr,
     enableSuggestions: !widget.obscure && !widget.ltr,
     keyboardType: widget.keyboardType,
+    minLines: widget.minLines,
+    maxLines: widget.obscure ? 1 : widget.maxLines,
     textInputAction: widget.textInputAction,
     autofillHints: widget.autofillHints,
     inputFormatters: widget.inputFormatters,

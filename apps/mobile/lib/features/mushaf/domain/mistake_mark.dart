@@ -11,6 +11,16 @@ enum MistakeType {
 
   /// The API's code for this type.
   final String code;
+
+  /// The type the API names [code], or null for one this app does not know.
+  static MistakeType? fromCode(Object? code) {
+    for (final type in values) {
+      if (type.code == code) {
+        return type;
+      }
+    }
+    return null;
+  }
 }
 
 /// A mistake drawn on a word of the mushaf page.

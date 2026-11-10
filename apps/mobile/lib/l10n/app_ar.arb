@@ -921,5 +921,234 @@
         "type": "String"
       }
     }
+  },
+  "recitationNow": "يسمّع الآن",
+  "@recitationNow": {
+    "description": "Approved mockup m-class.html: Recitation header subtitle under the student name."
+  },
+  "recitationPreviousChip": "الأخطاء السابقة",
+  "@recitationPreviousChip": {
+    "description": "Owner decision 2026-11-10: Header chip that shows or hides last time's mistakes on the page on screen."
+  },
+  "recitationPreviousLegend": "أخطاء التسميع السابق لهذه الصفحة",
+  "@recitationPreviousLegend": {
+    "description": "Approved mockup m-class.html: Legend under the page while last time's mistakes are shown."
+  },
+  "recitationNextPage": "الصفحة التالية",
+  "@recitationNextPage": {
+    "description": "Approved mockup m-class.html: Recitation button: turn to the next mushaf page."
+  },
+  "recitationFinish": "إنهاء التسميع",
+  "@recitationFinish": {
+    "description": "Approved mockup m-class.html: Recitation button: open the summary."
+  },
+  "mistakeForgot": "نسيان",
+  "@mistakeForgot": {
+    "description": "Approved mockup m-class.html: Mistake type: forgot the word."
+  },
+  "mistakeDiacritics": "تشكيل",
+  "@mistakeDiacritics": {
+    "description": "Approved mockup m-class.html: Mistake type: wrong diacritics."
+  },
+  "mistakePronunciation": "لفظ",
+  "@mistakePronunciation": {
+    "description": "Approved mockup m-class.html: Mistake type: wrong pronunciation."
+  },
+  "mistakeHesitation": "تردّد",
+  "@mistakeHesitation": {
+    "description": "Approved mockup m-class.html: Mistake type: hesitation."
+  },
+  "mistakeTajweed": "تجويد",
+  "@mistakeTajweed": {
+    "description": "Approved mockup m-class.html: Mistake type: tajweed."
+  },
+  "mistakePrompted": "تلقين",
+  "@mistakePrompted": {
+    "description": "Approved mockup m-class.html: Mistake type: the teacher prompted the word."
+  },
+  "recitationTypeCount": "{type} {number}",
+  "@recitationTypeCount": {
+    "description": "Approved mockup m-class.html: A mistake type with how many were marked, e.g. نسيان ١. [number] is the count in Eastern Arabic digits.",
+    "placeholders": {
+      "type": {
+        "type": "String"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "recitationWordWhere": "{surah}، الآية {ayah}",
+  "@recitationWordWhere": {
+    "description": "Approved mockup m-class.html: Mistake sheet: where the tapped word is, e.g. النبأ، الآية ٦. [ayah] is in Eastern Arabic digits.",
+    "placeholders": {
+      "surah": {
+        "type": "String"
+      },
+      "ayah": {
+        "type": "String"
+      }
+    }
+  },
+  "recitationRemoveMark": "إلغاء التعليم",
+  "@recitationRemoveMark": {
+    "description": "Approved mockup m-class.html: Mistake sheet: remove the mark of a marked word."
+  },
+  "recitationSummaryTitle": "ختام التسميع",
+  "@recitationSummaryTitle": {
+    "description": "Approved mockup m-class.html: Title of the recitation summary."
+  },
+  "recitationRangeLine": "من {fromSurah} {fromAyah} إلى {toSurah} {toAyah}",
+  "@recitationRangeLine": {
+    "description": "Approved mockup m-class.html: The recited range in the summary. Ayah numbers are in Eastern Arabic digits.",
+    "placeholders": {
+      "fromSurah": {
+        "type": "String"
+      },
+      "fromAyah": {
+        "type": "String"
+      },
+      "toSurah": {
+        "type": "String"
+      },
+      "toAyah": {
+        "type": "String"
+      }
+    }
+  },
+  "recitationEditRange": "تعديل",
+  "@recitationEditRange": {
+    "description": "Owner-approved 2026-11-10: Summary: button next to the recited range that opens the range sheet."
+  },
+  "recitationStatPages": "{count, plural, =1{صفحة} =2{صفحتان} few{صفحات} other{صفحة}}",
+  "@recitationStatPages": {
+    "description": "Owner-approved 2026-11-10: Summary tile label under the number of pages recited (the mockup shows صفحتان).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recitationStatMistakes": "{count, plural, =1{خطأ} =2{خطآن} few{أخطاء} many{خطأً} other{خطأ}}",
+  "@recitationStatMistakes": {
+    "description": "Owner-approved 2026-11-10: Summary tile label under the number of mistakes (the mockup shows أخطاء).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recitationGradeTitle": "التقدير",
+  "@recitationGradeTitle": {
+    "description": "Approved mockup m-class.html: Summary: label above the grade control."
+  },
+  "recitationNoteLabel": "ملاحظة للأهل (اختياري)",
+  "@recitationNoteLabel": {
+    "description": "Approved mockup m-class.html: Summary: label of the note field."
+  },
+  "recitationNoteCounter": "{count} / {max}",
+  "@recitationNoteCounter": {
+    "description": "Owner-approved 2026-11-10: Summary: characters typed of the longest note. Both numbers are in Eastern Arabic digits.",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "recitationNoteTooLong": "الملاحظة أطول من المسموح",
+  "@recitationNoteTooLong": {
+    "description": "Owner-approved 2026-11-10: Summary: error under the note field when it is over the limit; saving is disabled."
+  },
+  "recitationTooManyMistakes": "عدد الأخطاء أكثر من المسموح",
+  "@recitationTooManyMistakes": {
+    "description": "Owner-approved 2026-11-10: Summary: error when the recitation has more mistakes than the server accepts; saving is disabled."
+  },
+  "recitationSave": "حفظ وإرسال للأهل",
+  "@recitationSave": {
+    "description": "Approved mockup m-class.html: Summary: the save button."
+  },
+  "recitationSaveNote": "إن لم يكن هناك إنترنت يُحفظ على الهاتف ويُرسل تلقائيًا عند الاتصال",
+  "@recitationSaveNote": {
+    "description": "Approved mockup m-class.html: Summary: note under the save button."
+  },
+  "recitationSaving": "جارٍ الحفظ",
+  "@recitationSaving": {
+    "description": "Owner-approved 2026-11-10: The arch veil while the recitation is being saved."
+  },
+  "recitationSaved": "حُفظ التسميع",
+  "@recitationSaved": {
+    "description": "Owner-approved 2026-11-10: Success snackbar after a recitation is saved."
+  },
+  "recitationDiscardTitle": "تجاهل هذا التسميع؟",
+  "@recitationDiscardTitle": {
+    "description": "Owner decision 2026-11-10: Title of the confirmation when leaving a recitation that has progress."
+  },
+  "recitationKeepGoing": "متابعة التسميع",
+  "@recitationKeepGoing": {
+    "description": "Owner decision 2026-11-10: Leave confirmation: keep recording."
+  },
+  "recitationDiscard": "تجاهل",
+  "@recitationDiscard": {
+    "description": "Owner decision 2026-11-10: Leave confirmation: throw the recitation away."
+  },
+  "recitationStartTitle": "من أين يبدأ؟",
+  "@recitationStartTitle": {
+    "description": "Owner decision 2026-11-10: Title of the sheet where the teacher picks the page to start from."
+  },
+  "recitationSearchLabel": "اسم السورة أو رقم الصفحة",
+  "@recitationSearchLabel": {
+    "description": "Owner decision 2026-11-10: Label of the search field of the start-page sheet."
+  },
+  "recitationSurahStartPage": "ص {page}",
+  "@recitationSurahStartPage": {
+    "description": "Owner decision 2026-11-10: Start-page sheet: the page a surah starts on. [page] is in Eastern Arabic digits.",
+    "placeholders": {
+      "page": {
+        "type": "String"
+      }
+    }
+  },
+  "recitationNoMatches": "لا توجد نتيجة مطابقة",
+  "@recitationNoMatches": {
+    "description": "Owner-approved 2026-11-10: Start-page sheet: nothing matches the search."
+  },
+  "recitationRangeSheetTitle": "تحديد المقطع",
+  "@recitationRangeSheetTitle": {
+    "description": "Owner-approved 2026-11-10: Title of the sheet that edits the recited range."
+  },
+  "recitationRangeFrom": "من",
+  "@recitationRangeFrom": {
+    "description": "Owner decision 2026-11-10: Range sheet: row for the first ayah."
+  },
+  "recitationRangeTo": "إلى",
+  "@recitationRangeTo": {
+    "description": "Owner decision 2026-11-10: Range sheet: row for the last ayah."
+  },
+  "recitationRangeInvalid": "بداية المقطع بعد نهايته",
+  "@recitationRangeInvalid": {
+    "description": "Owner-approved 2026-11-10: Range sheet: error when the first ayah comes after the last."
+  },
+  "recitationAyahNext": "الآية التالية",
+  "@recitationAyahNext": {
+    "description": "Owner-approved 2026-11-10: Screen reader label of the + button of the ayah stepper."
+  },
+  "recitationAyahPrevious": "الآية السابقة",
+  "@recitationAyahPrevious": {
+    "description": "Owner-approved 2026-11-10: Screen reader label of the - button of the ayah stepper."
+  },
+  "recitationDroppedNotice": "{count, plural, =1{أُزيل خطأ واحد خارج المقطع} =2{أُزيل خطآن خارج المقطع} few{أُزيلت {number} أخطاء خارج المقطع} many{أُزيل {number} خطأً خارج المقطع} other{أُزيل {number} خطأ خارج المقطع}}",
+  "@recitationDroppedNotice": {
+    "description": "Owner-approved 2026-11-10: Notice after the range was edited and marks outside it were removed. [number] is [count] in Eastern Arabic digits.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
   }
 }

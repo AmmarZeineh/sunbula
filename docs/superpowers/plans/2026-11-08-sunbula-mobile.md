@@ -555,6 +555,11 @@ Owner choices from `apps/mobile/docs/mockups/m-feedback.html`: **L3** for action
 - On save, it enqueues `recitation` with a fresh `idempotencyKey`, `recordedAt = nowUtc()` and `sessionDate = today`.
 - When a page opens, the marks from that student's last recitation of the same page are shown faintly, toggled by a header control.
 
+- **Owner decisions (2026-11-10)** for what the mockups do not show:
+  - Start page: a bottom sheet with one search field (surah name or page number) over the 114 surahs with their start pages.
+  - Range in the summary: tapping the range opens a sheet with from and to rows, each a surah and a stepped ayah; mistakes left outside are removed with a notice of how many.
+  - Last time's mistakes: a chip "الأخطاء السابقة" in the header's counts row shows or hides them; it appears only when the page has some. The mockup's legend line stays under the page.
+  - Leaving (✕ or back) with marks or extra pages asks "تجاهل هذا التسميع؟" first; with nothing recorded it just closes.
 - [ ] **Step 1: Failing tests:**
   - `two marks on one word keeps the last`;
   - `remove mark`;

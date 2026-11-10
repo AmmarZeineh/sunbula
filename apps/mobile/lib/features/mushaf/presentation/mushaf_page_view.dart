@@ -32,6 +32,7 @@ class MushafPageView extends StatelessWidget {
     required this.mushaf,
     required this.renderer,
     this.marks = const {},
+    this.previous = const {},
     this.onWordTap,
   });
 
@@ -39,6 +40,9 @@ class MushafPageView extends StatelessWidget {
   final MushafRepository mushaf;
   final MushafPageRenderer renderer;
   final Map<WordRef, MistakeMark> marks;
+
+  /// Last time's mistakes on this page, drawn faintly.
+  final Set<WordRef> previous;
   final ValueChanged<WordRef>? onWordTap;
 
   @override
@@ -97,6 +101,7 @@ class MushafPageView extends StatelessWidget {
                         context,
                         page,
                         marks: marks,
+                        previous: previous,
                         onWordTap: onWordTap,
                         otherLine: (line) => _otherLine(context, line),
                       ),

@@ -164,14 +164,21 @@ class _OnlineWatcher implements ConnectivityWatcher {
 
 /// Registers in the service locator what the teacher's class screen looks up,
 /// for tests that open the whole app. Resets the locator after the test.
-void registerClassSessionFakes() {
+///
+/// With no [session], nothing is downloaded and the screen settles on its
+/// empty state. The mushaf is [mushaf], or one that knows a few surah names.
+void registerClassSessionFakes({
+  ClassSession? session,
+  MushafRepository? mushaf,
+}) {
   sl
     ..registerSingleton<ClassSessionRepository>(
-      // Nothing downloaded, so the screen settles on its empty state.
-      FakeClassSessionRepository()..emit(null),
+      FakeClassSessionRepository()..emit(session),
     )
     ..registerSingleton<OutboxRepository>(_FakeOutbox())
     ..registerSingleton<ConnectivityWatcher>(_OnlineWatcher())
-    ..registerSingletonAsync<MushafRepository>(() async => FakeMushaf());
+    ..registerSingletonAsync<MushafRepository>(
+      () async => mushaf ?? FakeMushaf(),
+    );
   addTearDown(sl.reset);
 }
