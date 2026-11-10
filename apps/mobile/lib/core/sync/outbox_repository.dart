@@ -141,6 +141,17 @@ class OutboxRepository {
               .map((rows) => [for (final row in rows) itemOf(row)]),
   );
 
+  /// The signed-in account's unsent items (pending, on the wire or
+  /// refused), in queue order, each time they change: what screens lay over
+  /// the cache until it is sent.
+  Stream<List<OutboxItem>> watchQueued() => _forSignedInAccount(
+    (accountId) => accountId == null
+        ? Stream.value(const <OutboxItem>[])
+        : _rowsOf(
+            accountId,
+          ).watch().map((rows) => [for (final row in rows) itemOf(row)]),
+  );
+
   /// Queues the refused item [id] of the signed-in account again, as if
   /// new: no attempts, sent as soon as its turn comes.
   Future<void> retryFailed(String id) async {

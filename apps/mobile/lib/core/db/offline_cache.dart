@@ -295,6 +295,34 @@ class OfflineCache extends DatabaseAccessor<AppDatabase>
                 : Cached(_object(row.sheetJson), row.fetchedAt),
           );
 
+  /// Fires at once, then after every write to the cache.
+  Stream<void> watchWrites() async* {
+    yield null;
+    yield* attachedDatabase.tableUpdates(
+      TableUpdateQuery.onAllTables([
+        cachedStudents,
+        cachedProgress,
+        cachedRecitations,
+        cachedSessions,
+      ]),
+    );
+  }
+
+  /// The latest cached recitations of each of [studentIds] that has any,
+  /// newest first.
+  Future<Map<String, List<Json>>> recitationsOf(
+    String accountId,
+    Iterable<String> studentIds,
+  ) async {
+    final rows =
+        await (select(cachedRecitations)..where(
+              (t) =>
+                  t.accountId.equals(accountId) & t.studentId.isIn(studentIds),
+            ))
+            .get();
+    return {for (final row in rows) row.studentId: _list(row.recitationsJson)};
+  }
+
   /// The newest cached recitation of [studentId] that covers mushaf [page],
   /// with its mistakes, or null.
   Future<Json?> lastRecitationOfPage(
