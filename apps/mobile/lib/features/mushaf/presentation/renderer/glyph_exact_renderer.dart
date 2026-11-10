@@ -27,6 +27,7 @@ class GlyphExactRenderer implements MushafPageRenderer {
     BuildContext c,
     MushafPage page, {
     required Map<WordRef, MistakeMark> marks,
+    Set<WordRef> previous = const {},
     ValueChanged<WordRef>? onWordTap,
     required Widget Function(MushafLine line) otherLine,
   }) => _GlyphPage(
@@ -34,6 +35,7 @@ class GlyphExactRenderer implements MushafPageRenderer {
     fonts: _fonts,
     page: page,
     marks: marks,
+    previous: previous,
     onWordTap: onWordTap,
     otherLine: otherLine,
     fallback: _fallback,
@@ -46,6 +48,7 @@ class _GlyphPage extends StatefulWidget {
     required this.fonts,
     required this.page,
     required this.marks,
+    required this.previous,
     required this.onWordTap,
     required this.otherLine,
     required this.fallback,
@@ -54,6 +57,7 @@ class _GlyphPage extends StatefulWidget {
   final PageFontLoader fonts;
   final MushafPage page;
   final Map<WordRef, MistakeMark> marks;
+  final Set<WordRef> previous;
   final ValueChanged<WordRef>? onWordTap;
   final Widget Function(MushafLine line) otherLine;
   final MushafPageRenderer fallback;
@@ -113,6 +117,7 @@ class _GlyphPageState extends State<_GlyphPage> {
       wordText: _glyph,
       endText: _endGlyph,
       marks: widget.marks,
+      previous: widget.previous,
       onWordTap: widget.onWordTap,
       otherLine: widget.otherLine,
     ),
@@ -120,6 +125,7 @@ class _GlyphPageState extends State<_GlyphPage> {
       context,
       widget.page,
       marks: widget.marks,
+      previous: widget.previous,
       onWordTap: widget.onWordTap,
       otherLine: widget.otherLine,
     ),

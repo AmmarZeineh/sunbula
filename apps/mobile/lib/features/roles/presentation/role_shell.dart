@@ -4,6 +4,7 @@ import '../../../core/design/widgets/arched_header.dart';
 import '../../../core/design/widgets/mihrab_tab_bar.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../class_session/presentation/class_session_screen.dart';
+import '../../recitation/presentation/recitation_screen.dart';
 import '../domain/role_set.dart';
 import 'account_tab.dart';
 import 'role_tabs.dart';
@@ -61,6 +62,15 @@ class _RoleShellState extends State<RoleShell> {
               ClassSessionScreen(
                 circleId: widget.entry.scopeId,
                 circleName: widget.entry.title,
+                // Full screen above the shell, like the session summary: a
+                // recitation in progress is not a place of the app to return
+                // to, so it is a pushed route, not a router location.
+                onStartRecitation: (student) =>
+                    Navigator.of(context).push<void>(
+                      MaterialPageRoute(
+                        builder: (_) => RecitationScreen(student: student),
+                      ),
+                    ),
               )
             else
               _PendingTab(

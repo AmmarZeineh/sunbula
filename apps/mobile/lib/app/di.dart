@@ -37,6 +37,8 @@ import '../features/mushaf/presentation/renderer/mushaf_page_renderer.dart';
 import '../features/mushaf/presentation/renderer/mushaf_renderers.dart';
 import '../features/mushaf/presentation/renderer/page_font_loader.dart';
 import '../features/mushaf/presentation/renderer/renderer_config.dart';
+import '../features/recitation/data/recitation_repository_impl.dart';
+import '../features/recitation/domain/recitation_repository.dart';
 import '../features/roles/presentation/l10n_role_copy.dart';
 import '../l10n/app_localizations.dart';
 
@@ -133,6 +135,15 @@ Future<void> configureDependencies() async {
     )
     ..registerLazySingleton<ClassSessionRepository>(
       () => ClassSessionRepositoryImpl(
+        cache: sl(),
+        outbox: sl(),
+        account: sl(),
+        clock: DamascusClock(),
+        mushaf: sl.getAsync<MushafRepository>(),
+      ),
+    )
+    ..registerLazySingleton<RecitationRepository>(
+      () => RecitationRepositoryImpl(
         cache: sl(),
         outbox: sl(),
         account: sl(),

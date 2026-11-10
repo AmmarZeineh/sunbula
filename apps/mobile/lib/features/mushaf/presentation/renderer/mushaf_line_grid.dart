@@ -31,6 +31,7 @@ class MushafLineGrid extends StatefulWidget {
     required this.wordText,
     required this.endText,
     required this.marks,
+    this.previous = const {},
     required this.otherLine,
     this.onWordTap,
   });
@@ -43,6 +44,9 @@ class MushafLineGrid extends StatefulWidget {
   final String Function(AyahEnd end) endText;
 
   final Map<WordRef, MistakeMark> marks;
+
+  /// Last time's mistakes on the page, underlined faintly.
+  final Set<WordRef> previous;
   final Widget Function(MushafLine line) otherLine;
   final ValueChanged<WordRef>? onWordTap;
 
@@ -238,9 +242,14 @@ class _MushafLineGridState extends State<MushafLineGrid> {
         child: SizedBox(
           height: lineHeight,
           child: Center(
-            child: mark == null
-                ? text
-                : _Marked(type: mark.type, size: size, child: text),
+            child: switch (mark) {
+              final mark? => _Marked(type: mark.type, size: size, child: text),
+              null when widget.previous.contains(word.ref) => _Previous(
+                size: size,
+                child: text,
+              ),
+              null => text,
+            },
           ),
         ),
       ),
@@ -267,6 +276,58 @@ class _Marked extends StatelessWidget {
     ),
     child: child,
   );
+}
+
+/// A word the student got wrong last time on this page, as the approved
+/// mockup draws it: a dashed underline in the muted ink.
+class _Previous extends StatelessWidget {
+  const _Previous({required this.size, required this.child});
+
+  final double size;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    key: const ValueKey('previous-mistake'),
+    foregroundPainter: _DashedUnderline(
+      color: SunbulaColors.mute,
+      // At least the mockup's 1.5 px dashes, so it reads on a small page.
+      width: math.max(1.5, size * 0.08),
+      dash: math.max(3, size * 0.15),
+    ),
+    child: child,
+  );
+}
+
+class _DashedUnderline extends CustomPainter {
+  const _DashedUnderline({
+    required this.color,
+    required this.width,
+    required this.dash,
+  });
+
+  final Color color;
+  final double width;
+  final double dash;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = width;
+    final y = size.height - width / 2;
+    for (var x = 0.0; x < size.width; x += dash * 2) {
+      canvas.drawLine(
+        Offset(x, y),
+        Offset(math.min(x + dash, size.width), y),
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedUnderline old) =>
+      old.color != color || old.width != width || old.dash != dash;
 }
 
 /// A word or an ayah end on a line.
