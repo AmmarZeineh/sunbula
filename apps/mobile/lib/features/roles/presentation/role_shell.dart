@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/design/widgets/arched_header.dart';
 import '../../../core/design/widgets/mihrab_tab_bar.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../class_session/presentation/class_session_screen.dart';
 import '../domain/role_set.dart';
 import 'account_tab.dart';
 import 'role_tabs.dart';
@@ -55,6 +56,11 @@ class _RoleShellState extends State<RoleShell> {
                 signOutBlocked: widget.signOutBlocked,
                 onSwitchRole: widget.onSwitchRole,
                 onSignOut: widget.onSignOut,
+              )
+            else if (i == roleHomeTab && widget.entry.role == AppRole.teacher)
+              ClassSessionScreen(
+                circleId: widget.entry.scopeId,
+                circleName: widget.entry.title,
               )
             else
               _PendingTab(

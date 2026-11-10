@@ -28,7 +28,11 @@ import '../features/auth/domain/restore_session.dart';
 import '../features/auth/domain/sign_in.dart';
 import '../features/auth/domain/sign_out.dart';
 import '../features/auth/presentation/auth_bloc.dart';
+import '../features/class_session/data/class_session_repository_impl.dart';
 import '../features/class_session/data/prefetch_service.dart';
+import '../features/class_session/domain/class_session_repository.dart';
+import '../features/mushaf/data/asset_mushaf_repository.dart';
+import '../features/mushaf/domain/mushaf_repository.dart';
 import '../features/roles/presentation/l10n_role_copy.dart';
 import '../l10n/app_localizations.dart';
 
@@ -112,6 +116,17 @@ Future<void> configureDependencies() async {
         profile: sl<AuthRepository>().cachedProfile,
         clock: DamascusClock(),
         sendQueuedFirst: sl<SyncEngine>().drain,
+      ),
+    )
+    // Parsed on first use, off the main isolate.
+    ..registerLazySingletonAsync<MushafRepository>(AssetMushafRepository.load)
+    ..registerLazySingleton<ClassSessionRepository>(
+      () => ClassSessionRepositoryImpl(
+        cache: sl(),
+        outbox: sl(),
+        account: sl(),
+        clock: DamascusClock(),
+        mushaf: sl.getAsync<MushafRepository>(),
       ),
     );
   await connectivity.start();

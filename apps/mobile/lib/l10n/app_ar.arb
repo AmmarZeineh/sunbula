@@ -606,5 +606,302 @@
   "error_UNKNOWN": "حدث خطأ غير متوقع. حاول مرة أخرى.",
   "@error_UNKNOWN": {
     "description": "Shown for an error code the app does not know, or an unexpected failure."
+  },
+  "classStepAttendance": "الحضور",
+  "@classStepAttendance": {
+    "description": "Class header step 1 label."
+  },
+  "classStepRecitation": "التسميع",
+  "@classStepRecitation": {
+    "description": "Class header step 2 label."
+  },
+  "classStepNotStarted": "لم يبدأ",
+  "@classStepNotStarted": {
+    "description": "Recitation step value before any student is ready."
+  },
+  "classMarkedOf": "{marked} من {total}",
+  "@classMarkedOf": {
+    "description": "Attendance step value: students marked out of all.",
+    "placeholders": {
+      "marked": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "classPresentCount": "{count, plural, =1{حاضر واحد} =2{حاضران} few{{number} حاضرين} many{{number} حاضرًا} other{{number} حاضر}}",
+  "@classPresentCount": {
+    "description": "Students present (present or late). [number] is [count] in Eastern Arabic digits.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "classAbsentCount": "{count, plural, =1{غائب واحد} =2{غائبان} few{{number} غائبين} many{{number} غائبًا} other{{number} غائب}}",
+  "@classAbsentCount": {
+    "description": "Students absent (absent or excused). [number] is [count] in Eastern Arabic digits.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "classPresentAbsent": "{present}، {absent}",
+  "@classPresentAbsent": {
+    "description": "Present and absent counts joined, e.g. ٩ حاضرين، ٣ غائبين.",
+    "placeholders": {
+      "present": {
+        "type": "String"
+      },
+      "absent": {
+        "type": "String"
+      }
+    }
+  },
+  "classStudentsLeft": "{count, plural, =1{بقي طالب واحد} =2{بقي طالبان} few{بقي {number} طلاب} many{بقي {number} طالبًا} other{بقي {number} طالب}}",
+  "@classStudentsLeft": {
+    "description": "How many students are still left (to mark, or to recite). [number] is [count] in Eastern Arabic digits.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "classMarkEachStudent": "حدّد الحضور لكل طالب",
+  "@classMarkEachStudent": {
+    "description": "Prompt under the header while attendance is incomplete."
+  },
+  "classAllPresent": "الكل حاضر",
+  "@classAllPresent": {
+    "description": "Shortcut button: mark every unmarked student present."
+  },
+  "classStudentsSection": "الطلاب",
+  "@classStudentsSection": {
+    "description": "Section title above the attendance list."
+  },
+  "classUnmarked": "لم يُحدَّد",
+  "@classUnmarked": {
+    "description": "A student whose attendance is not marked yet."
+  },
+  "attendancePresent": "حاضر",
+  "@attendancePresent": {
+    "description": "Attendance status: present."
+  },
+  "attendanceAbsent": "غائب",
+  "@attendanceAbsent": {
+    "description": "Attendance status: absent."
+  },
+  "attendanceLate": "متأخر",
+  "@attendanceLate": {
+    "description": "Attendance status: late."
+  },
+  "attendanceExcused": "غائب بعذر",
+  "@attendanceExcused": {
+    "description": "Attendance status: excused absence."
+  },
+  "classMoreStatuses": "حالات أخرى",
+  "@classMoreStatuses": {
+    "description": "Accessibility label of the … button that opens late and excused."
+  },
+  "classAttendanceComplete": "اكتمل الحضور",
+  "@classAttendanceComplete": {
+    "description": "Shown when every student is marked."
+  },
+  "classReadyToRecite": "جاهزون للتسميع",
+  "@classReadyToRecite": {
+    "description": "Title of the card that moves the class to recitation."
+  },
+  "classQueueCount": "{count, plural, =1{طالب واحد في قائمة التسميع} =2{طالبان في قائمة التسميع} few{{number} طلاب في قائمة التسميع} many{{number} طالبًا في قائمة التسميع} other{{number} طالب في قائمة التسميع}}",
+  "@classQueueCount": {
+    "description": "How many students are in the recitation queue. [number] is [count] in Eastern Arabic digits.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "classStartRecitationStep": "بدء التسميع",
+  "@classStartRecitationStep": {
+    "description": "Button: move the class from attendance to recitation."
+  },
+  "classNext": "التالي",
+  "@classNext": {
+    "description": "Label on the lifted card: the next student to recite."
+  },
+  "classStartStudentRecitation": "ابدأ التسميع",
+  "@classStartStudentRecitation": {
+    "description": "Button on the next-student card."
+  },
+  "classRecite": "تسميع",
+  "@classRecite": {
+    "description": "Compact button on a queue row: record this student's recitation."
+  },
+  "classNotRecitedYet": "لم يسمّعوا بعد",
+  "@classNotRecitedYet": {
+    "description": "Section: present students who have not recited yet."
+  },
+  "classRecitedToday": "سمّعوا اليوم",
+  "@classRecitedToday": {
+    "description": "Section: students who recited today."
+  },
+  "classLastTime": "آخر مرة: {portion}",
+  "@classLastTime": {
+    "description": "The student's last recitation, e.g. آخر مرة: عبس، صفحة ٥٨٥.",
+    "placeholders": {
+      "portion": {
+        "type": "String"
+      }
+    }
+  },
+  "classPortionPage": "{surah}، صفحة {page}",
+  "@classPortionPage": {
+    "description": "A recited portion on one page.",
+    "placeholders": {
+      "surah": {
+        "type": "String"
+      },
+      "page": {
+        "type": "String"
+      }
+    }
+  },
+  "classPortionPages": "{surah}، صفحة {from}–{to}",
+  "@classPortionPages": {
+    "description": "Owner-approved 2026-11-10: A recited portion over several pages.",
+    "placeholders": {
+      "surah": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "gradeExcellent": "ممتاز",
+  "@gradeExcellent": {
+    "description": "Recitation grade."
+  },
+  "gradeVeryGood": "جيد جدًا",
+  "@gradeVeryGood": {
+    "description": "Recitation grade."
+  },
+  "gradeGood": "جيد",
+  "@gradeGood": {
+    "description": "Recitation grade."
+  },
+  "gradeRepeat": "يُعاد",
+  "@gradeRepeat": {
+    "description": "Recitation grade: to be repeated."
+  },
+  "classEndCardHint": "{count, plural, =1{يمكنك إنهاء الجلسة الآن أو بعد تسميعه} =2{يمكنك إنهاء الجلسة الآن أو بعد تسميعهما} other{يمكنك إنهاء الجلسة الآن أو بعد تسميعهم}}",
+  "@classEndCardHint": {
+    "description": "End-session card hint while students are left.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "classAllRecited": "سمّع الجميع",
+  "@classAllRecited": {
+    "description": "Owner-approved 2026-11-10: End-session card title when every present student has recited."
+  },
+  "classEndSession": "إنهاء الجلسة",
+  "@classEndSession": {
+    "description": "Button: end the session and open the summary."
+  },
+  "classNoRoster": "لم تُحمَّل بيانات الحلقة بعد. اتصل بالإنترنت مرة لتحميلها.",
+  "@classNoRoster": {
+    "description": "Owner-approved 2026-11-10: Class screen when the circle was never downloaded to the phone."
+  },
+  "classNoStudents": "لا طلاب في الحلقة",
+  "@classNoStudents": {
+    "description": "Owner-approved 2026-11-10: Class screen when the circle has no students."
+  },
+  "summaryTitle": "ختام الجلسة",
+  "@summaryTitle": {
+    "description": "Session summary title."
+  },
+  "summarySubtitle": "{circle}، {date}",
+  "@summarySubtitle": {
+    "description": "Summary subtitle: circle name and the day.",
+    "placeholders": {
+      "circle": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "summaryPresent": "حضروا",
+  "@summaryPresent": {
+    "description": "Summary tile: students present."
+  },
+  "summaryRecited": "سمّعوا",
+  "@summaryRecited": {
+    "description": "Summary tile: students who recited."
+  },
+  "summaryAbsent": "غابوا",
+  "@summaryAbsent": {
+    "description": "Summary tile and list title: students absent."
+  },
+  "summaryNotRecited": "لم يسمّعوا",
+  "@summaryNotRecited": {
+    "description": "Summary list title: present students who did not recite."
+  },
+  "summaryNobody": "لا أحد",
+  "@summaryNobody": {
+    "description": "Owner-approved 2026-11-10: Summary list when it has no names."
+  },
+  "summaryPagesToday": "صفحات اليوم",
+  "@summaryPagesToday": {
+    "description": "Summary line title: pages recited today."
+  },
+  "summaryPages": "{count, plural, =0{لا صفحات} =1{صفحة واحدة} =2{صفحتان} few{{number} صفحات} many{{number} صفحة} other{{number} صفحة}}",
+  "@summaryPages": {
+    "description": "Pages recited today. [number] is [count] in Eastern Arabic digits.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "summaryUnsent": "محفوظ على الهاتف، يُرسل للأهل عند الاتصال بالإنترنت",
+  "@summaryUnsent": {
+    "description": "Summary sent state while records wait on the phone."
+  },
+  "summarySent": "أُرسل للأهل",
+  "@summarySent": {
+    "description": "Owner-approved 2026-11-10: Summary sent state once everything is sent."
+  },
+  "summaryDone": "تم",
+  "@summaryDone": {
+    "description": "Summary button: close it."
+  },
+  "summaryBackToRecitation": "العودة إلى التسميع",
+  "@summaryBackToRecitation": {
+    "description": "Summary button: back to the recitation queue."
   }
 }

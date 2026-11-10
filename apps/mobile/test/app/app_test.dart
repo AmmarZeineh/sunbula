@@ -12,6 +12,7 @@ import 'package:sunbula/features/roles/presentation/no_role_screen.dart';
 import 'package:sunbula/features/roles/presentation/role_chooser_screen.dart';
 
 import '../features/auth/auth_harness.dart';
+import '../features/class_session/presentation/class_session_fakes.dart';
 
 Future<void> pumpApp(WidgetTester tester, AuthBloc bloc) async {
   await tester.pumpWidget(SunbulaApp(authBloc: bloc..add(const AuthStarted())));
@@ -39,6 +40,9 @@ Future<void> signInOutsideTheApp(WidgetTester tester, AuthHarness h) =>
     });
 
 void main() {
+  // The teacher's home is the class screen, which looks its services up.
+  setUp(registerClassSessionFakes);
+
   testWidgets('opens right-to-left in Arabic on sign-in when signed out', (
     tester,
   ) async {
