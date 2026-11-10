@@ -52,6 +52,20 @@ abstract final class SunbulaType {
   static const String kufi = 'ReemKufi';
   static const String readex = 'ReadexPro';
 
+  /// KFGQPC Uthmanic Script HAFS: the fallback mushaf and the basmallah.
+  static const String uthmanicHafs = 'UthmanicHafs';
+
+  /// Quran text on a mushaf page in [family] (a QPC page font, or
+  /// [uthmanicHafs]) at [size], in [color]. Line height 1: the page grid
+  /// gives each line its own height.
+  static TextStyle mushaf(String family, double size, Color color) => TextStyle(
+    fontFamily: family,
+    fontSize: size,
+    height: 1,
+    letterSpacing: 0,
+    color: color,
+  );
+
   // Each family's own line height (ascent plus descent), which is what the
   // mockups' `line-height: normal` gives. Explicit, so Material's script
   // geometry cannot substitute its own heights; letter spacing is pinned to
@@ -349,4 +363,34 @@ abstract final class SunbulaShadows {
     blurRadius: 20,
     spreadRadius: -10,
   );
+}
+
+/// The colors of recitation mistakes on the mushaf page (Task 6, approved in
+/// `docs/mockups/m-class.html`): each type's ink, and its soft tint for chips.
+/// Warm for mistakes in the words themselves, cooler for tajweed and
+/// prompting.
+abstract final class SunbulaMistakeColors {
+  /// نسيان
+  static const Color forgot = Color(0xFFB23A36);
+  static const Color forgotSoft = Color(0xFFF6E3E0);
+
+  /// تشكيل
+  static const Color diacritics = Color(0xFF9A6B12);
+  static const Color diacriticsSoft = Color(0xFFF6ECD6);
+
+  /// لفظ
+  static const Color pronunciation = Color(0xFFB0552C);
+  static const Color pronunciationSoft = Color(0xFFF5E4DA);
+
+  /// تردد
+  static const Color hesitation = Color(0xFF7A6A2A);
+  static const Color hesitationSoft = Color(0xFFEFEBD8);
+
+  /// تجويد
+  static const Color tajweed = Color(0xFF2F6A86);
+  static const Color tajweedSoft = Color(0xFFE0ECF2);
+
+  /// تلقين
+  static const Color prompted = Color(0xFF7E3358);
+  static const Color promptedSoft = Color(0xFFF1E1E9);
 }

@@ -78,6 +78,19 @@ describe('mapQulWords', () => {
     expect(() => mapQulWords(partial, textWords)).toThrow(/not placed/);
   });
 
+  it('keeps each ayah-end marker apart, where it is printed, with its glyph', () => {
+    expect(mapQulWords(layout, textWords, glyphWords).ayahEnds).toEqual([
+      { surah: 1, ayah: 1, page: 1, line: 3, glyph: String.fromCodePoint(0xfb54) },
+      { surah: 1, ayah: 2, page: 2, line: 1, glyph: String.fromCodePoint(0xfb57) },
+    ]);
+    expect(mapQulWords(layout, textWords).ayahEnds[0]).not.toHaveProperty('glyph');
+  });
+
+  it('rejects a glyph source that disagrees on an ayah-end marker', () => {
+    const wrong = glyphWords.map((w) => (w.wordIndex === 3 ? { ...w, wordKey: '1:1:9' } : w));
+    expect(() => mapQulWords(layout, textWords, wrong)).toThrow(/ayah-end marker of 1:1/);
+  });
+
   it('rejects a word covered by two lines', () => {
     const overlapping = [...layout.slice(0, 3), line(2, 1, 'ayah', 4, 6)];
     expect(() => mapQulWords(overlapping, textWords)).toThrow(/twice/);

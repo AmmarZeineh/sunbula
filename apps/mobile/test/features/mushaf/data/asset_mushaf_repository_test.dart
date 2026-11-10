@@ -79,6 +79,31 @@ void main() {
       expect(words, 77432);
     });
 
+    test('each ayah ends with its marker, after its last word or opening '
+        'the next line', () async {
+      final first = (await repository.page(1)).lines[1];
+      expect(first.ayahEnds, hasLength(1));
+      expect(first.ayahEnds.single.ayah, const AyahRef(1, 1));
+      expect(first.ayahEnds.single.glyph, '\u{FB55}');
+      expect(first.ayahEnds.single.after, first.words.length);
+
+      var ends = 0;
+      var opening = 0;
+      for (var n = 1; n <= 604; n++) {
+        for (final line in (await repository.page(n)).lines) {
+          for (final end in line.ayahEnds) {
+            ends++;
+            if (end.after == 0) {
+              opening++;
+            }
+            expect(end.after, inInclusiveRange(0, line.words.length));
+          }
+        }
+      }
+      expect(ends, 6236);
+      expect(opening, 566);
+    });
+
     test('pageOf(2:1) == 2', () {
       expect(repository.pageOf(const AyahRef(2, 1)), 2);
     });

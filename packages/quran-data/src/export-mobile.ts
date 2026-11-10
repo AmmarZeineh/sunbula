@@ -10,7 +10,14 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { readQulLayout, type QulLayoutLine } from './adapters/qul';
+import {
+  mapQulWords,
+  parseQulWordsJson,
+  readQulLayout,
+  readQulWords,
+  type QulAyahEnd,
+  type QulLayoutLine,
+} from './adapters/qul';
 import { parseTanzilMetadata } from './adapters/tanzil';
 import { SOURCES } from './build';
 import { CANONICAL_AYAH_COUNTS, PAGE_COUNT } from './canonical-counts';
@@ -23,6 +30,13 @@ export type MobileLineType = 'ayah' | 'surah_name' | 'basmallah';
 /** `[surah, ayah, wordIndex, glyph, text]`: an array, to keep the bundled file small. */
 export type MobileWord = [number, number, number, string, string];
 
+/**
+ * `[surah, ayah, glyph, after]`: an ayah-end marker and how many of its line's words come before
+ * it. It follows the ayah's last word, or opens the line (`after` 0) when the print carries it
+ * over.
+ */
+export type MobileAyahEnd = [number, number, string, number];
+
 export interface MobileLine {
   line: number;
   type: MobileLineType;
@@ -31,6 +45,8 @@ export interface MobileLine {
   surah?: number;
   /** Empty on `surah_name` and `basmallah` lines, never empty on `ayah` lines. */
   words: MobileWord[];
+  /** Only on `ayah` lines that hold an ayah-end marker, in line order. */
+  ends?: MobileAyahEnd[];
 }
 
 export interface MobilePage {
@@ -73,6 +89,7 @@ export function buildMobileExport(
   ds: MushafDataset,
   layout: readonly QulLayoutLine[],
   expected: ExpectedCounts = MADANI_COUNTS,
+  ayahEnds?: readonly QulAyahEnd[],
 ): MobileMushaf {
   const issues: string[] = [];
   const count = (what: keyof ExpectedCounts, actual: number) => {
@@ -137,6 +154,7 @@ export function buildMobileExport(
       issues.push(`ayah line ${where} has no words`);
     }
   }
+  if (ayahEnds) placeAyahEnds(ds, ayahEnds, lineAt, issues);
 
   const headerPage = new Map<number, number>();
   for (const l of layout) {
@@ -171,6 +189,68 @@ export function buildMobileExport(
   };
 }
 
+/**
+ * Puts each ayah-end marker on its line, after the line's words that come before it. Each ayah
+ * has exactly one, with a glyph, right after its last word: on that word's line, or opening the
+ * next line of the same page or the first line of the next page.
+ */
+function placeAyahEnds(
+  ds: MushafDataset,
+  ayahEnds: readonly QulAyahEnd[],
+  lineAt: Map<string, MobileLine>,
+  issues: string[],
+): void {
+  const lastWord = new Map<string, { page: number; line: number }>();
+  for (const w of ds.words) lastWord.set(`${w.surah}:${w.ayah}`, { page: w.page, line: w.line });
+  const seen = new Set<string>();
+  for (const e of ayahEnds) {
+    const ref = `${e.surah}:${e.ayah}`;
+    const where = `${e.page}/${e.line}`;
+    const line = lineAt.get(where);
+    const last = lastWord.get(ref);
+    if (seen.has(ref)) {
+      issues.push(`ayah ${ref} has two ayah-end markers`);
+      continue;
+    }
+    seen.add(ref);
+    if (e.glyph === undefined) {
+      issues.push(`the ayah-end marker of ${ref} has no glyph`);
+    } else if (!line || line.type !== 'ayah') {
+      issues.push(`the ayah-end marker of ${ref} is on line ${where}, which is not an ayah line`);
+    } else if (!last) {
+      issues.push(`the ayah-end marker of ${ref} has no ayah`);
+    } else {
+      const sameLine = last.page === e.page && last.line === e.line;
+      const after = line.words.filter(
+        ([s, a]) => s < e.surah || (s === e.surah && a <= e.ayah),
+      ).length;
+      if (!sameLine && after !== 0) {
+        issues.push(`the ayah-end marker of ${ref} is apart from its ayah on line ${where}`);
+      }
+      if (!sameLine && !followsLine(last, e, lineAt)) {
+        issues.push(`the ayah-end marker of ${ref} is not on the line after its last word`);
+      }
+      (line.ends ??= []).push([e.surah, e.ayah, e.glyph, after]);
+    }
+  }
+  for (const a of ds.ayahs) {
+    if (!seen.has(`${a.surah}:${a.ayah}`))
+      issues.push(`ayah ${a.surah}:${a.ayah} has no ayah-end marker`);
+  }
+}
+
+/** Whether [next] is the line right after [prev]: same page, or the next page's first line. */
+function followsLine(
+  prev: { page: number; line: number },
+  next: { page: number; line: number },
+  lineAt: Map<string, MobileLine>,
+): boolean {
+  if (next.page === prev.page) return next.line === prev.line + 1;
+  return (
+    next.page === prev.page + 1 && next.line === 1 && !lineAt.has(`${prev.page}/${prev.line + 1}`)
+  );
+}
+
 /** Deterministic JSON: fixed key order, one surah, ayah or page per line. */
 export function serializeMobile(m: MobileMushaf): string {
   const line = (l: MobileLine) => ({
@@ -179,6 +259,7 @@ export function serializeMobile(m: MobileMushaf): string {
     centered: l.centered,
     ...(l.surah === undefined ? {} : { surah: l.surah }),
     words: l.words,
+    ...(l.ends === undefined || l.ends.length === 0 ? {} : { ends: l.ends }),
   });
   const sections: [string, unknown[]][] = [
     [
@@ -207,7 +288,14 @@ const OUT = join(DIST, 'mushaf-pages-v1.json');
 const sha256 = (text: string) => createHash('sha256').update(text, 'utf8').digest('hex');
 
 function main(): number {
-  const required = [DATASET, `${DATASET}.sha256`, SOURCES.qulLayout, SOURCES.tanzilMetadata];
+  const required = [
+    DATASET,
+    `${DATASET}.sha256`,
+    SOURCES.qulLayout,
+    SOURCES.qulText,
+    SOURCES.qulGlyphs,
+    SOURCES.tanzilMetadata,
+  ];
   const missing = required.filter((p) => !existsSync(p));
   if (missing.length > 0) {
     console.error('Missing files (run the build first; see packages/quran-data/README.md):');
@@ -235,7 +323,15 @@ function main(): number {
     return 1;
   }
 
-  const out = serializeMobile(buildMobileExport(ds, readQulLayout(SOURCES.qulLayout)));
+  // The ayah-end markers, which the verified dataset leaves out, from the same QUL sources (the
+  // mapping checks each marker's number against its ayah).
+  const layout = readQulLayout(SOURCES.qulLayout);
+  const { ayahEnds } = mapQulWords(
+    layout,
+    readQulWords(SOURCES.qulText),
+    parseQulWordsJson(readFileSync(SOURCES.qulGlyphs, 'utf8')),
+  );
+  const out = serializeMobile(buildMobileExport(ds, layout, MADANI_COUNTS, ayahEnds));
   writeFileSync(OUT, out, 'utf8');
   writeFileSync(`${OUT}.sha256`, `${sha256(out)}  mushaf-pages-v1.json\n`, 'utf8');
   const { pages, ayahs, words } = MADANI_COUNTS;

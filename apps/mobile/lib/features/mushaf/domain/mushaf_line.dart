@@ -1,3 +1,4 @@
+import 'ayah_end.dart';
 import 'mushaf_word.dart';
 
 /// What a line of the printed page holds.
@@ -11,7 +12,9 @@ final class MushafLine {
     required this.centered,
     this.surah,
     List<MushafWord> words = const [],
-  }) : words = List.unmodifiable(words);
+    List<AyahEnd> ayahEnds = const [],
+  }) : words = List.unmodifiable(words),
+       ayahEnds = List.unmodifiable(ayahEnds);
 
   /// 1-based, top to bottom.
   final int number;
@@ -25,6 +28,10 @@ final class MushafLine {
 
   /// In reading order; empty unless [type] is [MushafLineType.ayah].
   final List<MushafWord> words;
+
+  /// The ayah-end markers on the line, in line order; each sits after
+  /// [AyahEnd.after] of [words].
+  final List<AyahEnd> ayahEnds;
 
   @override
   String toString() => 'MushafLine($number, ${type.name})';

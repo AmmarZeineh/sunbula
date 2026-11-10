@@ -33,6 +33,10 @@ import '../features/class_session/data/prefetch_service.dart';
 import '../features/class_session/domain/class_session_repository.dart';
 import '../features/mushaf/data/asset_mushaf_repository.dart';
 import '../features/mushaf/domain/mushaf_repository.dart';
+import '../features/mushaf/presentation/renderer/mushaf_page_renderer.dart';
+import '../features/mushaf/presentation/renderer/mushaf_renderers.dart';
+import '../features/mushaf/presentation/renderer/page_font_loader.dart';
+import '../features/mushaf/presentation/renderer/renderer_config.dart';
 import '../features/roles/presentation/l10n_role_copy.dart';
 import '../l10n/app_localizations.dart';
 
@@ -120,6 +124,13 @@ Future<void> configureDependencies() async {
     )
     // Parsed on first use, off the main isolate.
     ..registerLazySingletonAsync<MushafRepository>(AssetMushafRepository.load)
+    ..registerLazySingleton<PageFontLoader>(PageFontLoader.new)
+    ..registerLazySingleton<MushafPageRenderer>(
+      () => mushafRendererFor(
+        MushafRendererKind.fromEnvironment(),
+        fonts: sl<PageFontLoader>(),
+      ),
+    )
     ..registerLazySingleton<ClassSessionRepository>(
       () => ClassSessionRepositoryImpl(
         cache: sl(),

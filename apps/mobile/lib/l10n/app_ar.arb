@@ -723,7 +723,7 @@
   "@classReadyToRecite": {
     "description": "Title of the card that moves the class to recitation."
   },
-  "classQueueCount": "{count, plural, =1{طالب واحد في قائمة التسميع} =2{طالبان في قائمة التسميع} few{{number} طلاب في قائمة التسميع} many{{number} طالبًا في قائمة التسميع} other{{number} طالب في قائمة التسميع}}",
+  "classQueueCount": "{count, plural, =0{لا أحد في قائمة التسميع} =1{طالب واحد في قائمة التسميع} =2{طالبان في قائمة التسميع} few{{number} طلاب في قائمة التسميع} many{{number} طالبًا في قائمة التسميع} other{{number} طالب في قائمة التسميع}}",
   "@classQueueCount": {
     "description": "How many students are in the recitation queue. [number] is [count] in Eastern Arabic digits.",
     "placeholders": {
@@ -903,5 +903,23 @@
   "summaryBackToRecitation": "العودة إلى التسميع",
   "@summaryBackToRecitation": {
     "description": "Summary button: back to the recitation queue."
+  },
+  "mushafSurahName": "سورة {name}",
+  "@mushafSurahName": {
+    "description": "Mushaf page: the surah name, on the page header and on a surah-name line. [name] is the surah's name without the word surah.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mushafPageNumber": "صفحة {page}",
+  "@mushafPageNumber": {
+    "description": "Mushaf page header: the page number. [page] is the page number in Eastern Arabic digits.",
+    "placeholders": {
+      "page": {
+        "type": "String"
+      }
+    }
   }
 }

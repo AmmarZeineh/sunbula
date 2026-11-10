@@ -53,6 +53,10 @@ flutter:
   # the JSON is bundled; its .sha256 beside it is checked by a test.
   assets:
     - assets/mushaf/mushaf-pages-v1.json
+    # The QPC V1 page fonts (King Fahd Complex, 1405H print), one per page,
+    # loaded on demand by the glyph-exact renderer. Test builds only: their
+    # licence is not recorded yet (owner, 2026-11-10).
+    - assets/mushaf/fonts/
     # The font licences, shown on the app's licence page (lib/app/licenses.dart).
     - assets/fonts/OFL.txt
     - assets/fonts/Phosphor-LICENSE.txt
@@ -81,6 +85,11 @@ flutter:
     # Phosphor Icons, light weight (MIT, see assets/fonts/Phosphor-LICENSE.txt),
     # copied from phosphor_flutter 2.1.0, whose Dart code no longer compiles on
     # this Flutter. Used only through SunbulaIcons (lib/core/design/icons.dart).
+    # KFGQPC Uthmanic Script HAFS 0.09, for the fallback mushaf renderer and
+    # the basmallah. Test builds only, like the page fonts above.
+    - family: UthmanicHafs
+      fonts:
+        - asset: assets/mushaf/fonts/UthmanicHafs1Ver09.otf
     - family: PhosphorLight
       fonts:
         - asset: assets/fonts/PhosphorLight.ttf

@@ -16,7 +16,7 @@ const meta: TanzilMetadata = {
   ],
   pageStarts: [],
 };
-const qul: QulMapped = { words: fixture.words, pages: fixture.pages };
+const qul: QulMapped = { words: fixture.words, pages: fixture.pages, ayahEnds: [] };
 
 describe('mergeSources', () => {
   it('takes ayah text from Tanzil, words from QUL, and derives juz and word counts', () => {
