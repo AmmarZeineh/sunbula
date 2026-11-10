@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import '../domain/ayah_end.dart';
 import '../domain/ayah_range.dart';
 import '../domain/ayah_ref.dart';
 import '../domain/mushaf_line.dart';
@@ -129,6 +130,12 @@ _MushafData _parse(String json) {
             for (final w in (l['words'] as List<dynamic>).cast<List<dynamic>>())
               _word(w, ayahs),
           ],
+          ayahEnds: [
+            for (final e
+                in ((l['ends'] as List<dynamic>?) ?? const [])
+                    .cast<List<dynamic>>())
+              _ayahEnd(e),
+          ],
         ),
     ];
     pages.add(MushafPage(number: p['page'] as int, lines: lines));
@@ -160,3 +167,10 @@ MushafWord _word(List<dynamic> w, List<AyahRef> ayahs) {
   }
   return MushafWord(ref, glyph: w[3] as String, text: w[4] as String);
 }
+
+/// `[surah, ayah, glyph, after]`.
+AyahEnd _ayahEnd(List<dynamic> e) => AyahEnd(
+  AyahRef(e[0] as int, e[1] as int),
+  glyph: e[2] as String,
+  after: e[3] as int,
+);

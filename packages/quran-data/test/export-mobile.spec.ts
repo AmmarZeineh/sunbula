@@ -1,7 +1,13 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
-import { readQulLayout, type QulLayoutLine } from '../src/adapters/qul';
+import {
+  mapQulWords,
+  parseQulWordsJson,
+  readQulLayout,
+  readQulWords,
+  type QulLayoutLine,
+} from '../src/adapters/qul';
 import {
   buildMobileExport,
   serializeMobile,
@@ -169,6 +175,74 @@ describe('buildMobileExport', () => {
   });
 });
 
+describe('ayah-end markers', () => {
+  const end = (surah: number, ayah: number, page: number, ln: number, g = '\u06dd') => ({
+    surah,
+    ayah,
+    page,
+    line: ln,
+    glyph: g,
+  });
+  const ends = [
+    end(1, 1, 1, 2, 'a'),
+    end(1, 2, 1, 3, 'b'),
+    end(1, 3, 2, 2, 'c'),
+    end(2, 1, 3, 2, 'd'),
+    end(2, 2, 3, 3, 'e'),
+  ];
+  const linesOf = (m: MobileMushaf) => m.pages.flatMap((p) => p.lines);
+
+  it('puts each marker on its line, after the words that come before it', () => {
+    const out = buildMobileExport(dataset, layout, counts, ends);
+    expect(linesOf(out).map((l) => l.ends)).toEqual([
+      undefined,
+      [[1, 1, 'a', 3]],
+      [[1, 2, 'b', 2]],
+      undefined,
+      [[1, 3, 'c', 1]],
+      undefined,
+      [[2, 1, 'd', 2]],
+      [[2, 2, 'e', 3]],
+    ]);
+  });
+
+  it('accepts a marker carried over to open the next page', () => {
+    const carried = ends.map((e) => (e.ayah === 2 && e.surah === 1 ? end(1, 2, 2, 1, 'b') : e));
+    const out = buildMobileExport(dataset, layout, counts, carried);
+    expect(out.pages[1]?.lines[0]?.ends).toEqual([[1, 2, 'b', 0]]);
+    expect(out.pages[0]?.lines[2]?.ends).toBeUndefined();
+  });
+
+  it('fails when an ayah has no marker, or two', () => {
+    expect(() => buildMobileExport(dataset, layout, counts, ends.slice(1))).toThrow(
+      /ayah 1:1 has no ayah-end marker/,
+    );
+    expect(() =>
+      buildMobileExport(dataset, layout, counts, [...ends, end(1, 1, 1, 2, 'a')]),
+    ).toThrow(/two ayah-end markers/);
+  });
+
+  it('fails when a marker has no glyph', () => {
+    const bare = ends.map((e, i) => (i === 0 ? { ...e, glyph: undefined } : e));
+    expect(() => buildMobileExport(dataset, layout, counts, bare)).toThrow(/has no glyph/);
+  });
+
+  it('fails when a marker is not right after its last word', () => {
+    // 1:1 ends on line 1/2; line 2/1 is not the next line.
+    const far = ends.map((e, i) => (i === 0 ? end(1, 1, 2, 1, 'a') : e));
+    expect(() => buildMobileExport(dataset, layout, counts, far)).toThrow(/ayah-end marker of 1:1/);
+    // On a surah name line.
+    const offLine = ends.map((e, i) => (i === 3 ? end(2, 1, 3, 1, 'd') : e));
+    expect(() => buildMobileExport(dataset, layout, counts, offLine)).toThrow(/not an ayah line/);
+  });
+
+  it('serializes ends only on lines that hold one', () => {
+    const json = serializeMobile(buildMobileExport(dataset, layout, counts, ends));
+    const parsed = JSON.parse(json) as MobileMushaf;
+    expect(linesOf(parsed).filter((l) => 'ends' in l)).toHaveLength(5);
+  });
+});
+
 describe('serializeMobile', () => {
   const out = buildMobileExport(dataset, layout, counts);
 
@@ -221,10 +295,29 @@ describeIf(existsSync(exportPath))('real mobile export (dist/mushaf-pages-v1.jso
 
   const datasetPath = join(ROOT, 'dist', 'mushaf-v1.json');
   const layoutPath = join(ROOT, 'sources', 'qul', 'mushaf-layout-v1.db');
-  describeIf(existsSync(datasetPath) && existsSync(layoutPath))('against its sources', () => {
-    it('is what the verified dataset and the QUL layout give today', () => {
+  const textPath = join(ROOT, 'sources', 'qul', 'words-text.db');
+  const glyphPath = join(ROOT, 'sources', 'qul', 'words-glyph-v1.json');
+  describeIf(
+    existsSync(datasetPath) &&
+      existsSync(layoutPath) &&
+      existsSync(textPath) &&
+      existsSync(glyphPath),
+  )('against its sources', () => {
+    it('is what the verified dataset and the QUL sources give today', () => {
       const ds = JSON.parse(readFileSync(datasetPath, 'utf8')) as MushafDataset;
-      expect(serializeMobile(buildMobileExport(ds, readQulLayout(layoutPath)))).toBe(json);
+      const layout = readQulLayout(layoutPath);
+      const { ayahEnds } = mapQulWords(
+        layout,
+        readQulWords(textPath),
+        parseQulWordsJson(readFileSync(glyphPath, 'utf8')),
+      );
+      expect(serializeMobile(buildMobileExport(ds, layout, undefined, ayahEnds))).toBe(json);
+    });
+
+    it('has one ayah-end marker per ayah, 566 of them opening their line', () => {
+      const ends = real.pages.flatMap((p) => p.lines.flatMap((l) => l.ends ?? []));
+      expect(ends).toHaveLength(6236);
+      expect(ends.filter(([, , , after]) => after === 0)).toHaveLength(566);
     });
   });
 });
