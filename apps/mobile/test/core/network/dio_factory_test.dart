@@ -105,6 +105,33 @@ void main() {
     expect(store.tokens, isNull);
   });
 
+  test('each successful call made with the access token is reported, and '
+      'no failed one', () async {
+    var confirmed = 0;
+    api = createSunbulaApi(
+      baseUrl: 'https://api.test',
+      tokenStore: store,
+      onSessionExpired: () => sessionExpired++,
+      onAuthenticatedResponse: () => confirmed++,
+      httpClientAdapter: adapter,
+    );
+
+    await Future.wait([
+      for (var i = 0; i < 3; i++) api.getMeApi().meControllerMe(),
+    ]);
+    expect(confirmed, 3);
+
+    store.tokens = const AuthTokens(
+      accessToken: 'access-1',
+      refreshToken: 'refresh-0',
+    );
+    await expectLater(
+      api.getMeApi().meControllerMe(),
+      throwsA(isA<DioException>()),
+    );
+    expect(confirmed, 3);
+  });
+
   test('the client carries none of the generated auth interceptors', () {
     expect(api.dio.interceptors.whereType<BearerAuthInterceptor>(), isEmpty);
     expect(api.dio.options.baseUrl, 'https://api.test');

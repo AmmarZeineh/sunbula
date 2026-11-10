@@ -9,11 +9,14 @@ import 'auth_interceptor.dart';
 ///
 /// Refreshing goes through a second, bare dio: it never waits on the
 /// interceptor it serves, and never sends a bearer token.
-/// [httpClientAdapter] replaces the network in tests.
+/// [onAuthenticatedResponse] runs after each successful call made with the
+/// access token (see `SessionAlive`). [httpClientAdapter] replaces the
+/// network in tests.
 SunbulaApi createSunbulaApi({
   required String baseUrl,
   required TokenStore tokenStore,
   required void Function() onSessionExpired,
+  void Function()? onAuthenticatedResponse,
   HttpClientAdapter? httpClientAdapter,
 }) {
   Dio newDio() {
@@ -53,6 +56,18 @@ SunbulaApi createSunbulaApi({
       onSessionExpired: onSessionExpired,
     ),
   );
+  if (onAuthenticatedResponse != null) {
+    dio.interceptors.add(
+      InterceptorsWrapper(
+        onResponse: (response, handler) {
+          if (response.requestOptions.headers['Authorization'] != null) {
+            onAuthenticatedResponse();
+          }
+          handler.next(response);
+        },
+      ),
+    );
+  }
   // An empty list keeps the generated client from adding its own auth
   // interceptors; ours is already on the dio.
   return SunbulaApi(dio: dio, interceptors: const []);

@@ -92,6 +92,10 @@ final class AttendancePayload {
     if (payload.studentIds.length != records.length) {
       throw const FormatException('A student appears more than once');
     }
+    if ({for (final r in payload.records) r.clientRecordId}.length !=
+        records.length) {
+      throw const FormatException('A client record id appears more than once');
+    }
     return payload;
   }
 
@@ -163,8 +167,9 @@ String _text(Map<Object?, Object?> json, String key) {
   return value;
 }
 
-/// An instant: a [DateTime], or an ISO-8601 string that names its offset
-/// (a time without one would be read in the phone's zone). In UTC.
+/// An instant: a [DateTime], or an ISO-8601 date and time that names its
+/// offset (a time without one would be read in the phone's zone, and a date
+/// alone is no instant). In UTC.
 DateTime _instant(Map<Object?, Object?> json, String key) {
   final value = json[key];
   if (value is DateTime) {
@@ -179,4 +184,5 @@ DateTime _instant(Map<Object?, Object?> json, String key) {
   throw FormatException('`$key` must be an instant with its offset', value);
 }
 
-final RegExp _zoned = RegExp(r'(Z|[+-]\d{2}(:?\d{2})?)$');
+/// A time (after `T` or a space) that ends with its offset.
+final RegExp _zoned = RegExp(r'[T ]\d{2}.*([zZ]|[+-]\d{2}(:?\d{2})?)$');

@@ -4,7 +4,13 @@
     <application
         android:label="سنبلة"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules">
+        <!-- The phone's database holds children's names and attendance, and
+             the secure store holds the session: neither leaves the phone in a
+             cloud backup or a device-to-device transfer. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"

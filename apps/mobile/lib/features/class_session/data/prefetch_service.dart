@@ -52,6 +52,24 @@ class PrefetchService {
   Future<void>? _refreshing;
   bool _refreshAgain = false;
 
+  /// Bumped by [halt]: a refresh started under an older one writes nothing.
+  int _generation = 0;
+
+  /// Set between [halt] and [resume]: no refresh writes.
+  bool _halted = false;
+
+  /// Stops every refresh from writing to the cache, the one in progress
+  /// included, until [resume]: sign-out calls it before it ends the session,
+  /// so nothing fetched for the account lands after its cache is cleared.
+  void halt() {
+    _generation++;
+    _halted = true;
+  }
+
+  /// Lets refreshes write again. A refresh in progress at [halt] still
+  /// writes nothing.
+  void resume() => _halted = false;
+
   /// Fetches every taught circle and saves each one as it arrives; what
   /// was cached before stays until replaced. A circle or a student the
   /// server refuses (no longer taught, moved away) is skipped.
@@ -84,6 +102,7 @@ class PrefetchService {
   }
 
   Future<void> _refreshOnce() async {
+    final generation = _generation;
     await _sendQueuedFirst?.call();
     final accountId = _account.id;
     final profile = await _profile();
@@ -100,9 +119,9 @@ class PrefetchService {
     var everyCircle = true;
     for (final circleId in circleIds) {
       final snapshot = await _snapshotOf(circleId);
-      // Signed out, or another account signed in, while it was fetched: it
-      // is not this account's to keep.
-      if (_account.id != accountId) {
+      // Signing out, signed out, or another account signed in, while it was
+      // fetched: it is not this account's to keep.
+      if (!_mayWrite(generation, accountId)) {
         return;
       }
       if (snapshot == null) {
@@ -112,12 +131,19 @@ class PrefetchService {
       if (snapshot.date.compareTo(keepFrom) < 0) {
         keepFrom = snapshot.date;
       }
+      // Checked just above, with no wait since: the save is queued before
+      // anything a sign-out clears after halting.
       await _cache.saveCircle(accountId, snapshot, fetchedAt: _clock.nowUtc());
     }
-    if (everyCircle) {
+    if (everyCircle && _mayWrite(generation, accountId)) {
       await _cache.prune(accountId, circleIds: circleIds, today: keepFrom);
     }
   }
+
+  /// Whether a refresh started in [generation] for [accountId] may still
+  /// write: not halted since, and the account still signed in.
+  bool _mayWrite(int generation, String accountId) =>
+      !_halted && _generation == generation && _account.id == accountId;
 
   /// The circle's data, or null when the server refuses the circle. Its
   /// sheet is filed under the server's today (Damascus), which a phone with

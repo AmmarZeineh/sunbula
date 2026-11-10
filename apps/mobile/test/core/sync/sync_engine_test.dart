@@ -1,12 +1,15 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sunbula/core/db/offline_cache.dart';
 import 'package:sunbula/core/domain/local_date.dart';
 import 'package:sunbula/core/storage/token_store.dart';
 import 'package:sunbula/core/sync/outbox_item.dart';
+import 'package:sunbula/core/sync/outbox_repository.dart';
 import 'package:sunbula/core/sync/sync_engine.dart';
 import 'package:sunbula/core/sync/sync_status.dart';
 
 import '../../helpers/fake_http_adapter.dart';
+import '../../helpers/reported_errors.dart';
 import 'sync_harness.dart';
 
 const String attendancePath =
@@ -14,6 +17,64 @@ const String attendancePath =
 
 String recitationPath(String student) =>
     'POST /api/v1/students/$student/recitations';
+
+/// An outbox whose [markSent] fails once, as a full disk would, after the
+/// server took the item.
+class OutboxFailingOnce extends OutboxRepository {
+  OutboxFailingOnce({
+    required super.db,
+    required super.account,
+    super.now,
+    super.newId,
+  });
+
+  bool _failed = false;
+
+  @override
+  Future<void> markSent(OutboxItem item) async {
+    if (!_failed) {
+      _failed = true;
+      throw StateError('disk full');
+    }
+    return super.markSent(item);
+  }
+}
+
+/// A cache that cannot be written.
+class BrokenCache extends OfflineCache {
+  BrokenCache(super.attachedDatabase);
+
+  @override
+  Future<void> saveSheet(
+    String accountId,
+    String circleId,
+    LocalDate date,
+    Json sheet, {
+    required DateTime fetchedAt,
+  }) async => throw StateError('cache broken');
+
+  @override
+  Future<void> addRecitation(
+    String accountId,
+    String studentId,
+    Json recitation,
+  ) async => throw StateError('cache broken');
+}
+
+/// An attendance payload this version of the app cannot read (a status it
+/// does not know), as one from another version would be.
+Map<String, Object?> unreadableAttendance() => {
+  'circleId': circleId,
+  'date': today,
+  'records': [
+    {
+      'clientRecordId': 'r-x',
+      'studentId': 'student-9',
+      'status': 'ON_LEAVE',
+      'recordedAt': syncNow.toIso8601String(),
+    },
+  ],
+};
 
 void main() {
   late SyncHarness h;
@@ -374,6 +435,10 @@ void main() {
     final sentWhileExpired = h.sends.length;
     await h.engine.drain();
     expect(h.sends, hasLength(sentWhileExpired));
+    // With no session left, neither the foreground nor "send now" lifts it.
+    h.resumed.add(null);
+    await h.engine.sendNow();
+    expect(h.sends, hasLength(sentWhileExpired));
 
     // The app returns to sign-in, then another account signs in: still
     // nothing goes.
@@ -449,15 +514,7 @@ void main() {
     });
 
     test('a timer retries while items wait', () async {
-      h.engine = SyncEngine(
-        outbox: h.outbox,
-        sender: h.sender,
-        cache: h.cache,
-        account: h.account,
-        connectivity: h.connectivity,
-        now: () => h.now,
-        pollInterval: const Duration(milliseconds: 20),
-      );
+      h.engine = h.newEngine(pollInterval: const Duration(milliseconds: 20));
       h.server.script.add(FakeSyncServer.offline);
       await h.start();
       await h.outbox.enqueue(
@@ -561,5 +618,292 @@ void main() {
       expect([for (final r in cached!.value) r['id']], ['rec-1', 'rec-old']);
       expect(cached.fetchedAt, syncNow.subtract(const Duration(days: 1)));
     });
+  });
+
+  group('failures', () {
+    test('failure after a delivered send keeps order and does not '
+        'reapply', () async {
+      final reported = captureReportedErrors();
+      await h.close();
+      h = SyncHarness(outboxOf: OutboxFailingOnce.new);
+      await h.outbox.enqueue(
+        OutboxKind.attendance,
+        attendance([('r-1', 'student-1', 'ABSENT')]),
+      );
+      await h.outbox.enqueue(
+        OutboxKind.recitation,
+        recitation('student-2', key: 'key-2'),
+      );
+
+      // The server applies the attendance, then the outbox cannot record it.
+      await h.engine.drain();
+
+      expect(reported.single.exception, isA<StateError>());
+      expect(reported.single.stack, isNotNull);
+      expect(h.sends, [attendancePath]);
+      final [first, second] = await h.items();
+      expect(first.kind, OutboxKind.attendance);
+      expect(first.state, OutboxState.pending);
+      expect(first.attempts, 1);
+      expect(first.nextAttemptAt, syncNow.add(const Duration(seconds: 5)));
+      expect(second.state, OutboxState.pending);
+
+      // The recitation behind it waits for it.
+      await h.engine.drain();
+      expect(h.sends, [attendancePath]);
+
+      h.now = syncNow.add(const Duration(seconds: 5));
+      await h.engine.drain();
+
+      expect(h.sends, [
+        attendancePath,
+        attendancePath,
+        recitationPath('student-2'),
+      ]);
+      expect(h.server.outcomes, ['applied', 'unchanged']);
+      expect(h.server.appliedRecordIds, {'r-1'});
+      expect(await h.items(), isEmpty);
+    });
+
+    test('unsendable attendance becomes failed without throwing', () async {
+      final reported = captureReportedErrors();
+      await h.insertRaw(
+        id: 'old-item',
+        kind: OutboxKind.attendance,
+        payload: unreadableAttendance(),
+      );
+      await h.outbox.enqueue(
+        OutboxKind.recitation,
+        recitation('student-1', key: 'key-1'),
+      );
+
+      await h.engine.drain();
+
+      final failed = (await h.outbox.watchFailed().first).single;
+      expect(failed.id, 'old-item');
+      expect(failed.lastErrorCode, 'MALFORMED_REQUEST');
+      expect(failed.payload, unreadableAttendance());
+      expect(h.sends, [recitationPath('student-1')]);
+      expect(await h.outbox.unsentCount(), 1);
+      expect(reported, isEmpty);
+    });
+
+    test('a recitation that cannot form a request is kept as failed '
+        '(MALFORMED_REQUEST)', () async {
+      await h.outbox.enqueue(
+        OutboxKind.recitation,
+        recitation('student-1', key: 'key-1')..['from'] = 'Al-Baqara',
+      );
+      await h.outbox.enqueue(
+        OutboxKind.recitation,
+        recitation('student-2', key: 'key-2'),
+      );
+
+      await h.engine.drain();
+
+      final failed = (await h.outbox.watchFailed().first).single;
+      expect(failed.lastErrorCode, 'MALFORMED_REQUEST');
+      expect(failed.payload['idempotencyKey'], 'key-1');
+      expect(h.sends, [recitationPath('student-2')]);
+    });
+
+    test('a crash replay of attendance is answered unchanged and leaves the '
+        'queue', () async {
+      await h.outbox.enqueue(
+        OutboxKind.attendance,
+        attendance([('r-1', 'student-1', 'LATE')]),
+      );
+      final item = (await h.items()).single;
+      // The request reached the server, then the app died before the
+      // answer: the item is still marked as on the wire.
+      await h.outbox.markSending(item.id);
+      await h.server.handle(
+        RequestOptions(
+          path: '/api/v1/circles/$circleId/sessions/$today/attendance',
+          method: 'PUT',
+          headers: {'Authorization': 'Bearer access-1'},
+          data: {'records': item.payload['records']},
+        ),
+      );
+
+      await h.engine.dispose();
+      h.engine = h.newEngine();
+      await h.start();
+      await eventually(() async => (await h.items()).isEmpty);
+
+      expect(h.server.outcomes, ['applied', 'unchanged']);
+      expect(h.server.statusOf, {'student-1': 'LATE'});
+      expect(await h.outbox.watchFailed().first, isEmpty);
+    });
+
+    for (final (kind, payload) in [
+      (OutboxKind.recitation, recitation('student-1', key: 'key-1')),
+      (OutboxKind.attendance, attendance([('r-1', 'student-1', 'ABSENT')])),
+    ]) {
+      test('an answer to ${kind.name} that cannot be read still counts as '
+          'delivered', () async {
+        final reported = captureReportedErrors();
+        h.server.script.add(const FakeReply(200, {'unexpected': true}));
+        await h.outbox.enqueue(kind, payload);
+        await h.outbox.enqueue(
+          OutboxKind.recitation,
+          recitation('student-2', key: 'key-2'),
+        );
+
+        await h.engine.drain();
+
+        // The server applied it: sending it again would only repeat it.
+        expect(h.sends, hasLength(2));
+        expect(h.sends.last, recitationPath('student-2'));
+        expect(await h.items(), isEmpty);
+        expect(reported, hasLength(1));
+      });
+    }
+
+    test('an attendance answer with an outcome this app does not know '
+        'counts as delivered, and the queue goes on', () async {
+      final reported = captureReportedErrors();
+      h.server.script.add(
+        const FakeReply(200, {
+          'date': today,
+          'scheduled': true,
+          'session': null,
+          'students': <Object>[],
+          'results': [
+            {'clientRecordId': 'r-1', 'outcome': 'deferred'},
+          ],
+        }),
+      );
+      await h.outbox.enqueue(
+        OutboxKind.attendance,
+        attendance([('r-1', 'student-1', 'ABSENT')]),
+      );
+      await h.outbox.enqueue(
+        OutboxKind.recitation,
+        recitation('student-2', key: 'key-2'),
+      );
+
+      await h.engine.drain();
+
+      expect(h.sends, [attendancePath, recitationPath('student-2')]);
+      expect(await h.items(), isEmpty);
+      expect(reported, hasLength(1));
+    });
+
+    test('a cache that cannot be written does not hold an item back', () async {
+      final reported = captureReportedErrors();
+      await h.close();
+      h = SyncHarness(cacheOf: BrokenCache.new);
+      await h.outbox.enqueue(
+        OutboxKind.attendance,
+        attendance([('r-1', 'student-1', 'ABSENT')]),
+      );
+      await h.outbox.enqueue(
+        OutboxKind.recitation,
+        recitation('student-2', key: 'key-2'),
+      );
+
+      await h.engine.drain();
+
+      expect(h.sends, [attendancePath, recitationPath('student-2')]);
+      expect(await h.items(), isEmpty);
+      expect(reported, hasLength(2));
+    });
+
+    test('a wait past the 15 min cap (the clock went back) is over at '
+        'once', () async {
+      h.server.script.add(FakeSyncServer.offline);
+      await h.outbox.enqueue(
+        OutboxKind.recitation,
+        recitation('student-1', key: 'key-1'),
+      );
+      await h.engine.drain();
+      expect(
+        (await h.items()).single.nextAttemptAt,
+        syncNow.add(const Duration(seconds: 5)),
+      );
+
+      h.now = syncNow.subtract(const Duration(hours: 3));
+      await h.engine.drain();
+
+      expect(h.sends, hasLength(2));
+      expect(await h.items(), isEmpty);
+    });
+  });
+
+  group('a pause the session outlived', () {
+    /// A 401 the interceptor does not refresh (not about the access token)
+    /// pauses the queue, though the session holds.
+    Future<void> pausedWithSessionKept() async {
+      h.server.script.add(FakeReply.error(401, 'NOT_THIS_TOKEN'));
+      await h.start();
+      await h.outbox.enqueue(
+        OutboxKind.recitation,
+        recitation('student-1', key: 'key-1'),
+      );
+      await eventually(() => h.sends.length == 1);
+      await h.engine.drain();
+      expect(h.sends, hasLength(1));
+      expect(h.sessionsExpired, 0);
+    }
+
+    test('ends with the next successful call made with the session', () async {
+      await pausedWithSessionKept();
+
+      await h.api.dio.get<Object?>(
+        FakeSyncServer.pingPath,
+        options: Options(extra: bearerSecured),
+      );
+
+      await eventually(() async => (await h.items()).isEmpty);
+      expect(h.sends.last, recitationPath('student-1'));
+    });
+
+    test('ends when the app comes back to the foreground', () async {
+      await pausedWithSessionKept();
+
+      h.resumed.add(null);
+
+      await eventually(() async => (await h.items()).isEmpty);
+      expect(h.sends.last, recitationPath('student-1'));
+    });
+
+    test('ends with send now', () async {
+      await pausedWithSessionKept();
+
+      await h.engine.sendNow();
+
+      expect(h.sends.last, recitationPath('student-1'));
+      expect(await h.items(), isEmpty);
+    });
+  });
+
+  test('send now sends what waits, whatever the backoff, and leaves refused '
+      'items refused', () async {
+    h.server.script.addAll([
+      FakeReply.error(400, 'RECORDED_AT_IN_FUTURE'),
+      FakeSyncServer.offline,
+    ]);
+    await h.outbox.enqueue(
+      OutboxKind.recitation,
+      recitation('student-1', key: 'key-1'),
+    );
+    await h.outbox.enqueue(
+      OutboxKind.recitation,
+      recitation('student-2', key: 'key-2'),
+    );
+    await h.engine.drain();
+    expect(h.sends, hasLength(2));
+
+    await h.engine.sendNow();
+
+    expect(h.sends, [
+      recitationPath('student-1'),
+      recitationPath('student-2'),
+      recitationPath('student-2'),
+    ]);
+    final left = (await h.items()).single;
+    expect(left.state, OutboxState.failed);
+    expect(left.payload['idempotencyKey'], 'key-1');
   });
 }

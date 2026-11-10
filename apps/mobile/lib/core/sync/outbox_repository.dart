@@ -86,7 +86,8 @@ class OutboxRepository {
   /// account. Every `recordedAt` is stored as a UTC instant.
   ///
   /// Throws [StateError] when no account is signed in, and [ArgumentError]
-  /// when [payload] is not a payload of [kind].
+  /// when [payload] is not a payload of [kind] or reuses a `clientRecordId`
+  /// or `idempotencyKey` already queued.
   Future<void> enqueue(OutboxKind kind, Map<String, Object?> payload) async {
     final accountId = _account.id;
     if (accountId == null) {
@@ -94,6 +95,7 @@ class OutboxRepository {
     }
     final normalized = normalizedPayload(kind, payload);
     await _db.transaction(() async {
+      await _refuseQueuedIds(kind, normalized);
       switch (kind) {
         case OutboxKind.attendance:
           await _queueAttendance(
@@ -183,25 +185,44 @@ class OutboxRepository {
   /// record merged into it a moment earlier goes with it and one merged a
   /// moment later goes into a new item. When the oldest item is not due at
   /// [now], nothing is taken and [OutboxClaim.notBefore] says when it is.
-  Future<OutboxClaim> claimNext(String accountId, {required DateTime now}) =>
-      _db.transaction(() async {
-        final row =
-            await ((_rowsOf(accountId)
-                    ..where((t) => t.state.equalsValue(OutboxState.pending)))
-                  ..limit(1))
-                .getSingleOrNull();
-        if (row == null) {
-          return const OutboxClaim.none();
-        }
-        final notBefore = row.nextAttemptAt;
-        if (notBefore != null && notBefore.isAfter(now)) {
-          return OutboxClaim.waiting(notBefore);
-        }
-        await markSending(row.id);
-        return OutboxClaim.taken(
-          itemOf(row).copyWith(state: OutboxState.sending),
-        );
-      });
+  ///
+  /// Nothing is taken while one of the account's items is on the wire: the
+  /// next one must not overtake it. A wait longer than [maxWait] is over at
+  /// once: the clock was set back since it was set.
+  Future<OutboxClaim> claimNext(
+    String accountId, {
+    required DateTime now,
+    Duration? maxWait,
+  }) => _db.transaction(() async {
+    final onTheWire =
+        await (_db.select(_items)
+              ..where(
+                (t) =>
+                    t.accountId.equals(accountId) &
+                    t.state.equalsValue(OutboxState.sending),
+              )
+              ..limit(1))
+            .getSingleOrNull();
+    if (onTheWire != null) {
+      return const OutboxClaim.none();
+    }
+    final row =
+        await ((_rowsOf(accountId)
+                ..where((t) => t.state.equalsValue(OutboxState.pending)))
+              ..limit(1))
+            .getSingleOrNull();
+    if (row == null) {
+      return const OutboxClaim.none();
+    }
+    final notBefore = row.nextAttemptAt;
+    if (notBefore != null &&
+        notBefore.isAfter(now) &&
+        (maxWait == null || !notBefore.isAfter(now.add(maxWait)))) {
+      return OutboxClaim.waiting(notBefore);
+    }
+    await markSending(row.id);
+    return OutboxClaim.taken(itemOf(row).copyWith(state: OutboxState.sending));
+  });
 
   /// Marks [id] as on the wire. It is not changed until it comes back.
   Future<void> markSending(String id) =>
@@ -221,6 +242,19 @@ class OutboxRepository {
     List<RejectedRecord> rejected,
   ) => _db.transaction(() async {
     final payload = await _withoutReplaced(item);
+    if (payload == null) {
+      // It was read to be sent, so this cannot happen; kept whole all the
+      // same, refused under the first code.
+      await (_db.update(_items)..where((t) => t.id.equals(item.id))).write(
+        OutboxItemsCompanion(
+          attempts: Value(item.attempts + 1),
+          nextAttemptAt: const Value(null),
+          lastErrorCode: Value(rejected.first.code),
+          state: const Value(OutboxState.failed),
+        ),
+      );
+      return;
+    }
     final byCode = <String, Set<String>>{};
     for (final r in rejected) {
       byCode.putIfAbsent(r.code, () => {}).add(r.clientRecordId);
@@ -289,6 +323,24 @@ class OutboxRepository {
     ),
   );
 
+  /// Something failed while [item] was on the wire (a bug, a database that
+  /// failed): it goes back to the queue as it is, first in line, to go again
+  /// at [notBefore], with the attempt counted. Its payload is not read, so
+  /// even an item the app cannot read goes back. An item no longer on the
+  /// wire (already settled) is left alone.
+  Future<void> release(OutboxItem item, {required DateTime notBefore}) =>
+      (_db.update(_items)..where(
+            (t) =>
+                t.id.equals(item.id) & t.state.equalsValue(OutboxState.sending),
+          ))
+          .write(
+            OutboxItemsCompanion(
+              attempts: Value(item.attempts + 1),
+              nextAttemptAt: Value(notBefore.toUtc()),
+              state: const Value(OutboxState.pending),
+            ),
+          );
+
   /// [item] could not be sent because the session ended: it waits, with
   /// no attempt counted, for the account to sign in again.
   Future<void> markPaused(OutboxItem item) => _settle(
@@ -321,27 +373,33 @@ class OutboxRepository {
 
   /// Writes [changes] to [item], which is back from the wire. An attendance
   /// item first drops the records a newer item replaced while it was out;
-  /// left with none, it leaves the queue.
-  Future<void> _settle(OutboxItem item, OutboxItemsCompanion changes) =>
-      _db.transaction(() async {
-        var row = changes;
-        if (item.kind == OutboxKind.attendance) {
-          final payload = await _withoutReplaced(item);
-          if (payload.records.isEmpty) {
-            await markSent(item);
-            return;
-          }
-          row = row.copyWith(payloadJson: Value(jsonEncode(payload.toJson())));
+  /// left with none, it leaves the queue. One the app cannot read is
+  /// settled as it is.
+  Future<void> _settle(
+    OutboxItem item,
+    OutboxItemsCompanion changes,
+  ) => _db.transaction(() async {
+    var row = changes;
+    if (item.kind == OutboxKind.attendance) {
+      if (await _withoutReplaced(item) case final payload?) {
+        if (payload.records.isEmpty) {
+          await markSent(item);
+          return;
         }
-        await (_db.update(
-          _items,
-        )..where((t) => t.id.equals(item.id))).write(row);
-      });
+        row = row.copyWith(payloadJson: Value(jsonEncode(payload.toJson())));
+      }
+    }
+    await (_db.update(_items)..where((t) => t.id.equals(item.id))).write(row);
+  });
 
   /// [item]'s attendance without the students that a later item of the same
-  /// circle and date holds a newer record for.
-  Future<AttendancePayload> _withoutReplaced(OutboxItem item) async {
-    final payload = AttendancePayload.fromJson(item.payload);
+  /// circle and date holds a newer record for, or null when the app cannot
+  /// read it.
+  Future<AttendancePayload?> _withoutReplaced(OutboxItem item) async {
+    final payload = _attendanceOf(item.payload);
+    if (payload == null) {
+      return null;
+    }
     final later = <String>{};
     for (final (other, otherPayload) in await _sameSheet(
       item.accountId,
@@ -372,6 +430,13 @@ class OutboxRepository {
           break;
       }
     }
+    // One request carries at most attendanceMaxRecords records: new ones
+    // that would overfill the target start an item of their own.
+    var merged = target?.$2.followedBy(incoming);
+    if (merged != null && merged.records.length > attendanceMaxRecords) {
+      target = null;
+      merged = null;
+    }
     for (final (item, payload) in sameSheet) {
       if (item.state == OutboxState.sending || item.id == target?.$1.id) {
         continue;
@@ -386,15 +451,16 @@ class OutboxRepository {
         await _writePayload(item.id, rest);
       }
     }
-    if (target != null) {
-      await _writePayload(target.$1.id, target.$2.followedBy(incoming));
+    if (target != null && merged != null) {
+      await _writePayload(target.$1.id, merged);
     } else {
       await _insert(accountId, OutboxKind.attendance, incoming.toJson());
     }
   }
 
   /// [accountId]'s attendance items for [payload]'s circle and date, in
-  /// queue order.
+  /// queue order. Items the app cannot read are left out: nothing is merged
+  /// into them or taken from them.
   Future<List<(OutboxItem, AttendancePayload)>> _sameSheet(
     String accountId,
     AttendancePayload payload,
@@ -405,12 +471,53 @@ class OutboxRepository {
     final sameSheet = <(OutboxItem, AttendancePayload)>[];
     for (final row in rows) {
       final item = itemOf(row);
-      final itemPayload = AttendancePayload.fromJson(item.payload);
-      if (itemPayload.sameSheetAs(payload)) {
+      final itemPayload = _attendanceOf(item.payload);
+      if (itemPayload != null && itemPayload.sameSheetAs(payload)) {
         sameSheet.add((item, itemPayload));
       }
     }
     return sameSheet;
+  }
+
+  /// The attendance an item's [payload] holds, or null when the app cannot
+  /// read it (a bug, or an item queued by another version of the app).
+  static AttendancePayload? _attendanceOf(Map<String, Object?> payload) {
+    try {
+      return AttendancePayload.fromJson(payload);
+    } on FormatException {
+      return null;
+    }
+  }
+
+  /// Throws [ArgumentError] when [payload] (normalized, of [kind]) reuses a
+  /// `clientRecordId` or `idempotencyKey` of any queued item: the server
+  /// would answer it as that earlier write.
+  Future<void> _refuseQueuedIds(
+    OutboxKind kind,
+    Map<String, Object?> payload,
+  ) async {
+    Set<String> idsOf(Map<String, Object?> payload) => switch (kind) {
+      OutboxKind.attendance => {
+        ...?_attendanceOf(payload)?.records.map((r) => r.clientRecordId),
+      },
+      OutboxKind.recitation => {
+        if (payload['idempotencyKey'] case final String key) key,
+      },
+    };
+    final ids = idsOf(payload);
+    final rows = await (_db.select(
+      _items,
+    )..where((t) => t.kind.equalsValue(kind))).get();
+    for (final row in rows) {
+      final reused = ids.intersection(idsOf(itemOf(row).payload));
+      if (reused.isNotEmpty) {
+        throw ArgumentError.value(
+          payload,
+          'payload',
+          'Already queued: ${reused.join(', ')}',
+        );
+      }
+    }
   }
 
   Future<void> _writePayload(String id, AttendancePayload payload) =>

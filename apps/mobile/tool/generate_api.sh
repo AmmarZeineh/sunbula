@@ -19,6 +19,10 @@ find "$OUT" -mindepth 1 -maxdepth 1 \
   ! -name pubspec.yaml ! -name .openapi-generator-ignore \
   -exec rm -rf {} +
 
+# No enumUnknownDefaultCase: with it, every one-value enum of a oneOf variant
+# (the account roles) accepts any value, and the first variant wins. An enum
+# value this client does not know fails the answer's parsing instead, which
+# the outbox counts as delivered (lib/core/sync/outbox_sender.dart).
 npx --yes "@openapitools/openapi-generator-cli@${CLI_VERSION}" generate \
   --input-spec "$SPEC" \
   --generator-name dart-dio \
