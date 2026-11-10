@@ -289,6 +289,28 @@ void main() {
     expect(await cache.watchProgress('acc-1', 'student-1').first, isNull);
   });
 
+  test('nothing is written once halted, even by a refresh in progress; '
+      'resume lets the next refresh write', () async {
+    final hold = Completer<void>();
+    server.holdStudents = hold;
+
+    final refreshing = prefetch.refresh();
+    await Future<void>.delayed(Duration.zero);
+    prefetch.halt();
+    hold.complete();
+    await refreshing;
+    expect(await cache.watchStudents('acc-1', 'circle-1').first, isNull);
+
+    // Halted: a new refresh writes nothing either.
+    server.holdStudents = null;
+    await prefetch.refresh();
+    expect(await cache.watchStudents('acc-1', 'circle-1').first, isNull);
+
+    prefetch.resume();
+    await prefetch.refresh();
+    expect(await cache.watchStudents('acc-1', 'circle-1').first, isNotNull);
+  });
+
   test('nothing is fetched without a signed-in teacher', () async {
     account.set(null);
     await prefetch.refresh();

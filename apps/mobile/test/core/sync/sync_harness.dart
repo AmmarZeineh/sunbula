@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart';
@@ -6,6 +7,7 @@ import 'package:drift/native.dart';
 import 'package:sunbula/core/db/app_database.dart';
 import 'package:sunbula/core/db/offline_cache.dart';
 import 'package:sunbula/core/network/dio_factory.dart';
+import 'package:sunbula/core/network/session_alive.dart';
 import 'package:sunbula/core/storage/token_store.dart';
 import 'package:sunbula/core/sync/outbox_item.dart';
 import 'package:sunbula/core/sync/outbox_repository.dart';
@@ -93,6 +95,14 @@ class FakeSyncServer {
   /// The recitations created, by idempotency key.
   final Map<String, Map<String, Object?>> recitations = {};
 
+  /// The outcome the server gave each attendance record it was sent, in
+  /// order: `applied`, `unchanged` (a repeat) or `rejected`.
+  final List<String> outcomes = [];
+
+  /// The path of a secured route that only answers 200 (another screen's
+  /// call, made with the session).
+  static const String pingPath = '/api/v1/ping';
+
   Future<FakeReply> handle(RequestOptions request) async {
     calls.add('${request.method} ${request.path}');
     if (request.path == '/api/v1/auth/refresh') {
@@ -108,6 +118,9 @@ class FakeSyncServer {
     }
     if (authorizationOf(request) != 'Bearer $validAccess') {
       return FakeReply.error(401, 'UNAUTHENTICATED');
+    }
+    if (request.path == pingPath) {
+      return const FakeReply(200, {'ok': true});
     }
     bodies.add((request.data as Map).cast<String, Object?>());
     if (script.isNotEmpty) {
@@ -154,6 +167,7 @@ class FakeSyncServer {
         statusOf[record['studentId']! as String] = record['status']! as String;
         results.add({'clientRecordId': id, 'outcome': 'applied'});
       }
+      outcomes.add(results.last['outcome']! as String);
     }
     return FakeReply(200, {
       'date': date,
@@ -215,6 +229,15 @@ Map<String, Object?> recitationReply({
   'updatedAt': recordedAt,
 };
 
+/// Builds the harness's outbox (the real one, or one that fails on cue).
+typedef OutboxFactory =
+    OutboxRepository Function({
+      required AppDatabase db,
+      required SignedInAccount account,
+      DateTime Function()? now,
+      String Function()? newId,
+    });
+
 /// The outbox, the engine and the real API client (with its auth
 /// interceptor) over an in-memory database and a fake server.
 class SyncHarness {
@@ -224,6 +247,8 @@ class SyncHarness {
       refreshToken: 'refresh-1',
     ),
     AppDatabase? db,
+    OutboxFactory outboxOf = OutboxRepository.new,
+    OfflineCache Function(AppDatabase db) cacheOf = OfflineCache.new,
   }) : db = db ?? AppDatabase(NativeDatabase.memory()),
        tokens = MemoryTokenStore(stored) {
     adapter = FakeHttpAdapter(server.handle);
@@ -231,15 +256,16 @@ class SyncHarness {
       baseUrl: 'https://api.test',
       tokenStore: tokens,
       onSessionExpired: () => sessionsExpired++,
+      onAuthenticatedResponse: sessionAlive.notify,
       httpClientAdapter: adapter,
     );
-    outbox = OutboxRepository(
+    outbox = outboxOf(
       db: this.db,
       account: account,
       now: () => now,
       newId: () => 'item-${++_ids}',
     );
-    cache = OfflineCache(this.db);
+    cache = cacheOf(this.db);
     sender = ApiOutboxSender(api);
     engine = newEngine();
   }
@@ -249,6 +275,7 @@ class SyncHarness {
   final FakeConnectivity connectivity = FakeConnectivity();
   final FakeSyncServer server = FakeSyncServer();
   final MemoryTokenStore tokens;
+  final SessionAlive sessionAlive = SessionAlive();
   final StreamController<void> resumed = StreamController<void>.broadcast();
   late final FakeHttpAdapter adapter;
   late final SunbulaApi api;
@@ -261,14 +288,18 @@ class SyncHarness {
   int _ids = 0;
 
   /// An engine on the harness's outbox, as after the app starts again.
-  SyncEngine newEngine() => SyncEngine(
-    outbox: outbox,
-    sender: sender,
-    cache: cache,
-    account: account,
-    connectivity: connectivity,
-    now: () => now,
-  );
+  SyncEngine newEngine({Duration pollInterval = const Duration(seconds: 60)}) =>
+      SyncEngine(
+        outbox: outbox,
+        sender: sender,
+        cache: cache,
+        account: account,
+        connectivity: connectivity,
+        sessionValid: () async => await tokens.read() != null,
+        sessionAlive: sessionAlive.confirmed,
+        now: () => now,
+        pollInterval: pollInterval,
+      );
 
   /// Starts [engine] on the harness's triggers.
   Future<void> start() => engine.start(
@@ -283,6 +314,26 @@ class SyncHarness {
   List<String> get sends =>
       server.calls.where((c) => !c.endsWith('/auth/refresh')).toList();
 
+  /// Stores an item as given, unchecked: one from another version of the
+  /// app, or one a bug wrote.
+  Future<void> insertRaw({
+    required String id,
+    required OutboxKind kind,
+    required Map<String, Object?> payload,
+    OutboxState state = OutboxState.pending,
+  }) => db
+      .into(db.outboxItems)
+      .insert(
+        OutboxItemsCompanion.insert(
+          id: id,
+          accountId: account.id!,
+          kind: kind,
+          payloadJson: jsonEncode(payload),
+          createdAt: now,
+          state: state,
+        ),
+      );
+
   Future<List<OutboxItem>> items() async {
     final rows = await (db.select(
       db.outboxItems,
@@ -292,6 +343,7 @@ class SyncHarness {
 
   Future<void> close() async {
     await engine.dispose();
+    await sessionAlive.dispose();
     await resumed.close();
     await db.close();
   }

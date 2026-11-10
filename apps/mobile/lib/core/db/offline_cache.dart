@@ -210,6 +210,18 @@ class OfflineCache extends DatabaseAccessor<AppDatabase>
         .go();
   });
 
+  /// Removes everything cached for any account but [keep] (the signed-in
+  /// account, or null for none): at launch, what a sign-out whose clear
+  /// failed left behind.
+  Future<void> clearAllBut(String? keep) => transaction(() async {
+    Expression<bool> others(GeneratedColumn<String> accountId) =>
+        keep == null ? const Constant(true) : accountId.equals(keep).not();
+    await (delete(cachedStudents)..where((t) => others(t.accountId))).go();
+    await (delete(cachedProgress)..where((t) => others(t.accountId))).go();
+    await (delete(cachedRecitations)..where((t) => others(t.accountId))).go();
+    await (delete(cachedSessions)..where((t) => others(t.accountId))).go();
+  });
+
   /// Removes everything cached for [accountId] (at sign-out).
   Future<void> clearAccount(String accountId) => transaction(() async {
     await (delete(

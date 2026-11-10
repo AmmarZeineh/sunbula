@@ -248,6 +248,51 @@ void main() {
       expect(h.adapter.requests, hasLength(1));
     });
 
+    test('a 401 that arrives after another sign-in is not retried with the '
+        'new session\'s tokens', () async {
+      const otherAccount = AuthTokens(
+        accessToken: 'access-other',
+        refreshToken: 'refresh-other',
+      );
+      final slowRequest = Completer<void>();
+      final h = Harness(
+        server: (request) async {
+          if (authorizationOf(request) == 'Bearer access-old') {
+            await slowRequest.future;
+            return FakeReply.error(401, 'UNAUTHENTICATED');
+          }
+          if (authorizationOf(request) == 'Bearer access-other') {
+            return const FakeReply(200, {'path': 'ok'});
+          }
+          return FakeReply.error(401, 'UNAUTHENTICATED');
+        },
+      );
+
+      final call = h.getSecured();
+      await pumpEventQueue();
+      // Signed out and signed in again (perhaps as another account) while
+      // the call was on the wire.
+      await h.store.clear();
+      await h.store.write(otherAccount);
+      slowRequest.complete();
+
+      await expectLater(
+        call,
+        throwsA(
+          isA<DioException>()
+              .having((e) => e.response?.statusCode, 'status', 401)
+              .having((e) => e.error, 'error', isA<SessionChangedException>()),
+        ),
+      );
+      expect(
+        [for (final r in h.adapter.requests) authorizationOf(r)],
+        ['Bearer access-old'],
+      );
+      expect(h.refreshCalls, isEmpty);
+      expect(h.store.tokens, otherAccount);
+      expect(h.sessionExpiredCalls, 0);
+    });
+
     test('a refresh refused after sign-out and a new sign-in leaves the new '
         'session alone', () async {
       const otherAccount = AuthTokens(

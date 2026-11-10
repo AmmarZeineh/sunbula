@@ -8,6 +8,7 @@ import '../core/config/api_base_url.dart';
 import '../core/db/app_database.dart';
 import '../core/db/offline_cache.dart';
 import '../core/network/dio_factory.dart';
+import '../core/network/session_alive.dart';
 import '../core/network/session_expiry.dart';
 import '../core/storage/token_store.dart';
 import '../core/sync/connectivity_watcher.dart';
@@ -15,6 +16,7 @@ import '../core/sync/outbox_repository.dart';
 import '../core/sync/outbox_sender.dart';
 import '../core/sync/signed_in_account.dart';
 import '../core/sync/sync_engine.dart';
+import '../core/sync/sync_errors.dart';
 import '../core/sync/sync_triggers.dart';
 import '../core/time/damascus_clock.dart';
 import '../features/auth/data/auth_repository_impl.dart';
@@ -40,6 +42,7 @@ Future<void> configureDependencies() async {
   final connectivity = PlatformConnectivityWatcher();
   sl
     ..registerSingleton<SessionExpiry>(SessionExpiry())
+    ..registerSingleton<SessionAlive>(SessionAlive())
     ..registerSingleton<TokenStore>(SecureTokenStore())
     ..registerSingleton<ProfileStore>(SecureProfileStore())
     ..registerSingleton<SunbulaApi>(
@@ -47,6 +50,7 @@ Future<void> configureDependencies() async {
         baseUrl: apiBaseUrl(),
         tokenStore: sl(),
         onSessionExpired: sl<SessionExpiry>().notify,
+        onAuthenticatedResponse: sl<SessionAlive>().notify,
       ),
     )
     ..registerSingleton<AuthRepository>(
@@ -74,6 +78,14 @@ Future<void> configureDependencies() async {
           sl(),
           unsentCount: sl<OutboxRepository>().unsentCount,
           clearAccountData: sl<OfflineCache>().clearAccount,
+          // Registered below; looked up when a sign-out runs.
+          haltFetching: () => sl<PrefetchService>().halt(),
+          resumeFetching: () => sl<PrefetchService>().resume(),
+          reportError: (error, stack) => reportSyncError(
+            error,
+            stack,
+            'while clearing the signed-out account\'s cache',
+          ),
         ),
         sessionEnded: sl<AuthRepository>().sessionEnded,
         // Only Arabic ships, so the copy is looked up once, outside a widget.
@@ -88,6 +100,8 @@ Future<void> configureDependencies() async {
         cache: sl(),
         account: sl(),
         connectivity: sl(),
+        sessionValid: () async => await sl<TokenStore>().read() != null,
+        sessionAlive: sl<SessionAlive>().confirmed,
       ),
     )
     ..registerSingleton<PrefetchService>(
@@ -119,6 +133,7 @@ Future<void> _startOfflineSync() async {
   follow(auth.state);
   // These subscriptions and the lifecycle listener live as long as the app.
   auth.stream.listen(follow);
+  unawaited(_purgeLeftovers(auth));
   final resumed = StreamController<void>.broadcast();
   AppLifecycleListener(onResume: () => resumed.add(null));
 
@@ -129,4 +144,20 @@ Future<void> _startOfflineSync() async {
   );
   await sl<SyncEngine>().start(triggers);
   sl<PrefetchService>().listen(triggers);
+}
+
+/// Once the session is restored, removes what the cache holds for any
+/// account but the signed-in one: left by a sign-out whose clear failed.
+Future<void> _purgeLeftovers(AuthBloc auth) async {
+  try {
+    final settled = auth.state is AuthRestoring
+        ? await auth.stream.firstWhere((s) => s is! AuthRestoring)
+        : auth.state;
+    await sl<OfflineCache>().clearAllBut(switch (settled) {
+      AuthSignedIn(:final profile) => profile.accountId,
+      AuthRestoring() || AuthSignedOut() => null,
+    });
+  } catch (error, stack) {
+    reportSyncError(error, stack, 'while purging a signed-out cache');
+  }
 }

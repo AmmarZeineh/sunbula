@@ -118,6 +118,31 @@ void main() {
         'a recitation without recordedAt',
         recitation('student-1', key: 'k')..remove('recordedAt'),
       ),
+      (
+        'attendance with one client record id twice',
+        attendance([
+          ('r-1', 'student-1', 'ABSENT'),
+          ('r-1', 'student-2', 'PRESENT'),
+        ]),
+      ),
+      (
+        'a recitation recorded on a date with no time',
+        recitation('student-1', key: 'k')..['recordedAt'] = '2026-11-10',
+      ),
+      (
+        'attendance recorded on a date with no time',
+        attendance([('r-1', 'student-1', 'PRESENT')])..update(
+          'records',
+          (_) => [
+            {
+              'clientRecordId': 'r-1',
+              'studentId': 'student-1',
+              'status': 'PRESENT',
+              'recordedAt': '2026-11-10',
+            },
+          ],
+        ),
+      ),
     ]) {
       test('refuses $name', () async {
         final kind = payload.containsKey('circleId')
@@ -131,6 +156,48 @@ void main() {
         expect(await h.items(), isEmpty);
       });
     }
+  });
+
+  group('ids already queued', () {
+    test('refuses a client record id already in the outbox', () async {
+      await h.outbox.enqueue(
+        OutboxKind.attendance,
+        attendance([('r-1', 'student-1', 'ABSENT')]),
+      );
+
+      await expectLater(
+        h.outbox.enqueue(
+          OutboxKind.attendance,
+          attendance([('r-1', 'student-2', 'PRESENT')], circle: 'circle-2'),
+        ),
+        throwsA(isA<ArgumentError>()),
+      );
+      expect(
+        [for (final i in await h.items()) recordsOf(i)],
+        [
+          [('r-1', 'student-1', 'ABSENT')],
+        ],
+      );
+    });
+
+    test('refuses an idempotency key already in the outbox', () async {
+      await h.outbox.enqueue(
+        OutboxKind.recitation,
+        recitation('student-1', key: 'key-1'),
+      );
+
+      await expectLater(
+        h.outbox.enqueue(
+          OutboxKind.recitation,
+          recitation('student-2', key: 'key-1'),
+        ),
+        throwsA(isA<ArgumentError>()),
+      );
+      expect(
+        [for (final i in await h.items()) i.payload['studentId']],
+        ['student-1'],
+      );
+    });
   });
 
   group('one attendance record per student per date', () {
@@ -252,6 +319,105 @@ void main() {
         ('r-4', 'student-2', 'PRESENT'),
       ]);
     });
+  });
+
+  test('a merge that would pass 200 records starts a new item', () async {
+    await h.outbox.enqueue(
+      OutboxKind.attendance,
+      attendance([
+        for (var i = 0; i < 200; i++) ('r-$i', 'student-$i', 'PRESENT'),
+      ]),
+    );
+    await h.outbox.enqueue(
+      OutboxKind.attendance,
+      attendance([('r-200', 'student-200', 'ABSENT')]),
+    );
+    // A student already in the full item is replaced, not added.
+    await h.outbox.enqueue(
+      OutboxKind.attendance,
+      attendance([('r-201', 'student-5', 'LATE')]),
+    );
+
+    final [full, next] = await h.items();
+    expect(full.recordCount, 199);
+    expect(recordsOf(full), isNot(contains(('r-5', 'student-5', 'PRESENT'))));
+    expect(recordsOf(next), [
+      ('r-200', 'student-200', 'ABSENT'),
+      ('r-201', 'student-5', 'LATE'),
+    ]);
+  });
+
+  group('items the app cannot read', () {
+    final unreadable = attendance([('r-x', 'student-9', 'PRESENT')])
+      ..update(
+        'records',
+        (_) => [
+          {
+            'clientRecordId': 'r-x',
+            'studentId': 'student-9',
+            'status': 'ON_LEAVE',
+            'recordedAt': syncNow.toIso8601String(),
+          },
+        ],
+      );
+
+    test('do not stop records of the same sheet from queueing', () async {
+      await h.insertRaw(
+        id: 'old-item',
+        kind: OutboxKind.attendance,
+        payload: unreadable,
+      );
+
+      await h.outbox.enqueue(
+        OutboxKind.attendance,
+        attendance([('r-1', 'student-1', 'ABSENT')]),
+      );
+
+      final [old, queued] = await h.items();
+      expect(old.payload, unreadable);
+      expect(recordsOf(queued), [('r-1', 'student-1', 'ABSENT')]);
+      expect(await h.outbox.unsentCount(), 2);
+    });
+
+    test('are settled as they are', () async {
+      await h.insertRaw(
+        id: 'old-item',
+        kind: OutboxKind.attendance,
+        payload: unreadable,
+        state: OutboxState.sending,
+      );
+      final item = (await h.items()).single;
+
+      await h.outbox.markRetry(item, notBefore: syncNow);
+      expect((await h.items()).single.attempts, 1);
+      await h.outbox.markFailed(item, 'MALFORMED_REQUEST');
+
+      final failed = (await h.items()).single;
+      expect(failed.state, OutboxState.failed);
+      expect(failed.payload, unreadable);
+    });
+  });
+
+  test('nothing more of an account is claimed while one of its items is on '
+      'the wire', () async {
+    await h.outbox.enqueue(
+      OutboxKind.recitation,
+      recitation('student-1', key: 'key-1'),
+    );
+    await h.outbox.enqueue(
+      OutboxKind.recitation,
+      recitation('student-2', key: 'key-2'),
+    );
+    await h.outbox.markSending((await h.items()).first.id);
+
+    final claim = await h.outbox.claimNext('acc-1', now: syncNow);
+
+    expect(claim.item, isNull);
+    expect(claim.notBefore, isNull);
+    expect(
+      [for (final i in await h.items()) i.state],
+      [OutboxState.sending, OutboxState.pending],
+    );
   });
 
   group('failed items', () {

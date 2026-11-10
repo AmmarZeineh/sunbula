@@ -5,6 +5,7 @@ import '../network/api_failure.dart';
 import 'outbox_item.dart';
 import 'outbox_payloads.dart';
 import 'outbox_repository.dart';
+import 'sync_errors.dart';
 
 /// How one attempt to send an outbox item ended.
 sealed class SendOutcome {
@@ -15,7 +16,9 @@ sealed class SendOutcome {
 /// records it refused one by one (the others are applied).
 ///
 /// [answer] is the server's answer as JSON, for the cache: the date's sheet
-/// for attendance, the recitation for a recitation.
+/// for attendance, the recitation for a recitation. It is null when the
+/// answer could not be read (that error is reported): the write is applied
+/// all the same, and sending it again would only repeat it.
 final class Delivered extends SendOutcome {
   const Delivered({this.rejected = const [], this.answer});
 
@@ -69,8 +72,19 @@ final class ApiOutboxSender implements OutboxSender {
     try {
       return await request();
     } on DioException catch (e) {
+      if (e.response?.statusCode case final status?
+          when status >= 200 && status < 300) {
+        // Applied, but the answer could not be read (an attendance request's
+        // refusals, if any, go with it).
+        return _unreadAnswer(e.error ?? e, e.stackTrace);
+      }
       return SendFailed(ApiFailure.fromDioException(e));
     }
+  }
+
+  static Delivered _unreadAnswer(Object error, StackTrace? stack) {
+    reportSyncError(error, stack, 'while reading the answer to a queued write');
+    return const Delivered();
   }
 
   /// `PUT /circles/{id}/sessions/{date}/attendance`. Throws when the
@@ -93,8 +107,10 @@ final class ApiOutboxSender implements OutboxSender {
       );
       final answer = response.data;
       if (answer == null) {
-        // Taken, but unread: a repeat is answered as the same write.
-        return const SendFailed(UnexpectedFailure('empty answer'));
+        return _unreadAnswer(
+          StateError('An empty answer to a queued attendance request'),
+          StackTrace.current,
+        );
       }
       return Delivered(
         rejected: [
@@ -133,7 +149,10 @@ final class ApiOutboxSender implements OutboxSender {
       );
       final answer = response.data;
       if (answer == null) {
-        return const SendFailed(UnexpectedFailure('empty answer'));
+        return _unreadAnswer(
+          StateError('An empty answer to a queued recitation'),
+          StackTrace.current,
+        );
       }
       return Delivered(
         answer: _json(

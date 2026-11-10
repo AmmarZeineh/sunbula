@@ -131,4 +131,71 @@ void main() {
     // Another account's data on the phone is not this sign-out's.
     expect(await h.cache.watchStudents('acc-2', circleId).first, isNotNull);
   });
+
+  test('fetching is halted before the session ends and resumed after the '
+      'cache is cleared', () async {
+    final log = <String>[];
+    final ordered = SignOut(
+      _LoggingAuth(auth, log),
+      unsentCount: h.outbox.unsentCount,
+      clearAccountData: (id) async => log.add('clear $id'),
+      haltFetching: () => log.add('halt'),
+      resumeFetching: () => log.add('resume'),
+    );
+
+    expect(await ordered(), isA<SignedOut>());
+    expect(log, ['halt', 'sign out', 'clear acc-1', 'resume']);
+  });
+
+  test('a cache that cannot be cleared is reported; sign-out still '
+      'finishes', () async {
+    final reported = <Object>[];
+    var resumed = false;
+    final failing = SignOut(
+      auth,
+      unsentCount: h.outbox.unsentCount,
+      clearAccountData: (_) async => throw StateError('disk full'),
+      resumeFetching: () => resumed = true,
+      reportError: (error, _) => reported.add(error),
+    );
+
+    expect(await failing(), isA<SignedOut>());
+    expect(auth.signedOut, isTrue);
+    expect(reported, [isA<StateError>()]);
+    expect(resumed, isTrue);
+  });
+
+  test('fetching resumes when ending the session fails', () async {
+    final log = <String>[];
+    final failing = SignOut(
+      _FailingSignOutAuth(),
+      unsentCount: h.outbox.unsentCount,
+      clearAccountData: (id) async => log.add('clear $id'),
+      haltFetching: () => log.add('halt'),
+      resumeFetching: () => log.add('resume'),
+    );
+
+    await expectLater(failing(), throwsA(isA<StateError>()));
+    expect(log, ['halt', 'resume']);
+  });
+}
+
+/// [inner], noting when the session ends in [log].
+class _LoggingAuth extends FakeAuthRepository {
+  _LoggingAuth(this.inner, this.log);
+
+  final FakeAuthRepository inner;
+  final List<String> log;
+
+  @override
+  Future<void> signOut() async {
+    log.add('sign out');
+    await inner.signOut();
+  }
+}
+
+/// Its session cannot be ended (a keystore that failed).
+class _FailingSignOutAuth extends FakeAuthRepository {
+  @override
+  Future<void> signOut() async => throw StateError('keystore');
 }

@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 
 import '../sync/outbox_item.dart';
+import 'database_directory.dart';
 import 'tables/cached_progress.dart';
 import 'tables/cached_recitations.dart';
 import 'tables/cached_sessions.dart';
@@ -31,9 +32,14 @@ part 'app_database.g.dart';
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.executor);
 
-  /// The database file on the phone, `sunbula.sqlite` in the app's
-  /// documents directory.
-  factory AppDatabase.onDevice() => AppDatabase(driftDatabase(name: 'sunbula'));
+  /// The database file on the phone, `sunbula.sqlite` in
+  /// [databaseDirectory]: out of the user's files and out of backups.
+  factory AppDatabase.onDevice() => AppDatabase(
+    driftDatabase(
+      name: 'sunbula',
+      native: const DriftNativeOptions(databaseDirectory: databaseDirectory),
+    ),
+  );
 
   @override
   int get schemaVersion => 1;

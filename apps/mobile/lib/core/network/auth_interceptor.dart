@@ -7,6 +7,17 @@ import 'api_failure.dart';
 /// [DioException] of a failed call.
 typedef TokenRefresher = Future<AuthTokens> Function(String refreshToken);
 
+/// The error of a call that failed with its own 401 instead of being
+/// retried: the session it was made in had been replaced (signed out, then
+/// signed in again, perhaps as another account) by the time the 401 came
+/// back, and the new session's tokens are not the call's to use.
+final class SessionChangedException implements Exception {
+  const SessionChangedException();
+
+  @override
+  String toString() => 'SessionChangedException()';
+}
+
 /// Puts the access token on every route that needs one and renews an expired
 /// session once, transparently.
 ///
@@ -15,7 +26,10 @@ typedef TokenRefresher = Future<AuthTokens> Function(String refreshToken);
 /// - one refresh runs at a time, and every 401 that arrives meanwhile awaits
 ///   that same refresh;
 /// - a 401 for a token that has already been replaced is retried with the
-///   current token instead of refreshing again;
+///   current token instead of refreshing again, but only when this
+///   interceptor replaced it (the same session): a 401 for a session that a
+///   sign-out and a new sign-in replaced fails with its own 401, with a
+///   [SessionChangedException] as its error;
 /// - the new pair is written to the [TokenStore] before any retry, so a crash
 ///   after the refresh cannot leave the used refresh token behind;
 /// - the new pair is written only over the pair it was refreshed from, so a
@@ -41,6 +55,14 @@ class AuthInterceptor extends Interceptor {
 
   /// The refresh in progress, shared by every 401 that arrives meanwhile.
   Future<AuthTokens?>? _refreshing;
+
+  /// The latest access tokens this interceptor replaced, each with the one
+  /// it was replaced by: the session's line, oldest first.
+  final Map<String, String> _replacedBy = {};
+
+  /// How many replacements [_replacedBy] keeps: more than a call stays on
+  /// the wire for.
+  static const int _replacementsKept = 16;
 
   static const String _retriedKey = 'sunbula.auth.retried';
   static const String _expiredAccessCode = 'UNAUTHENTICATED';
@@ -84,6 +106,11 @@ class AuthInterceptor extends Interceptor {
         // the call fails with its own 401.
         return handler.next(err);
       }
+      if (!_sameSession(sentToken, tokens.accessToken)) {
+        // Signed out and signed in again meanwhile: the new session's tokens
+        // are not this call's to use.
+        return handler.next(_sessionChanged(err));
+      }
       options.extra[_retriedKey] = true;
       handler.resolve(await _dio.fetch<Object?>(options));
     } on DioException catch (failure) {
@@ -96,8 +123,9 @@ class AuthInterceptor extends Interceptor {
   }
 
   /// Tokens newer than the request's [sentToken]: the stored pair when another
-  /// call has refreshed already, else the result of the one shared refresh.
-  /// Null when signed out or when the refresh ended the session.
+  /// call has refreshed already (or another session is stored), else the
+  /// result of the one shared refresh. Null when signed out or when the
+  /// refresh ended the session.
   Future<AuthTokens?> _currentTokens(String sentToken) =>
       _refreshing ??= _refreshIfStill(sentToken).whenComplete(() {
         _refreshing = null;
@@ -127,8 +155,39 @@ class AuthInterceptor extends Interceptor {
     if (!await _tokenStore.replace(stored, fresh)) {
       return null;
     }
+    _replacedBy[stored.accessToken] = fresh.accessToken;
+    if (_replacedBy.length > _replacementsKept) {
+      _replacedBy.remove(_replacedBy.keys.first);
+    }
     return fresh;
   }
+
+  /// Whether [current] is [sent] or replaced it through this interceptor's
+  /// refreshes: the session the call was made in.
+  bool _sameSession(String sent, String current) {
+    var token = sent;
+    for (var i = 0; i <= _replacementsKept; i++) {
+      if (token == current) {
+        return true;
+      }
+      final next = _replacedBy[token];
+      if (next == null) {
+        return false;
+      }
+      token = next;
+    }
+    return false;
+  }
+
+  /// [err], the call's own 401, marked as failed by a change of session.
+  static DioException _sessionChanged(DioException err) => DioException(
+    requestOptions: err.requestOptions,
+    response: err.response,
+    type: err.type,
+    error: const SessionChangedException(),
+    stackTrace: err.stackTrace,
+    message: 'The session the call was made in was replaced',
+  );
 
   /// The generated client marks routes that need a token in `extra`.
   static bool _needsBearer(RequestOptions options) {

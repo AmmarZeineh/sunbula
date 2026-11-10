@@ -176,4 +176,38 @@ void main() {
     expect(await cache.watchStudents('acc-2', 'circle-1').first, isNotNull);
     expect(await cache.watchSheet('acc-2', 'circle-1', today).first, isNotNull);
   });
+
+  test('clearAllBut keeps only the signed-in account\'s data', () async {
+    for (final accountId in ['acc-1', 'acc-2', 'acc-3']) {
+      await cache.saveCircle(accountId, snapshot(), fetchedAt: fetched);
+    }
+
+    await cache.clearAllBut('acc-2');
+
+    for (final accountId in ['acc-1', 'acc-3']) {
+      expect(await cache.watchStudents(accountId, 'circle-1').first, isNull);
+      expect(await cache.watchProgress(accountId, 'student-1').first, isNull);
+      expect(
+        await cache.watchRecitations(accountId, 'student-1').first,
+        isNull,
+      );
+      expect(
+        await cache.watchSheet(accountId, 'circle-1', today).first,
+        isNull,
+      );
+    }
+    expect(await cache.watchStudents('acc-2', 'circle-1').first, isNotNull);
+    expect(await cache.watchSheet('acc-2', 'circle-1', today).first, isNotNull);
+  });
+
+  test('clearAllBut with nobody signed in clears every account', () async {
+    await cache.saveCircle('acc-1', snapshot(), fetchedAt: fetched);
+    await cache.saveCircle('acc-2', snapshot(), fetchedAt: fetched);
+
+    await cache.clearAllBut(null);
+
+    expect(await cache.watchStudents('acc-1', 'circle-1').first, isNull);
+    expect(await cache.watchStudents('acc-2', 'circle-1').first, isNull);
+    expect(await cache.watchProgress('acc-2', 'student-2').first, isNull);
+  });
 }
