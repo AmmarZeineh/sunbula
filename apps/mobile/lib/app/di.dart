@@ -67,10 +67,16 @@ final GetIt sl = GetIt.instance;
 /// Registers the app's dependencies. Each feature adds its registrations here
 /// as it lands.
 /// [pushAvailable] is false when Firebase could not start: the app runs
-/// without push notifications.
-Future<void> configureDependencies({bool pushAvailable = true}) async {
+/// without push notifications. [connectivity] replaces the platform's
+/// network state (the end-to-end journey switches it off and on).
+Future<void> configureDependencies({
+  bool pushAvailable = true,
+  ConnectivityWatcher? connectivity,
+}) async {
   final db = AppDatabase.onDevice();
-  final connectivity = PlatformConnectivityWatcher();
+  final platformConnectivity = connectivity == null
+      ? PlatformConnectivityWatcher()
+      : null;
   sl
     ..registerSingleton<SessionExpiry>(SessionExpiry())
     ..registerSingleton<SessionAlive>(SessionAlive())
@@ -94,7 +100,9 @@ Future<void> configureDependencies({bool pushAvailable = true}) async {
     )
     ..registerSingleton<AppDatabase>(db)
     ..registerSingleton<SignedInAccount>(SignedInAccount())
-    ..registerSingleton<ConnectivityWatcher>(connectivity)
+    ..registerSingleton<ConnectivityWatcher>(
+      connectivity ?? platformConnectivity!,
+    )
     ..registerSingleton<OutboxRepository>(
       OutboxRepository(db: db, account: sl()),
     )
@@ -215,7 +223,7 @@ Future<void> configureDependencies({bool pushAvailable = true}) async {
         mushaf: sl.getAsync<MushafRepository>(),
       ),
     );
-  await connectivity.start();
+  await platformConnectivity?.start();
   await _startOfflineSync();
   _startPushRegistration();
 }

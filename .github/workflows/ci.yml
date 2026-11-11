@@ -122,9 +122,11 @@ jobs:
             exit 1
           fi
       - run: dart run build_runner build --delete-conflicting-outputs
-      - run: dart format --set-exit-if-changed lib test
+      - run: dart format --set-exit-if-changed lib test integration_test
       - run: flutter analyze --fatal-infos
-      # Includes the goldens (tag `golden`), which are recorded on Linux.
+      # Includes the goldens (tag `golden`), which are recorded on Linux. The end-to-end journey
+      # in integration_test needs a device and the API stack: it runs locally only
+      # (tool/run_journey.sh, see apps/mobile/README.md).
       - run: flutter test
       - run: flutter build apk --debug
 
