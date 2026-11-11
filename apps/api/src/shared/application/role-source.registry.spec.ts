@@ -20,10 +20,7 @@ describe('RoleSourceRegistry', () => {
     registry.register(source([{ role: 'ADMIN' }]));
     registry.register(source([]));
     registry.register(source([manager]));
-    await expect(registry.listRoles('acc')).resolves.toEqual([
-      { role: 'ADMIN' },
-      manager,
-    ]);
+    await expect(registry.listRoles('acc')).resolves.toEqual([{ role: 'ADMIN' }, manager]);
   });
 
   it('passes the account id to each source', async () => {
