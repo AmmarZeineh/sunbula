@@ -58,12 +58,36 @@ class PrefetchService {
   /// Set between [halt] and [resume]: no refresh writes.
   bool _halted = false;
 
+  /// Circles a manager opened ([follow]): fetched and kept like taught
+  /// ones until sign-out.
+  final Set<String> _followed = {};
+
+  /// Fetches [circleId] (a circle the account manages) now, and with every
+  /// refresh after, until sign-out, so its class can be recorded offline
+  /// like a taught one. False when the server refuses the circle. Throws
+  /// the [ApiFailure] that stopped it.
+  Future<bool> follow(String circleId) async {
+    final generation = _generation;
+    final accountId = _account.id;
+    if (accountId == null) {
+      return false;
+    }
+    final snapshot = await _snapshotOf(circleId);
+    if (snapshot == null || !_mayWrite(generation, accountId)) {
+      return false;
+    }
+    _followed.add(circleId);
+    await _cache.saveCircle(accountId, snapshot, fetchedAt: _clock.nowUtc());
+    return true;
+  }
+
   /// Stops every refresh from writing to the cache, the one in progress
   /// included, until [resume]: sign-out calls it before it ends the session,
   /// so nothing fetched for the account lands after its cache is cleared.
   void halt() {
     _generation++;
     _halted = true;
+    _followed.clear();
   }
 
   /// Lets refreshes write again. A refresh in progress at [halt] still
@@ -112,6 +136,7 @@ class PrefetchService {
     final circleIds = {
       for (final role in profile!.roles)
         if (role is TeacherRole) role.circleId,
+      ..._followed,
     };
     // Sheets older than today (by the phone, or by the server when its day
     // is earlier) are no longer needed.

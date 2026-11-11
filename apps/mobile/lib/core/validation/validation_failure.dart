@@ -33,4 +33,7 @@ enum ValidationFailure {
 
   /// A schedule without a single day.
   noScheduleDays,
+
+  /// A number given twice in the same form.
+  repeatedPhone,
 }

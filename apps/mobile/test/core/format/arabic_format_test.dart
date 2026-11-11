@@ -7,6 +7,16 @@ final RegExp latinDigit = RegExp('[0-9]');
 void main() {
   setUpAll(initArabicFormatting);
 
+  test('formatDayMonth leaves out the weekday', () {
+    expect(formatDayMonth(LocalDate(2026, 10, 25)), '٢٥ أكتوبر');
+  });
+
+  test('formatPercent rounds to a whole percentage', () {
+    expect(formatPercent(0.875), '٨٨٪');
+    expect(formatPercent(0), '٠٪');
+    expect(formatPercent(1), '١٠٠٪');
+  });
+
   group('formatInt', () {
     test('writes Eastern Arabic digits', () {
       expect(formatInt(0), '٠');

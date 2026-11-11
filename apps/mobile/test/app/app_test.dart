@@ -14,6 +14,7 @@ import 'package:sunbula/features/roles/presentation/role_chooser_screen.dart';
 import '../features/account/account_fakes.dart';
 import '../features/auth/auth_harness.dart';
 import '../features/class_session/presentation/class_session_fakes.dart';
+import '../features/manager/manager_fakes.dart';
 import '../features/student_record/presentation/student_record_fakes.dart';
 
 Future<void> pumpApp(WidgetTester tester, AuthBloc bloc) async {
@@ -46,6 +47,7 @@ void main() {
   setUp(() {
     registerClassSessionFakes();
     registerAccountFakes();
+    registerManagerFakes();
   });
 
   testWidgets('opens right-to-left in Arabic on sign-in when signed out', (

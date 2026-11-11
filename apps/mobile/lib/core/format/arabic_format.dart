@@ -12,6 +12,9 @@ Future<void> initArabicFormatting() => initializeDateFormatting(_locale);
 String formatInt(int n) =>
     _arabicDigits(NumberFormat.decimalPattern(_locale).format(n));
 
+/// [share] (0 to 1) as a whole percentage: ٩٢٪.
+String formatPercent(double share) => '${formatInt((share * 100).round())}٪';
+
 /// Weekday, day and month: الثلاثاء، ١٠ نوفمبر.
 String formatDate(LocalDate date) => _arabicDigits(
   DateFormat(
@@ -25,6 +28,14 @@ String formatDate(LocalDate date) => _arabicDigits(
 String formatWeekdayDate(LocalDate date) => _arabicDigits(
   DateFormat(
     'EEEE d MMMM',
+    _locale,
+  ).format(DateTime.utc(date.year, date.month, date.day)),
+);
+
+/// Day and month: ٢٥ أكتوبر.
+String formatDayMonth(LocalDate date) => _arabicDigits(
+  DateFormat(
+    'd MMMM',
     _locale,
   ).format(DateTime.utc(date.year, date.month, date.day)),
 );

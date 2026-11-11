@@ -17,4 +17,5 @@ String validationMessage(AppLocalizations l10n, ValidationFailure failure) =>
       ValidationFailure.invalidStudentName => l10n.error_INVALID_STUDENT_NAME,
       ValidationFailure.invalidCircleName => l10n.error_INVALID_CIRCLE_NAME,
       ValidationFailure.noScheduleDays => l10n.error_INVALID_SCHEDULE_DAYS,
+      ValidationFailure.repeatedPhone => l10n.validationRepeatedPhone,
     };
