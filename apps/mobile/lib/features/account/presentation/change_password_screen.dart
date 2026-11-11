@@ -12,7 +12,7 @@ import '../../../core/validation/validators.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../auth/domain/auth_error.dart';
 import '../../auth/presentation/auth_error_message.dart';
-import 'widgets/account_form_layout.dart';
+import '../../../core/design/widgets/form_layout.dart';
 
 /// Changing the password: the current one, the new one twice. A wrong
 /// current password marks its field; on success it says so and goes back
@@ -111,7 +111,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
     final currentError =
         _errorOf(l10n, _currentCheck) ??
         (_currentRefused ? const FieldError() : null);
-    return AccountFormLayout(
+    return FormLayout(
       title: l10n.accountChangePassword,
       form: AutofillGroup(
         child: Column(

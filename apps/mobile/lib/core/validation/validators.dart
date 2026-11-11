@@ -44,6 +44,30 @@ abstract final class Validators {
     }
   }
 
+  /// [value] as the server stores it (E.164, such as `+963944123456`), or
+  /// null when it is not a valid number.
+  static String? canonicalPhone(String value) {
+    if (phone(value) != null) {
+      return null;
+    }
+    return PhoneNumber.parse(
+      _latinDigits(value.trim()),
+      callerCountry: IsoCode.SY,
+    ).international;
+  }
+
+  /// The indexes of [phones] that repeat an earlier one, compared as the
+  /// server compares them (`0944…` and `+963944…` are the same number).
+  /// Invalid numbers are left to [phone].
+  static Set<int> repeatedPhones(List<String> phones) {
+    final seen = <String>{};
+    return {
+      for (var i = 0; i < phones.length; i++)
+        if (canonicalPhone(phones[i]) case final canonical?)
+          if (!seen.add(canonical)) i,
+    };
+  }
+
   /// From [minPasswordLength] to [maxPasswordLength] characters.
   static ValidationFailure? password(String value) {
     if (value.length < minPasswordLength) {

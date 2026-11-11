@@ -1657,5 +1657,480 @@
   "accountCurrentPasswordWrong": "كلمة المرور الحالية غير صحيحة.",
   "@accountCurrentPasswordWrong": {
     "description": "Provisional: not in a mockup. Snackbar when the current password given to change it is wrong."
+  },
+  "validationRepeatedPhone": "هذا الرقم مكتوب من قبل.",
+  "@validationRepeatedPhone": {
+    "description": "Provisional: not in a mockup. Under a guardian phone that repeats another in the add-student form."
+  },
+  "managerCirclesThisMonth": "الحلقات هذا الشهر",
+  "@managerCirclesThisMonth": {
+    "description": "From m-manager1.html / manager-home.html."
+  },
+  "managerTeacherLine": "الأستاذ {teacher}، {students}",
+  "@managerTeacherLine": {
+    "description": "From m-manager1.html / manager-home.html. A circle row: its teacher and student count.",
+    "placeholders": {
+      "teacher": {},
+      "students": {}
+    }
+  },
+  "managerAttendance": "حضور {percent}",
+  "@managerAttendance": {
+    "description": "From m-manager1.html / manager-home.html. This month's attendance of a circle, such as حضور ٩٢٪.",
+    "placeholders": {
+      "percent": {}
+    }
+  },
+  "managerNoAttendance": "لا حضور بعد",
+  "@managerNoAttendance": {
+    "description": "Provisional: not in a mockup. A circle without any class recorded this month."
+  },
+  "managerAttentionCount": "{count, plural, =1{أمر واحد بحاجة لمتابعة} =2{أمران بحاجة لمتابعة} few{{number} أمور بحاجة لمتابعة} many{{number} أمرًا بحاجة لمتابعة} other{{number} أمر بحاجة لمتابعة}}",
+  "@managerAttentionCount": {
+    "description": "Provisional: not in a mockup. The mockup's \"٣ طلاب بحاجة لمتابعة\" counts students; the list also holds missed classes.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {}
+    }
+  },
+  "managerAttentionShow": "عرض",
+  "@managerAttentionShow": {
+    "description": "From m-manager1.html / manager-home.html."
+  },
+  "managerAddCircle": "إضافة حلقة",
+  "@managerAddCircle": {
+    "description": "Provisional: not in a mockup. Label of the home header's + button."
+  },
+  "managerNoCircles": "لا حلقات بعد",
+  "@managerNoCircles": {
+    "description": "Provisional: not in a mockup."
+  },
+  "managerNoCirclesBody": "أضف أول حلقة للمسجد واختر أستاذها.",
+  "@managerNoCirclesBody": {
+    "description": "Provisional: not in a mockup."
+  },
+  "managerLoadFailed": "لم نتمكن من تحميل حلقات المسجد.",
+  "@managerLoadFailed": {
+    "description": "Provisional: not in a mockup."
+  },
+  "attentionTitle": "بحاجة لمتابعة",
+  "@attentionTitle": {
+    "description": "Provisional: not in a mockup."
+  },
+  "attentionSilent": "لم يسمّعوا منذ مدة",
+  "@attentionSilent": {
+    "description": "Provisional: not in a mockup."
+  },
+  "attentionAbsences": "غياب متكرر",
+  "@attentionAbsences": {
+    "description": "Provisional: not in a mockup."
+  },
+  "attentionMissed": "جلسات بلا حضور",
+  "@attentionMissed": {
+    "description": "Provisional: not in a mockup."
+  },
+  "attentionLastRecited": "آخر تسميع {date}",
+  "@attentionLastRecited": {
+    "description": "Provisional: not in a mockup.",
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "attentionNeverRecited": "لم يسمّع بعد",
+  "@attentionNeverRecited": {
+    "description": "Provisional: not in a mockup."
+  },
+  "attentionAbsentTimes": "{count, plural, =1{غاب مرة واحدة} =2{غاب مرتين} few{غاب {number} مرات} many{غاب {number} مرة} other{غاب {number} مرة}}",
+  "@attentionAbsentTimes": {
+    "description": "From manager-home.html B (غاب ٤ مرات); other forms provisional.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {}
+    }
+  },
+  "attentionNone": "لا شيء بحاجة لمتابعة",
+  "@attentionNone": {
+    "description": "Provisional: not in a mockup."
+  },
+  "circleTeacher": "الأستاذ {teacher}",
+  "@circleTeacher": {
+    "description": "From m-manager1.html / manager-home.html.",
+    "placeholders": {
+      "teacher": {}
+    }
+  },
+  "circleMonthAttendance": "حضور الشهر {percent}",
+  "@circleMonthAttendance": {
+    "description": "From m-manager1.html / manager-home.html.",
+    "placeholders": {
+      "percent": {}
+    }
+  },
+  "circleTodayTitle": "جلسة اليوم",
+  "@circleTodayTitle": {
+    "description": "From m-manager1.html / manager-home.html."
+  },
+  "circleTodayNotStarted": "لم تبدأ",
+  "@circleTodayNotStarted": {
+    "description": "From m-manager1.html / manager-home.html."
+  },
+  "circleTodayNoAttendance": "الأستاذ لم يسجّل الحضور بعد",
+  "@circleTodayNoAttendance": {
+    "description": "From m-manager1.html / manager-home.html."
+  },
+  "circleTodayStarted": "بدأت",
+  "@circleTodayStarted": {
+    "description": "Provisional: not in a mockup."
+  },
+  "circleNotToday": "ليس اليوم من أيام الحلقة",
+  "@circleNotToday": {
+    "description": "Provisional: not in a mockup."
+  },
+  "circleOpen": "فتح الحلقة",
+  "@circleOpen": {
+    "description": "From m-manager1.html / manager-home.html."
+  },
+  "circleAddStudent": "إضافة طالب",
+  "@circleAddStudent": {
+    "description": "From m-manager1.html / manager-home.html."
+  },
+  "circleChangeTeacher": "تغيير الأستاذ",
+  "@circleChangeTeacher": {
+    "description": "From m-manager1.html / manager-home.html."
+  },
+  "circleEdit": "تعديل الحلقة",
+  "@circleEdit": {
+    "description": "From m-manager1.html / manager-home.html."
+  },
+  "circleSilentDays": "{count, plural, =1{لم يسمّع منذ يوم} =2{لم يسمّع منذ يومين} few{لم يسمّع منذ {number} أيام} many{لم يسمّع منذ {number} يومًا} other{لم يسمّع منذ {number} يوم}}",
+  "@circleSilentDays": {
+    "description": "From m-manager1.html (لم يسمّع منذ ١٦ يومًا); other forms provisional.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {}
+    }
+  },
+  "circleNeverRecited": "لم يسمّع بعد",
+  "@circleNeverRecited": {
+    "description": "Provisional: not in a mockup."
+  },
+  "circleLoadFailed": "لم نتمكن من تحميل طلاب الحلقة.",
+  "@circleLoadFailed": {
+    "description": "Provisional: not in a mockup."
+  },
+  "circleNewTitle": "حلقة جديدة",
+  "@circleNewTitle": {
+    "description": "From m-manager1.html / manager-home.html."
+  },
+  "circleNameField": "اسم الحلقة",
+  "@circleNameField": {
+    "description": "From m-manager1.html / manager-home.html."
+  },
+  "circleDaysField": "أيام الحلقة",
+  "@circleDaysField": {
+    "description": "From m-manager1.html / manager-home.html."
+  },
+  "circleDayShort": "{day, select, 0{أحد} 1{اثنين} 2{ثلاثاء} 3{أربعاء} 4{خميس} 5{جمعة} 6{سبت} other{}}",
+  "@circleDayShort": {
+    "description": "From m-manager1.html / manager-home.html. A day chip, 0 = Sunday.",
+    "placeholders": {
+      "day": {}
+    }
+  },
+  "circleTeacherGroup": "الأستاذ",
+  "@circleTeacherGroup": {
+    "description": "From m-manager1.html / manager-home.html."
+  },
+  "circleTeacherGroupHint": "يصله رمز دعوة إن كان جديدًا",
+  "@circleTeacherGroupHint": {
+    "description": "From m-manager1.html / manager-home.html."
+  },
+  "circleTeacherNameHint": "اسم الأستاذ",
+  "@circleTeacherNameHint": {
+    "description": "From m-manager1.html / manager-home.html."
+  },
+  "phoneHint": "09xx xxx xxx",
+  "@phoneHint": {
+    "description": "From m-manager1.html / manager-home.html."
+  },
+  "circleCreate": "إنشاء الحلقة",
+  "@circleCreate": {
+    "description": "From m-manager1.html / manager-home.html."
+  },
+  "circleCreated": "أُنشئت الحلقة",
+  "@circleCreated": {
+    "description": "Provisional: not in a mockup."
+  },
+  "circleSaved": "تم حفظ الحلقة",
+  "@circleSaved": {
+    "description": "Provisional: not in a mockup."
+  },
+  "teacherChanged": "تم تغيير الأستاذ",
+  "@teacherChanged": {
+    "description": "Provisional: not in a mockup."
+  },
+  "studentNewTitle": "طالب جديد",
+  "@studentNewTitle": {
+    "description": "From m-manager1.html / manager-home.html."
+  },
+  "studentNameField": "اسم الطالب",
+  "@studentNameField": {
+    "description": "From m-manager1.html / manager-home.html."
+  },
+  "studentBoy": "ولد",
+  "@studentBoy": {
+    "description": "From m-manager1.html / manager-home.html."
+  },
+  "studentGirl": "بنت",
+  "@studentGirl": {
+    "description": "From m-manager1.html / manager-home.html."
+  },
+  "guardianNumbered": "ولي الأمر {number}",
+  "@guardianNumbered": {
+    "description": "From m-manager1.html / manager-home.html.",
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "guardianAddMore": "إضافة ولي أمر آخر",
+  "@guardianAddMore": {
+    "description": "From m-manager1.html / manager-home.html."
+  },
+  "guardianRemove": "حذف ولي الأمر {number}",
+  "@guardianRemove": {
+    "description": "Provisional: not in a mockup. Accessibility label of the remove button.",
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "guardianNameHint": "اسم ولي الأمر",
+  "@guardianNameHint": {
+    "description": "Provisional: not in a mockup."
+  },
+  "studentAdd": "إضافة الطالب",
+  "@studentAdd": {
+    "description": "From m-manager1.html / manager-home.html."
+  },
+  "studentAdding": "جارٍ الإضافة",
+  "@studentAdding": {
+    "description": "Provisional: not in a mockup."
+  },
+  "inviteAddedTitle": "أُضيف {name}",
+  "@inviteAddedTitle": {
+    "description": "From m-manager1.html / manager-home.html.",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "inviteToGuardian": "أرسل رمز الدعوة إلى ولي أمره",
+  "@inviteToGuardian": {
+    "description": "From m-manager1.html / manager-home.html."
+  },
+  "inviteToTeacher": "أرسل رمز الدعوة إلى الأستاذ",
+  "@inviteToTeacher": {
+    "description": "Provisional: not in a mockup."
+  },
+  "inviteStep": "{current} من {total}",
+  "@inviteStep": {
+    "description": "Provisional: not in a mockup. Which of the new people's invites is shown.",
+    "placeholders": {
+      "current": {},
+      "total": {}
+    }
+  },
+  "inviteValidDays": "{count, plural, =1{صالح ليوم واحد} =2{صالح ليومين} few{صالح لمدة {number} أيام} many{صالح لمدة {number} يومًا} other{صالح لمدة {number} يوم}}",
+  "@inviteValidDays": {
+    "description": "From m-manager1.html (صالح لمدة ٧ أيام); other forms provisional.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {}
+    }
+  },
+  "inviteWhatsApp": "إرسال عبر واتساب",
+  "@inviteWhatsApp": {
+    "description": "From m-manager1.html / manager-home.html."
+  },
+  "inviteCopy": "نسخ الرسالة",
+  "@inviteCopy": {
+    "description": "From m-manager1.html / manager-home.html."
+  },
+  "inviteCopied": "نُسخت الرسالة",
+  "@inviteCopied": {
+    "description": "Provisional: not in a mockup."
+  },
+  "inviteOnce": "لن يظهر هذا الرمز مرة أخرى. إن ضاع، أنشئ رمزًا جديدًا من صفحة ولي الأمر.",
+  "@inviteOnce": {
+    "description": "From m-manager1.html / manager-home.html."
+  },
+  "inviteOnceTeacher": "لن يظهر هذا الرمز مرة أخرى. إن ضاع، أنشئ رمزًا جديدًا من صفحة الحلقة.",
+  "@inviteOnceTeacher": {
+    "description": "Provisional: not in a mockup."
+  },
+  "inviteWithheld": "{name} لديه حساب في سنبلة، فيدخل بكلمة مروره دون رمز.",
+  "@inviteWithheld": {
+    "description": "Provisional: not in a mockup.",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "inviteNext": "التالي",
+  "@inviteNext": {
+    "description": "Provisional: not in a mockup."
+  },
+  "inviteDone": "تم",
+  "@inviteDone": {
+    "description": "From m-manager1.html / manager-home.html."
+  },
+  "inviteNoWhatsApp": "تعذّر فتح واتساب. انسخ الرسالة وأرسلها بنفسك.",
+  "@inviteNoWhatsApp": {
+    "description": "Provisional: not in a mockup."
+  },
+  "inviteNewCode": "رمز دعوة جديد",
+  "@inviteNewCode": {
+    "description": "Provisional: not in a mockup."
+  },
+  "inviteNewTeacherCode": "رمز دعوة جديد للأستاذ",
+  "@inviteNewTeacherCode": {
+    "description": "Provisional: not in a mockup."
+  },
+  "studentReplayed": "أُضيف {name} من قبل",
+  "@studentReplayed": {
+    "description": "Provisional: not in a mockup.",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "studentReplayedBody": "حُفظ الطالب في محاولة سابقة. أنشئ رمز دعوة جديدًا لولي الأمر من صفحة الطلاب إن احتاجه.",
+  "@studentReplayedBody": {
+    "description": "Provisional: not in a mockup."
+  },
+  "mosqueStudentsTitle": "طلاب المسجد",
+  "@mosqueStudentsTitle": {
+    "description": "From m-manager1.html / manager-home.html."
+  },
+  "mosqueStudentsSubtitle": "{mosque}، {students}",
+  "@mosqueStudentsSubtitle": {
+    "description": "From manager-home.html B.",
+    "placeholders": {
+      "mosque": {},
+      "students": {}
+    }
+  },
+  "studentsSearchHint": "ابحث باسم الطالب",
+  "@studentsSearchHint": {
+    "description": "From manager-home.html B."
+  },
+  "studentsAll": "الكل",
+  "@studentsAll": {
+    "description": "From manager-home.html B."
+  },
+  "studentsNoMatch": "لا طالب بهذا الاسم",
+  "@studentsNoMatch": {
+    "description": "Provisional: not in a mockup."
+  },
+  "studentInactive": "موقوف",
+  "@studentInactive": {
+    "description": "Provisional: not in a mockup."
+  },
+  "studentNoCircle": "بلا حلقة",
+  "@studentNoCircle": {
+    "description": "Provisional: not in a mockup."
+  },
+  "studentsLoadFailed": "لم نتمكن من تحميل طلاب المسجد.",
+  "@studentsLoadFailed": {
+    "description": "Provisional: not in a mockup."
+  },
+  "studentActionRecord": "سجل الطالب",
+  "@studentActionRecord": {
+    "description": "Provisional: not in a mockup."
+  },
+  "studentActionInvite": "رمز دعوة لولي الأمر",
+  "@studentActionInvite": {
+    "description": "Provisional: not in a mockup."
+  },
+  "studentActionTransfer": "رمز نقل إلى مسجد آخر",
+  "@studentActionTransfer": {
+    "description": "Provisional: not in a mockup."
+  },
+  "transferTitle": "رمز النقل",
+  "@transferTitle": {
+    "description": "Provisional: not in a mockup."
+  },
+  "transferFor": "انقل {name} إلى مسجد آخر",
+  "@transferFor": {
+    "description": "Provisional: not in a mockup.",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "transferHint": "أعطِ هذا الرمز لمدير المسجد الآخر ليستقبل الطالب.",
+  "@transferHint": {
+    "description": "Provisional: not in a mockup."
+  },
+  "transferValidUntil": "صالح حتى {date}",
+  "@transferValidUntil": {
+    "description": "Provisional: not in a mockup.",
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "transferOnce": "لن يظهر هذا الرمز مرة أخرى. إن ضاع، أنشئ رمزًا جديدًا، فيبطل القديم.",
+  "@transferOnce": {
+    "description": "Provisional: not in a mockup."
+  },
+  "transferCopy": "نسخ الرمز",
+  "@transferCopy": {
+    "description": "Provisional: not in a mockup."
+  },
+  "transferCopied": "نُسخ الرمز",
+  "@transferCopied": {
+    "description": "Provisional: not in a mockup."
+  },
+  "receiveTitle": "استقبال طالب",
+  "@receiveTitle": {
+    "description": "Provisional: not in a mockup."
+  },
+  "receiveHint": "اكتب رمز النقل الذي أعطاك إياه مدير المسجد الآخر، واختر حلقة الطالب.",
+  "@receiveHint": {
+    "description": "Provisional: not in a mockup."
+  },
+  "receiveCodeField": "رمز النقل",
+  "@receiveCodeField": {
+    "description": "Provisional: not in a mockup."
+  },
+  "receiveCircleField": "الحلقة",
+  "@receiveCircleField": {
+    "description": "Provisional: not in a mockup."
+  },
+  "receiveCircleRequired": "اختر حلقة الطالب",
+  "@receiveCircleRequired": {
+    "description": "Provisional: not in a mockup."
+  },
+  "receiveSubmit": "استقبال الطالب",
+  "@receiveSubmit": {
+    "description": "Provisional: not in a mockup."
+  },
+  "receiveDone": "انضم {name} إلى المسجد",
+  "@receiveDone": {
+    "description": "Provisional: not in a mockup.",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "guardianPickTitle": "لمن الرمز؟",
+  "@guardianPickTitle": {
+    "description": "Provisional: not in a mockup."
+  },
+  "loadingLabel": "جارٍ التحميل",
+  "@loadingLabel": {
+    "description": "Provisional: not in a mockup."
   }
 }

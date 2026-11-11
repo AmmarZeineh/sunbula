@@ -10,6 +10,7 @@ import '../core/db/app_database.dart';
 import '../core/db/offline_cache.dart';
 import '../core/network/dio_factory.dart';
 import '../core/network/session_alive.dart';
+import '../core/platform/external_links.dart';
 import '../core/network/session_expiry.dart';
 import '../core/storage/token_store.dart';
 import '../core/sync/connectivity_watcher.dart';
@@ -37,6 +38,10 @@ import '../features/auth/presentation/auth_bloc.dart';
 import '../features/class_session/data/class_session_repository_impl.dart';
 import '../features/class_session/data/prefetch_service.dart';
 import '../features/class_session/domain/class_session_repository.dart';
+import '../features/manager/data/manager_repository_impl.dart';
+import '../features/manager/data/prefetch_circle_following.dart';
+import '../features/manager/domain/circle_following.dart';
+import '../features/manager/domain/manager_repository.dart';
 import '../features/mushaf/data/asset_mushaf_repository.dart';
 import '../features/mushaf/domain/mushaf_repository.dart';
 import '../features/mushaf/presentation/renderer/mushaf_page_renderer.dart';
@@ -192,6 +197,13 @@ Future<void> configureDependencies({bool pushAvailable = true}) async {
         clock: DamascusClock(),
         mushaf: sl.getAsync<MushafRepository>(),
       ),
+    )
+    ..registerLazySingleton<ExternalLinks>(UrlLauncherLinks.new)
+    ..registerLazySingleton<ManagerRepository>(
+      () => ManagerRepositoryImpl(sl()),
+    )
+    ..registerLazySingleton<CircleFollowing>(
+      () => PrefetchCircleFollowing(sl()),
     )
     ..registerLazySingleton<StudentRecordRepository>(
       () => StudentRecordRepositoryImpl(

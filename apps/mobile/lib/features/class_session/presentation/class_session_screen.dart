@@ -35,11 +35,16 @@ class ClassSessionScreen extends StatelessWidget {
     required this.circleId,
     required this.circleName,
     this.onStartRecitation,
+    this.headerTrailing,
     this.bloc,
   });
 
   final String circleId;
   final String circleName;
+
+  /// The header's control, such as a back button when the screen is pushed
+  /// (a manager opening a circle).
+  final Widget? headerTrailing;
   final void Function(SessionStudent)? onStartRecitation;
 
   /// A bloc to use instead of building one from the service locator. The
@@ -50,6 +55,7 @@ class ClassSessionScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final view = _ClassSessionView(
       circleName: circleName,
+      headerTrailing: headerTrailing,
       onStartRecitation: onStartRecitation,
     );
     final given = bloc;
@@ -73,10 +79,12 @@ class ClassSessionScreen extends StatelessWidget {
 class _ClassSessionView extends StatelessWidget {
   const _ClassSessionView({
     required this.circleName,
+    this.headerTrailing,
     required this.onStartRecitation,
   });
 
   final String circleName;
+  final Widget? headerTrailing;
   final void Function(SessionStudent)? onStartRecitation;
 
   @override
@@ -100,7 +108,7 @@ class _ClassSessionView extends StatelessWidget {
             padding: EdgeInsets.zero,
             physics: const NeverScrollableScrollPhysics(),
             children: [
-              ArchedHeader(title: circleName),
+              ArchedHeader(title: circleName, trailing: headerTrailing),
               const Shimmer(
                 child: Column(children: [ShimmerLiftedCard(), ShimmerRows()]),
               ),
@@ -108,17 +116,20 @@ class _ClassSessionView extends StatelessWidget {
           ),
           ClassSessionUnavailable() => _Message(
             circleName: circleName,
+            headerTrailing: headerTrailing,
             message: AppLocalizations.of(context).classNoRoster,
           ),
           ClassSessionReady(:final session) when session.students.isEmpty =>
             _Message(
               circleName: circleName,
+              headerTrailing: headerTrailing,
               subtitle: formatDate(session.date),
               message: AppLocalizations.of(context).classNoStudents,
             ),
           final ClassSessionReady ready => _Ready(
             state: ready,
             circleName: circleName,
+            headerTrailing: headerTrailing,
             onStartRecitation: onStartRecitation,
           ),
         },
@@ -130,11 +141,13 @@ class _ClassSessionView extends StatelessWidget {
 class _Message extends StatelessWidget {
   const _Message({
     required this.circleName,
+    this.headerTrailing,
     required this.message,
     this.subtitle,
   });
 
   final String circleName;
+  final Widget? headerTrailing;
   final String? subtitle;
   final String message;
 
@@ -143,7 +156,11 @@ class _Message extends StatelessWidget {
     return ListView(
       padding: EdgeInsets.zero,
       children: [
-        ArchedHeader(title: circleName, subtitle: subtitle),
+        ArchedHeader(
+          title: circleName,
+          subtitle: subtitle,
+          trailing: headerTrailing,
+        ),
         EmptyState(icon: SunbulaIcons.circle, title: message, body: ''),
       ],
     );
@@ -154,11 +171,13 @@ class _Ready extends StatelessWidget {
   const _Ready({
     required this.state,
     required this.circleName,
+    this.headerTrailing,
     required this.onStartRecitation,
   });
 
   final ClassSessionReady state;
   final String circleName;
+  final Widget? headerTrailing;
   final void Function(SessionStudent)? onStartRecitation;
 
   @override
@@ -177,6 +196,7 @@ class _Ready extends StatelessWidget {
                 ArchedHeader(
                   title: circleName,
                   subtitle: formatDate(session.date),
+                  trailing: headerTrailing,
                   children: [
                     if (!state.online || state.unsent > 0) ...[
                       OfflinePill(

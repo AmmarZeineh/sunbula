@@ -166,4 +166,27 @@ void main() {
       expect(check.failure, isNull);
     });
   });
+
+  group('phones in one form', () {
+    test('canonicalPhone reads a number as the server stores it', () {
+      expect(Validators.canonicalPhone('0944 123 456'), '+963944123456');
+      expect(Validators.canonicalPhone('٠٩٤٤١٢٣٤٥٦'), '+963944123456');
+      expect(Validators.canonicalPhone('00963944123456'), '+963944123456');
+      expect(Validators.canonicalPhone('12'), isNull);
+    });
+
+    test('repeatedPhones marks every later copy of a number', () {
+      expect(
+        Validators.repeatedPhones([
+          '0944123456',
+          '0955000111',
+          '+963 944 123 456',
+          '',
+          '0944-123-456',
+        ]),
+        {2, 4},
+      );
+      expect(Validators.repeatedPhones(['', '']), isEmpty);
+    });
+  });
 }

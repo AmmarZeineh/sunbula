@@ -2,11 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../icons.dart';
-import '../tokens.dart';
+import 'header_icon_button.dart';
 
-/// The back button of an arched header (the mockups' bordered square with a
-/// pale-gold arrow), for the header's trailing slot. The tap target is 48 pt
-/// around the 34 pt square.
+/// The back button of an arched header, for the header's trailing slot.
 class HeaderBackButton extends StatelessWidget {
   const HeaderBackButton({super.key, required this.onPressed});
 
@@ -14,38 +12,11 @@ class HeaderBackButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
+    return HeaderIconButton(
+      key: const ValueKey('header-back'),
+      icon: SunbulaIcons.back,
       label: AppLocalizations.of(context).recordBack,
-      excludeSemantics: true,
-      child: InkWell(
-        key: const ValueKey('header-back'),
-        onTap: onPressed,
-        borderRadius: BorderRadius.circular(SunbulaRadius.tile),
-        child: SizedBox(
-          width: 48,
-          height: 48,
-          child: Center(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(11),
-                border: Border.all(
-                  color: SunbulaColors.goldPale.withValues(alpha: 0.35),
-                ),
-              ),
-              child: const SizedBox(
-                width: 34,
-                height: 34,
-                child: Icon(
-                  SunbulaIcons.back,
-                  size: 17,
-                  color: SunbulaColors.goldPale,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
+      onPressed: onPressed,
     );
   }
 }

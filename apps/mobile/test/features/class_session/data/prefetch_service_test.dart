@@ -275,6 +275,29 @@ void main() {
     expect(await cache.watchStudents('acc-1', 'circle-1').first, isNotNull);
   });
 
+  test('a followed circle is fetched now and kept by every refresh until '
+      'sign-out', () async {
+    // Teaches circle-1 only; manages circle-2.
+    profile = Profile(
+      accountId: 'acc-1',
+      phone: teacher.phone,
+      fullName: teacher.fullName,
+      roles: [teacher.roles.first],
+    );
+
+    expect(await prefetch.follow('circle-2'), isTrue);
+    expect(await cache.watchStudents('acc-1', 'circle-2').first, isNotNull);
+
+    await prefetch.refresh();
+    expect(await cache.watchStudents('acc-1', 'circle-2').first, isNotNull);
+
+    prefetch
+      ..halt()
+      ..resume();
+    await prefetch.refresh();
+    expect(await cache.watchStudents('acc-1', 'circle-2').first, isNull);
+  });
+
   test('nothing is written once the account has changed', () async {
     final hold = Completer<void>();
     server.holdStudents = hold;

@@ -12,7 +12,7 @@ import '../../../core/validation/validators.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../auth/domain/auth_error.dart';
 import '../../auth/presentation/auth_error_message.dart';
-import 'widgets/account_form_layout.dart';
+import '../../../core/design/widgets/form_layout.dart';
 
 /// The account's name: one field, saved on the server. On success it
 /// says so and goes back; a failure drops the snackbar and keeps what was
@@ -79,7 +79,7 @@ class _EditNameScreenState extends State<EditNameScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final failure = _check.failure;
-    return AccountFormLayout(
+    return FormLayout(
       title: l10n.accountName,
       form: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

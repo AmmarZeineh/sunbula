@@ -2,12 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../app/di.dart';
-import '../../../core/design/widgets/arched_header.dart';
 import '../../../core/design/widgets/mihrab_tab_bar.dart';
 import '../../../core/time/damascus_clock.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../auth/domain/profile.dart';
 import '../../class_session/presentation/class_session_screen.dart';
+import '../../manager/presentation/circle_detail_screen.dart';
+import '../../manager/presentation/circle_form_screen.dart';
+import '../../manager/presentation/manager_home_screen.dart';
+import '../../manager/presentation/mosque_students_tab.dart';
+import '../../manager/presentation/needs_attention_screen.dart';
 import '../../mushaf/domain/mushaf_repository.dart';
 import '../../parent/presentation/child_screen.dart';
 import '../../parent/presentation/children_bloc.dart';
@@ -22,10 +26,9 @@ import 'role_tabs.dart';
 /// A role's home: its three tabs under the mihrab tab bar, opening on the
 /// raised center one.
 ///
-/// The tabs other than حسابي are filled in by the role's own screens; until
-/// then each shows its header alone. The teacher's الطلاب tab lists the
-/// circle's students; the parent's tabs show their [children] and their
-/// recitations. [onOpenStudent] opens a student's page (the app pushes it as
+/// The teacher's الطلاب tab lists the circle's students; the parent's tabs
+/// show their [children] and their recitations; the manager's show the
+/// mosque's circles and its students. [onOpenStudent] opens a student's page (the app pushes it as
 /// a route, so back returns here).
 class RoleShell extends StatefulWidget {
   const RoleShell({
@@ -64,10 +67,7 @@ class _RoleShellState extends State<RoleShell> {
         index: _current,
         children: [
           for (var i = 0; i < tabs.length; i++)
-            if (i == accountTab)
-              widget.account
-            else
-              _tab(context, i, tabs[i].label),
+            if (i == accountTab) widget.account else _tab(context, i),
         ],
       ),
       bottomNavigationBar: MihrabTabBar(
@@ -92,10 +92,13 @@ class _RoleShellState extends State<RoleShell> {
     );
   }
 
-  Widget _tab(BuildContext context, int index, String label) {
+  void _openStudent(String studentId, String name) =>
+      widget.onOpenStudent?.call(studentId, name);
+
+  Widget _tab(BuildContext context, int index) {
     final entry = widget.entry;
-    switch ((entry.role, index)) {
-      case (AppRole.teacher, roleHomeTab):
+    switch ((entry.role, index == roleHomeTab)) {
+      case (AppRole.teacher, true):
         return ClassSessionScreen(
           circleId: entry.scopeId,
           circleName: entry.title,
@@ -108,13 +111,13 @@ class _RoleShellState extends State<RoleShell> {
             ),
           ),
         );
-      case (AppRole.teacher, _):
+      case (AppRole.teacher, false):
         return CircleStudentsTab(
           circleId: entry.scopeId,
           circleName: entry.title,
           onOpenStudent: (id, name) => widget.onOpenStudent?.call(id, name),
         );
-      case (AppRole.guardian, roleHomeTab):
+      case (AppRole.guardian, true):
         final children = widget.children;
         if (children.length == 1) {
           return ChildScreen(child: children.single, embedded: true);
@@ -122,25 +125,46 @@ class _RoleShellState extends State<RoleShell> {
         return ChildrenScreen(
           onOpenChild: (id) => widget.onOpenStudent?.call(id, null),
         );
-      case (AppRole.guardian, _):
+      case (AppRole.guardian, false):
         return const GuardianRecitationsScreen();
-      default:
-        return _PendingTab(title: index == roleHomeTab ? entry.title : label);
+      case (AppRole.manager, true):
+        return ManagerHomeScreen(
+          mosqueId: entry.scopeId,
+          mosqueName: entry.title,
+          onOpenCircle: (circle) => Navigator.of(context).push<void>(
+            MaterialPageRoute(
+              builder: (_) => CircleDetailScreen(
+                mosqueId: entry.scopeId,
+                circleId: circle.circleId,
+                circleName: circle.name,
+                summary: circle,
+                onOpenStudent: _openStudent,
+              ),
+            ),
+          ),
+          onAddCircle: () => Navigator.of(context).push<void>(
+            MaterialPageRoute(
+              builder: (_) => CircleFormScreen.add(
+                mosqueId: entry.scopeId,
+                mosqueName: entry.title,
+              ),
+            ),
+          ),
+          onOpenAttention: (attention) => Navigator.of(context).push<void>(
+            MaterialPageRoute(
+              builder: (_) => NeedsAttentionScreen(
+                attention: attention,
+                onOpenStudent: _openStudent,
+              ),
+            ),
+          ),
+        );
+      case (AppRole.manager, false):
+        return MosqueStudentsTab(
+          mosqueId: entry.scopeId,
+          mosqueName: entry.title,
+          onOpenStudent: _openStudent,
+        );
     }
-  }
-}
-
-/// A tab whose screen has not been built yet: its header on the calm ground.
-class _PendingTab extends StatelessWidget {
-  const _PendingTab({required this.title});
-
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    return ListView(
-      padding: EdgeInsets.zero,
-      children: [ArchedHeader(title: title)],
-    );
   }
 }

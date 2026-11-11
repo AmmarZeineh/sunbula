@@ -55,4 +55,25 @@ abstract final class SunbulaIcons {
 
   /// Try again (`arrows-clockwise`).
   static const IconData retry = IconData(0xe094, fontFamily: _family);
+
+  /// Adds something new: a circle, a student, a guardian (`plus`).
+  static const IconData add = IconData(0xe3d4, fontFamily: _family);
+
+  /// Edits (`pencil-simple`).
+  static const IconData edit = IconData(0xe3b4, fontFamily: _family);
+
+  /// Swaps one for another, such as a circle's teacher (`arrows-left-right`).
+  static const IconData swap = IconData(0xe0a0, fontFamily: _family);
+
+  /// Searches (`magnifying-glass`).
+  static const IconData search = IconData(0xe30c, fontFamily: _family);
+
+  /// Copies to the clipboard (`copy`).
+  static const IconData copy = IconData(0xe1ca, fontFamily: _family);
+
+  /// Sends over WhatsApp (`whatsapp-logo`).
+  static const IconData whatsapp = IconData(0xe5d0, fontFamily: _family);
+
+  /// Takes a student in from another mosque (`user-plus`).
+  static const IconData receive = IconData(0xe4d0, fontFamily: _family);
 }
