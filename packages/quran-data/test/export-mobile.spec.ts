@@ -105,6 +105,21 @@ describe('buildMobileExport', () => {
     ]);
   });
 
+  it('lists the first ayah of each juz', () => {
+    const juz = dataset.ayahs.map((a) => a.juz);
+    expect(out.juz[0]).toEqual({ juz: 1, surah: 1, ayah: 1 });
+    expect(out.juz).toHaveLength(Math.max(...juz));
+  });
+
+  it('fails when the juz skip one or go back', () => {
+    const skipped = structuredClone(dataset);
+    skipped.ayahs = skipped.ayahs.map((a, i) => (i === 3 ? { ...a, juz: 3 } : a));
+    expect(() => buildMobileExport(skipped, layout, counts)).toThrow(/2:1 is in juz 3/);
+    const back = structuredClone(dataset);
+    back.ayahs = back.ayahs.map((a, i) => (i === 0 ? { ...a, juz: 2 } : a));
+    expect(() => buildMobileExport(back, layout, counts)).toThrow(/1:1 is in juz 2/);
+  });
+
   it('fails when a count differs from the expected one', () => {
     expect(() => buildMobileExport(dataset, layout, { ...counts, words: 14 })).toThrow(
       /13 words, expected 14/,
@@ -280,6 +295,13 @@ describeIf(existsSync(exportPath))('real mobile export (dist/mushaf-pages-v1.jso
     for (const l of lines) {
       expect(l.words.length > 0).toBe(l.type === 'ayah');
     }
+  });
+
+  it('has the 30 juz of the Madani mushaf, from 1:1 to 78:1', () => {
+    expect(real.juz.map((j) => j.juz)).toEqual(Array.from({ length: 30 }, (_, i) => i + 1));
+    expect(real.juz[0]).toEqual({ juz: 1, surah: 1, ayah: 1 });
+    expect(real.juz[1]).toEqual({ juz: 2, surah: 2, ayah: 142 });
+    expect(real.juz[29]).toEqual({ juz: 30, surah: 78, ayah: 1 });
   });
 
   it('page 1 is 8 lines opening with the surah name of Al-Fatiha', () => {

@@ -253,6 +253,25 @@ class OfflineCache extends DatabaseAccessor<AppDatabase>
                 : Cached(_list(row.studentsJson), row.fetchedAt),
           );
 
+  /// [studentId] (a `StudentDto`) from whichever cached circle has them, or
+  /// null when no cached circle does. With the student in more than one
+  /// (moved between two fetches), the newest fetch wins.
+  Future<Cached<Json>?> studentOf(String accountId, String studentId) async {
+    final rows =
+        await (select(cachedStudents)
+              ..where((t) => t.accountId.equals(accountId))
+              ..orderBy([(t) => OrderingTerm.desc(t.fetchedAt)]))
+            .get();
+    for (final row in rows) {
+      for (final student in _list(row.studentsJson)) {
+        if (student['id'] == studentId) {
+          return Cached(student, row.fetchedAt);
+        }
+      }
+    }
+    return null;
+  }
+
   /// [studentId]'s progress, or null when never fetched.
   Stream<Cached<Json>?> watchProgress(String accountId, String studentId) =>
       (select(cachedProgress)..where(

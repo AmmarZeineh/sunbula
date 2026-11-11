@@ -38,8 +38,16 @@ AccountRole? _roleOf(Object? value) => switch (value) {
       mosqueName: mosqueName,
       scheduleDays: List.unmodifiable(scheduleDays),
     ),
-  AdminAccountDtoRolesInnerOneOf3(:final studentId, :final studentName) =>
-    GuardianRole(studentId: studentId, studentName: studentName),
+  AdminAccountDtoRolesInnerOneOf3(
+    :final studentId,
+    :final studentName,
+    :final mosqueName,
+  ) =>
+    GuardianRole(
+      studentId: studentId,
+      studentName: studentName,
+      mosqueName: mosqueName,
+    ),
   // ADMIN, or a role this version of the app does not know yet.
   _ => null,
 };

@@ -81,14 +81,15 @@ Map<String, Object?> profileToJson(Profile p) => {
           'role': 'GUARDIAN',
           'studentId': role.studentId,
           'studentName': role.studentName,
+          'mosqueName': role.mosqueName,
         },
       },
   ],
 };
 
-/// Throws on a malformed value. The role summaries (counts, class days) are
-/// missing from profiles saved by older versions of the app; they read as
-/// unknown.
+/// Throws on a malformed value. The role summaries (counts, class days, a
+/// child's mosque) are missing from profiles saved by older versions of the
+/// app; they read as unknown.
 Profile profileFromJson(Map<String, Object?> json) => Profile(
   accountId: json['accountId']! as String,
   phone: json['phone']! as String,
@@ -114,6 +115,7 @@ Profile profileFromJson(Map<String, Object?> json) => Profile(
         'GUARDIAN' => GuardianRole(
           studentId: role['studentId']! as String,
           studentName: role['studentName']! as String,
+          mosqueName: role['mosqueName'] as String?,
         ),
         final other => throw FormatException('Unknown role $other'),
       },

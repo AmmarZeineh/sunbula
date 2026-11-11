@@ -80,6 +80,23 @@ void main() {
     expect(auth.signedOut, isFalse);
   });
 
+  test('a refused sign-out keeps the notifications', () async {
+    var before = 0;
+    final guarded = SignOut(
+      auth,
+      unsentCount: h.outbox.unsentCount,
+      clearAccountData: h.cache.clearAccount,
+      beforeSignOut: () async => before++,
+    );
+    await h.outbox.enqueue(
+      OutboxKind.attendance,
+      attendance([('r-1', 'student-1', 'PRESENT')]),
+    );
+
+    expect(await guarded(), isA<SignOutBlocked>());
+    expect(before, 0);
+  });
+
   test('sign out refused while a failed item exists', () async {
     h.server.script.add(FakeReply.error(400, 'RECORDED_AT_IN_FUTURE'));
     await h.outbox.enqueue(
@@ -139,12 +156,13 @@ void main() {
       _LoggingAuth(auth, log),
       unsentCount: h.outbox.unsentCount,
       clearAccountData: (id) async => log.add('clear $id'),
+      beforeSignOut: () async => log.add('before'),
       haltFetching: () => log.add('halt'),
       resumeFetching: () => log.add('resume'),
     );
 
     expect(await ordered(), isA<SignedOut>());
-    expect(log, ['halt', 'sign out', 'clear acc-1', 'resume']);
+    expect(log, ['before', 'halt', 'sign out', 'clear acc-1', 'resume']);
   });
 
   test('a cache that cannot be cleared is reported; sign-out still '
@@ -171,12 +189,13 @@ void main() {
       _FailingSignOutAuth(),
       unsentCount: h.outbox.unsentCount,
       clearAccountData: (id) async => log.add('clear $id'),
+      beforeSignOut: () async => log.add('before'),
       haltFetching: () => log.add('halt'),
       resumeFetching: () => log.add('resume'),
     );
 
     await expectLater(failing(), throwsA(isA<StateError>()));
-    expect(log, ['halt', 'resume']);
+    expect(log, ['before', 'halt', 'resume']);
   });
 }
 

@@ -72,6 +72,11 @@ line break with a printed Madani mushaf, page 582.
   pending.
 - Font licence is pending before any release; the mushaf fonts are test-only
   (see `assets/mushaf/fonts/`).
-- The juz number is not shown in the page header yet (the repository has no
-  juz data).
+- The juz number is not shown in the page header yet. The repository has
+  the juz data now (from the Tanzil-validated dataset).
+- Juz boundaries for the hafiz to confirm: in the dataset, juz 4 starts at
+  3:93, juz 7 at 5:82, juz 11 at 9:93 and juz 26 at 46:1, each part way down
+  its page (62, 121, 201, 502). Some printed Madani copies start juz 4 at
+  3:92 instead. The student record's juz arches count each of those pages
+  toward the juz starting on it, which gives the printed start pages.
 - The fallback ayah-end numbers on multi-digit ayahs are small (see above).

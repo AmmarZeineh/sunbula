@@ -29,7 +29,11 @@ void main() {
         activeCircleCount: 4,
         activeStudentCount: 52,
       ),
-      GuardianRole(studentId: 'student-1', studentName: 'أحمد'),
+      GuardianRole(
+        studentId: 'student-1',
+        studentName: 'أحمد',
+        mosqueName: 'مسجد النور',
+      ),
     ]);
     expect(h.storedTokens!.accessToken, 'access-1');
     expect(h.profiles.profile, same(profile));

@@ -34,6 +34,7 @@ class SignOut {
     this._repository, {
     required this.unsentCount,
     required this.clearAccountData,
+    this.beforeSignOut = _nothingAsync,
     this.haltFetching = _nothing,
     this.resumeFetching = _nothing,
     this.reportError = _ignore,
@@ -47,6 +48,11 @@ class SignOut {
   /// Removes what the phone keeps for the account [accountId] (its offline
   /// cache).
   final Future<void> Function(String accountId) clearAccountData;
+
+  /// Runs once the sign-out is allowed, while the session still works:
+  /// what must tell the server first (this phone stops getting the
+  /// account's notifications). It must not throw, and must not wait long.
+  final Future<void> Function() beforeSignOut;
 
   /// Stops background fetching from writing for the account (the offline
   /// prefetch), until [resumeFetching].
@@ -65,6 +71,7 @@ class SignOut {
       return SignOutResult.blocked(unsent: unsent);
     }
     final accountId = (await _repository.cachedProfile())?.accountId;
+    await beforeSignOut();
     haltFetching();
     try {
       await _repository.signOut();
@@ -83,6 +90,8 @@ class SignOut {
   }
 
   static void _nothing() {}
+
+  static Future<void> _nothingAsync() async {}
 
   static void _ignore(Object error, StackTrace stack) {}
 }

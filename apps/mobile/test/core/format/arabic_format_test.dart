@@ -33,6 +33,19 @@ void main() {
     });
   });
 
+  group('formatWeekdayDate, formatWeekday and formatMonthOf', () {
+    test('write the record row forms', () {
+      expect(formatWeekdayDate(LocalDate(2026, 11, 10)), 'الثلاثاء ١٠ نوفمبر');
+      expect(formatWeekday(LocalDate(2026, 11, 7)), 'السبت');
+      expect(formatMonthOf(DateTime.utc(2026, 9, 3, 10)), 'سبتمبر');
+    });
+
+    test('the month is the Damascus one', () {
+      // 22:00Z on 31 October is already 1 November in Damascus.
+      expect(formatMonthOf(DateTime.utc(2026, 10, 31, 22)), 'نوفمبر');
+    });
+  });
+
   group('formatTime', () {
     test('shows the Damascus wall-clock time with Arabic digits', () {
       // 13:05Z is 16:05 in Damascus (UTC+3).

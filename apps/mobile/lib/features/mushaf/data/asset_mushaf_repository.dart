@@ -61,6 +61,23 @@ final class AssetMushafRepository implements MushafRepository {
     return AyahRange(ayahsOnPage(from).first, ayahsOnPage(to).last);
   }
 
+  @override
+  int juzOf(AyahRef a) {
+    pageOf(a);
+    final starts = _data.juzStarts;
+    var juz = 1;
+    while (juz < starts.length && starts[juz] <= a) {
+      juz++;
+    }
+    return juz;
+  }
+
+  @override
+  AyahRef juzStart(int n) {
+    RangeError.checkValueInInterval(n, 1, _data.juzStarts.length, 'n');
+    return _data.juzStarts[n - 1];
+  }
+
   int _pageIndex(int number) {
     RangeError.checkValueInInterval(number, 1, _data.pages.length, 'page');
     return number - 1;
@@ -68,7 +85,13 @@ final class AssetMushafRepository implements MushafRepository {
 }
 
 final class _MushafData {
-  const _MushafData(this.pages, this.surahs, this.pageOfAyah, this.ayahsByPage);
+  const _MushafData(
+    this.pages,
+    this.surahs,
+    this.pageOfAyah,
+    this.ayahsByPage,
+    this.juzStarts,
+  );
 
   final List<MushafPage> pages;
   final List<Surah> surahs;
@@ -76,11 +99,15 @@ final class _MushafData {
 
   /// Index 0 is page 1.
   final List<List<AyahRef>> ayahsByPage;
+
+  /// Index 0 is juz 1.
+  final List<AyahRef> juzStarts;
 }
 
 const int _pageCount = 604;
 const int _surahCount = 114;
 const int _ayahCount = 6236;
+const int _juzCount = 30;
 
 const Map<String, MushafLineType> _lineTypes = {
   'ayah': MushafLineType.ayah,
@@ -104,6 +131,14 @@ _MushafData _parse(String json) {
         s['ayahCount'] as int,
         s['startPage'] as int,
       ),
+  ];
+  final juzStarts = [
+    for (final (i, j)
+        in (root['juz'] as List<dynamic>).cast<Map<String, dynamic>>().indexed)
+      if (j['juz'] == i + 1)
+        AyahRef(j['surah'] as int, j['ayah'] as int)
+      else
+        throw FormatException('Juz out of order', j),
   ];
   final pageOfAyah = {
     for (final a
@@ -144,10 +179,12 @@ _MushafData _parse(String json) {
 
   if (pages.length != _pageCount ||
       surahs.length != _surahCount ||
-      pageOfAyah.length != _ayahCount) {
+      pageOfAyah.length != _ayahCount ||
+      juzStarts.length != _juzCount) {
     throw FormatException(
-      'Expected $_pageCount pages, $_surahCount surahs and $_ayahCount ayahs; '
-      'got ${pages.length}, ${surahs.length} and ${pageOfAyah.length}',
+      'Expected $_pageCount pages, $_surahCount surahs, $_ayahCount ayahs '
+      'and $_juzCount juz; got ${pages.length}, ${surahs.length}, '
+      '${pageOfAyah.length} and ${juzStarts.length}',
     );
   }
   return _MushafData(
@@ -155,6 +192,7 @@ _MushafData _parse(String json) {
     List.unmodifiable(surahs),
     Map.unmodifiable(pageOfAyah),
     List.unmodifiable(ayahsByPage),
+    List.unmodifiable(juzStarts),
   );
 }
 

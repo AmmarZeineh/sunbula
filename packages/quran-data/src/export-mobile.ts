@@ -58,6 +58,8 @@ export interface MobileMushaf {
   version: MushafDataset['version'];
   /** `startPage`: the page of the surah's first ayah (its name line may end the page before). */
   surahs: { number: number; nameAr: string; ayahCount: number; startPage: number }[];
+  /** The first ayah of each juz, in order (juz 1 opens at 1:1). */
+  juz: { juz: number; surah: number; ayah: number }[];
   /** `page`: the page of the ayah's first word. */
   ayahs: { surah: number; ayah: number; page: number }[];
   pages: MobilePage[];
@@ -178,15 +180,36 @@ export function buildMobileExport(
     return { surah: a.surah, ayah: a.ayah, page };
   });
 
+  const juz = juzStarts(ds, issues);
+
   if (issues.length > 0) {
     throw new Error(`Mobile export failed:\n  ${issues.join('\n  ')}`);
   }
   return {
     version: ds.version,
     surahs,
+    juz,
     ayahs,
     pages: [...pages.values()].sort((a, b) => a.page - b.page),
   };
+}
+
+/**
+ * The first ayah of each juz, from the juz the verified dataset gives every ayah (checked there
+ * against the Tanzil metadata). Juz run 1, 2, … in mushaf order without a gap or a return.
+ */
+function juzStarts(ds: MushafDataset, issues: string[]): MobileMushaf['juz'] {
+  const starts: MobileMushaf['juz'] = [];
+  for (const a of ds.ayahs) {
+    const last = starts.at(-1);
+    if (last?.juz === a.juz) continue;
+    if (a.juz !== (last?.juz ?? 0) + 1) {
+      issues.push(`ayah ${a.surah}:${a.ayah} is in juz ${a.juz} after juz ${last?.juz ?? 'none'}`);
+      continue;
+    }
+    starts.push({ juz: a.juz, surah: a.surah, ayah: a.ayah });
+  }
+  return starts;
 }
 
 /**
@@ -271,6 +294,7 @@ export function serializeMobile(m: MobileMushaf): string {
         startPage: s.startPage,
       })),
     ],
+    ['juz', m.juz.map((j) => ({ juz: j.juz, surah: j.surah, ayah: j.ayah }))],
     ['ayahs', m.ayahs.map((a) => ({ surah: a.surah, ayah: a.ayah, page: a.page }))],
     ['pages', m.pages.map((p) => ({ page: p.page, lines: p.lines.map(line) }))],
   ];

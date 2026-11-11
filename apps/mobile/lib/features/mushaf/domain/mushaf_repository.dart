@@ -20,4 +20,10 @@ abstract interface class MushafRepository {
 
   /// From the first ayah of page [from] to the last ayah of page [to].
   AyahRange rangeOfPages(int from, int to);
+
+  /// The juz (1 to 30) [a] is in.
+  int juzOf(AyahRef a);
+
+  /// The first ayah of juz [n] (1 to 30).
+  AyahRef juzStart(int n);
 }

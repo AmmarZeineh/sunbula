@@ -13,6 +13,7 @@ import 'package:sunbula/features/roles/presentation/role_chooser_screen.dart';
 
 import '../features/auth/auth_harness.dart';
 import '../features/class_session/presentation/class_session_fakes.dart';
+import '../features/student_record/presentation/student_record_fakes.dart';
 
 Future<void> pumpApp(WidgetTester tester, AuthBloc bloc) async {
   await tester.pumpWidget(SunbulaApp(authBloc: bloc..add(const AuthStarted())));
@@ -227,6 +228,11 @@ void main() {
   testWidgets('a cold start with one stored role opens its home', (
     tester,
   ) async {
+    registerStudentRecordFakes(
+      FakeStudentRecordRepository()
+        ..records['student-1'] = omarRecord(id: 'student-1', name: 'أحمد'),
+      mushaf: FakeMushaf(),
+    );
     final h = AuthHarness(server: FakeAuthServer(roles: [guardianRole]));
     await signInOutsideTheApp(tester, h);
 
