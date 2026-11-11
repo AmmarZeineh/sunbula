@@ -17,6 +17,7 @@ import 'package:sunbula/core/errors/failure_kind.dart';
 
 import '../../../features/auth/auth_harness.dart';
 import '../../../helpers/golden_harness.dart';
+import '../../../helpers/tolerant_goldens.dart';
 
 const _goldens = '../../../goldens';
 
@@ -32,6 +33,10 @@ Widget _page({required Widget body}) => Scaffold(
 );
 
 void main() {
+  // The veil's blur and the failure view's shadow rasterize a few pixels
+  // differently on CI's x86_64 than on arm64.
+  useTolerantGoldens('test/core/design/feedback/feedback_golden_test.dart');
+
   for (final scale in kTextScales) {
     final tag = scaleTag(scale);
 
