@@ -7,6 +7,7 @@ import 'package:sunbula/features/mushaf/data/asset_mushaf_repository.dart';
 import 'package:sunbula/features/roles/presentation/role_shell.dart';
 
 import '../../../helpers/golden_harness.dart';
+import '../../account/account_fakes.dart';
 import '../../student_record/presentation/student_record_fakes.dart';
 
 const _goldens = '../../../goldens';
@@ -67,11 +68,11 @@ void main() {
       RepaintBoundary(
         child: RoleShell(
           entry: _entries[2],
-          name: 'خالد',
-          canSwitchRole: true,
-          signOutBlocked: true,
-          onSwitchRole: () {},
-          onSignOut: () {},
+          account: idleAccountScreen(
+            entry: _entries[2],
+            name: 'خالد',
+            canSwitchRole: true,
+          ),
         ),
       ),
       textScale: 1,

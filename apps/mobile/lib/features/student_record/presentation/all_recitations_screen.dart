@@ -15,7 +15,7 @@ import 'all_recitations_bloc.dart';
 import 'recitation_detail_screen.dart';
 import 'record_error_message.dart';
 import 'record_refresh.dart';
-import 'widgets/header_back_button.dart';
+import '../../../core/design/widgets/header_back_button.dart';
 import 'widgets/recitation_rows.dart';
 import 'widgets/recitation_text.dart';
 

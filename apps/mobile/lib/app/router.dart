@@ -5,7 +5,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/design/feedback/sunbula_snackbar.dart';
+import '../features/account/presentation/account_screen.dart';
 import '../features/auth/domain/auth_error.dart';
+import '../features/auth/domain/change_password.dart';
 import '../features/auth/domain/profile.dart';
 import '../features/auth/presentation/auth_bloc.dart';
 import '../features/auth/presentation/auth_error_message.dart';
@@ -20,6 +22,7 @@ import '../features/roles/presentation/sign_out_refused_listener.dart';
 import '../features/student_record/presentation/recitation_detail_screen.dart';
 import '../features/student_record/presentation/student_record_screen.dart';
 import '../l10n/app_localizations.dart';
+import 'di.dart';
 import 'launch_screen.dart';
 
 /// The app's top-level locations.
@@ -210,34 +213,64 @@ class _HomePage extends StatelessWidget {
     return SignOutRefusedListener(
       child: BlocBuilder<AuthBloc, AuthState>(
         builder: (context, state) => switch (state) {
-          AuthSignedIn(
-            :final profile,
-            :final roles,
-            :final active?,
-            :final signOutBlockedBy,
-          ) =>
+          AuthSignedIn(:final profile, :final roles, :final active?) =>
             RoleShell(
               // A new role starts again on its home tab.
               key: ValueKey(active),
               entry: active,
-              name: profile.fullName,
-              canSwitchRole: roles.needsChoice,
-              signOutBlocked: signOutBlockedBy != null,
+              account: AccountScreen(
+                name: profile.fullName,
+                phone: profile.phone,
+                entry: active,
+                mosqueName: _mosqueOf(profile, active),
+                canSwitchRole: roles.needsChoice,
+                onSwitchRole: () =>
+                    context.read<AuthBloc>().add(const RoleSwitchRequested()),
+                onSignOut: () =>
+                    context.read<AuthBloc>().add(const SignOutRequested()),
+                onRename: (fullName) {
+                  final done = Completer<AuthError?>();
+                  context.read<AuthBloc>().add(
+                    NameChangeRequested(fullName, done: done),
+                  );
+                  return done.future;
+                },
+                onChangePassword: ({required current, required next}) =>
+                    sl<ChangePassword>()(current: current, next: next),
+              ),
               children: [
                 for (final role in profile.roles)
                   if (role is GuardianRole) role,
               ],
               onOpenStudent: (id, name) =>
                   context.push<void>(AppRoutes.student(id), extra: name),
-              onSwitchRole: () =>
-                  context.read<AuthBloc>().add(const RoleSwitchRequested()),
-              onSignOut: () =>
-                  context.read<AuthBloc>().add(const SignOutRequested()),
             ),
           _ => const LaunchScreen(),
         },
       ),
     );
+  }
+}
+
+/// The mosque of the role in use: the manager's own, the teacher's
+/// circle's, or a parent's children's when they share one.
+String? _mosqueOf(Profile profile, RoleEntry active) {
+  switch (active.role) {
+    case AppRole.manager:
+      return active.title;
+    case AppRole.teacher:
+      for (final role in profile.roles) {
+        if (role is TeacherRole && role.circleId == active.scopeId) {
+          return role.mosqueName;
+        }
+      }
+      return null;
+    case AppRole.guardian:
+      final mosques = {
+        for (final role in profile.roles)
+          if (role is GuardianRole) role.mosqueName,
+      };
+      return mosques.length == 1 ? mosques.single : null;
   }
 }
 

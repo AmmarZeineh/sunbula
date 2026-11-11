@@ -22,7 +22,7 @@ import '../domain/student_record_repository.dart';
 import 'record_error_message.dart';
 import 'record_refresh.dart';
 import 'recitation_detail_bloc.dart';
-import 'widgets/header_back_button.dart';
+import '../../../core/design/widgets/header_back_button.dart';
 import 'widgets/recitation_text.dart';
 
 /// One recitation as its pages with the mistakes (m-parent.html "The page

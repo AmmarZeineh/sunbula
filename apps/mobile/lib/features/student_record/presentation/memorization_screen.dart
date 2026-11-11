@@ -10,7 +10,7 @@ import '../../mushaf/domain/mushaf_repository.dart';
 import '../domain/student_record.dart';
 import '../domain/surah_status.dart';
 import 'memorization_bloc.dart';
-import 'widgets/header_back_button.dart';
+import '../../../core/design/widgets/header_back_button.dart';
 import 'widgets/hatch.dart';
 import 'widgets/juz_arch.dart';
 

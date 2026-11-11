@@ -45,6 +45,15 @@ class FakeAuthRepository implements AuthRepository {
   }) => throw UnimplementedError();
 
   @override
+  Future<AuthOutcome> rename(String fullName) => throw UnimplementedError();
+
+  @override
+  Future<AuthOutcome> changePassword({
+    required String current,
+    required String next,
+  }) => throw UnimplementedError();
+
+  @override
   Stream<void> get sessionEnded => const Stream.empty();
 }
 

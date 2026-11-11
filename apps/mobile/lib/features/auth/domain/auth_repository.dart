@@ -25,6 +25,21 @@ abstract interface class AuthRepository {
   /// changed (signed out, or signed in again) while it was loading.
   Future<AuthOutcome> refreshProfile();
 
+  /// Names the account [fullName] (as typed; the server trims it) and saves
+  /// the profile the server answers with, unless the session changed
+  /// meanwhile.
+  Future<AuthOutcome> rename(String fullName);
+
+  /// Replaces the password. The server then ends every session of the
+  /// account, this one included, so the phone signs in again with [next]
+  /// to keep working; if that fails (offline), the session ends when its
+  /// access expires and the person signs in with the new password. Succeeds
+  /// with the saved profile.
+  Future<AuthOutcome> changePassword({
+    required String current,
+    required String next,
+  });
+
   /// Forgets the session on the phone, then tells the server (best effort:
   /// signing out works offline).
   Future<void> signOut();

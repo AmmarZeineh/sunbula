@@ -8,7 +8,8 @@ export 'arched_band.dart' show ArchedHeaderPatternPainter;
 /// The signature header: a deep-green band with a faint gold pattern of
 /// 8-point stars and an arched lower edge.
 ///
-/// It holds the screen [title], an optional [subtitle] line, a [trailing]
+/// It holds the screen [title], an optional [subtitle] line, an optional
+/// [leading] mark before them, a [trailing]
 /// control on the left (in right-to-left) and the screen's context
 /// [children] below, such as the offline pill. Children are laid out in a
 /// column 12 pt under the title and carry their own spacing between them.
@@ -21,12 +22,17 @@ class ArchedHeader extends StatelessWidget {
     super.key,
     required this.title,
     this.subtitle,
+    this.leading,
     this.trailing,
     this.children = const [],
   });
 
   final String title;
   final String? subtitle;
+
+  /// Before the title (on the right in right-to-left), such as the
+  /// account's monogram.
+  final Widget? leading;
   final Widget? trailing;
   final List<Widget> children;
 
@@ -34,6 +40,7 @@ class ArchedHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final subtitle = this.subtitle;
     final trailing = this.trailing;
+    final leading = this.leading;
     final topInset = MediaQuery.paddingOf(context).top;
     return ArchedBand(
       child: Padding(
@@ -48,8 +55,14 @@ class ArchedHeader extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: leading == null
+                  ? CrossAxisAlignment.start
+                  : CrossAxisAlignment.center,
               children: [
+                if (leading != null) ...[
+                  leading,
+                  const SizedBox(width: SunbulaSpace.md),
+                ],
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,

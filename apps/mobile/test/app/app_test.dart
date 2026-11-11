@@ -11,6 +11,7 @@ import 'package:sunbula/features/auth/presentation/sign_in_screen.dart';
 import 'package:sunbula/features/roles/presentation/no_role_screen.dart';
 import 'package:sunbula/features/roles/presentation/role_chooser_screen.dart';
 
+import '../features/account/account_fakes.dart';
 import '../features/auth/auth_harness.dart';
 import '../features/class_session/presentation/class_session_fakes.dart';
 import '../features/student_record/presentation/student_record_fakes.dart';
@@ -42,7 +43,10 @@ Future<void> signInOutsideTheApp(WidgetTester tester, AuthHarness h) =>
 
 void main() {
   // The teacher's home is the class screen, which looks its services up.
-  setUp(registerClassSessionFakes);
+  setUp(() {
+    registerClassSessionFakes();
+    registerAccountFakes();
+  });
 
   testWidgets('opens right-to-left in Arabic on sign-in when signed out', (
     tester,

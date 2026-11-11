@@ -76,6 +76,21 @@ final class AuthSignedIn extends AuthState {
 
   AuthSignedIn withProfileStale(bool stale) => _copy(profileStale: stale);
 
+  /// The same session, role and sign-out state, under [fullName].
+  AuthSignedIn withName(String? fullName) => AuthSignedIn(
+    profile: Profile(
+      accountId: profile.accountId,
+      phone: profile.phone,
+      fullName: fullName,
+      roles: profile.roles,
+    ),
+    roles: roles,
+    active: active,
+    signOutBlockedBy: signOutBlockedBy,
+    signOutRefusals: signOutRefusals,
+    profileStale: profileStale,
+  );
+
   /// The same session and choice on a fresh [profile] and [roles]; what the
   /// person was told about sign-out stays.
   AuthSignedIn refreshedAs(AuthSignedIn fresh) => AuthSignedIn(

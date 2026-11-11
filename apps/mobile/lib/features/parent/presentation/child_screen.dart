@@ -23,7 +23,7 @@ import '../../student_record/presentation/record_refresh.dart';
 import '../../student_record/presentation/student_record_bloc.dart';
 import '../../student_record/presentation/widgets/attendance_squares.dart';
 import '../../student_record/presentation/widgets/grade_label.dart';
-import '../../student_record/presentation/widgets/header_back_button.dart';
+import '../../../core/design/widgets/header_back_button.dart';
 import '../../student_record/presentation/widgets/recitation_rows.dart';
 import '../../student_record/presentation/widgets/recitation_text.dart';
 import '../../student_record/presentation/widgets/record_shimmer.dart';

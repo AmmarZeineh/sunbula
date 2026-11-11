@@ -20,12 +20,16 @@ import '../core/sync/sync_engine.dart';
 import '../core/sync/sync_errors.dart';
 import '../core/sync/sync_triggers.dart';
 import '../core/time/damascus_clock.dart';
+import '../features/account/data/outbox_unsent_records.dart';
+import '../features/account/domain/unsent_records.dart';
 import '../features/auth/data/auth_repository_impl.dart';
 import '../features/auth/data/profile_store.dart';
 import '../features/auth/domain/auth_repository.dart';
+import '../features/auth/domain/change_password.dart';
 import '../features/auth/domain/redeem_invite.dart';
 import '../features/auth/domain/profile.dart';
 import '../features/auth/domain/refresh_profile.dart';
+import '../features/auth/domain/rename_account.dart';
 import '../features/auth/domain/restore_session.dart';
 import '../features/auth/domain/sign_in.dart';
 import '../features/auth/domain/sign_out.dart';
@@ -110,6 +114,7 @@ Future<void> configureDependencies({bool pushAvailable = true}) async {
         redeemInvite: RedeemInvite(sl()),
         restoreSession: RestoreSession(sl()),
         refreshProfile: RefreshProfile(sl()),
+        renameAccount: RenameAccount(sl()),
         signOut: SignOut(
           sl(),
           unsentCount: sl<OutboxRepository>().unsentCount,
@@ -131,6 +136,7 @@ Future<void> configureDependencies({bool pushAvailable = true}) async {
         clock: DamascusClock(),
       ),
     )
+    ..registerLazySingleton<ChangePassword>(() => ChangePassword(sl()))
     ..registerSingleton<SyncEngine>(
       SyncEngine(
         outbox: sl(),
@@ -140,6 +146,14 @@ Future<void> configureDependencies({bool pushAvailable = true}) async {
         connectivity: sl(),
         sessionValid: () async => await sl<TokenStore>().read() != null,
         sessionAlive: sl<SessionAlive>().confirmed,
+      ),
+    )
+    ..registerLazySingleton<UnsentRecords>(
+      () => OutboxUnsentRecords(
+        outbox: sl(),
+        cache: sl(),
+        account: sl(),
+        sendNow: sl<SyncEngine>().sendNow,
       ),
     )
     ..registerSingleton<PrefetchService>(
