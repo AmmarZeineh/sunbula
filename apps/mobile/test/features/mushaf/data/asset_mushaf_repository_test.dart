@@ -37,6 +37,24 @@ void main() {
       repository = await AssetMushafRepository.load();
     });
 
+    test('knows the juz of every ayah, 30 of them', () {
+      expect(repository.juzStart(1), const AyahRef(1, 1));
+      expect(repository.juzStart(2), const AyahRef(2, 142));
+      expect(repository.juzStart(30), const AyahRef(78, 1));
+      expect(repository.juzOf(const AyahRef(1, 1)), 1);
+      expect(repository.juzOf(const AyahRef(2, 141)), 1);
+      expect(repository.juzOf(const AyahRef(2, 142)), 2);
+      expect(repository.juzOf(const AyahRef(77, 50)), 29);
+      expect(repository.juzOf(const AyahRef(78, 1)), 30);
+      expect(repository.juzOf(const AyahRef(114, 6)), 30);
+      for (var n = 1; n <= 30; n++) {
+        expect(repository.juzOf(repository.juzStart(n)), n);
+      }
+      expect(() => repository.juzStart(0), throwsRangeError);
+      expect(() => repository.juzStart(31), throwsRangeError);
+      expect(() => repository.juzOf(const AyahRef(1, 8)), throwsArgumentError);
+    });
+
     test('page 1 has 8 lines with a surah_name first', () async {
       final page = await repository.page(1);
 

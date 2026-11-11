@@ -18,6 +18,12 @@ import 'package:sunbula/features/mushaf/domain/surah.dart';
 /// A mushaf that knows only the surah names the class screens print.
 class FakeMushaf implements MushafRepository {
   @override
+  int juzOf(AyahRef a) => throw UnimplementedError();
+
+  @override
+  AyahRef juzStart(int n) => throw UnimplementedError();
+
+  @override
   Surah surah(int n) => switch (n) {
     78 => const Surah(78, 'النبأ', 40, 582),
     80 => const Surah(80, 'عبس', 42, 585),

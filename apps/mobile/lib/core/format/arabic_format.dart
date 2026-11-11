@@ -20,6 +20,30 @@ String formatDate(LocalDate date) => _arabicDigits(
   ).format(DateTime.utc(date.year, date.month, date.day)),
 );
 
+/// Weekday, day and month without the comma: الثلاثاء ١٠ نوفمبر (the form
+/// the record's rows use).
+String formatWeekdayDate(LocalDate date) => _arabicDigits(
+  DateFormat(
+    'EEEE d MMMM',
+    _locale,
+  ).format(DateTime.utc(date.year, date.month, date.day)),
+);
+
+/// The weekday alone: السبت.
+String formatWeekday(LocalDate date) => DateFormat(
+  'EEEE',
+  _locale,
+).format(DateTime.utc(date.year, date.month, date.day));
+
+/// The month alone, by the Damascus date of [instant]: سبتمبر.
+String formatMonthOf(DateTime instant) {
+  final local = damascusTime(instant);
+  return DateFormat(
+    'MMMM',
+    _locale,
+  ).format(DateTime.utc(local.year, local.month));
+}
+
 /// The Damascus wall-clock time of [instant], in 12-hour form: ٤:٠٥ م.
 String formatTime(DateTime instant) =>
     _arabicDigits(DateFormat('h:mm a', _locale).format(damascusTime(instant)));

@@ -115,17 +115,27 @@ bool _sameDays(List<int>? a, List<int>? b) {
 
 /// A parent of [studentName].
 final class GuardianRole extends AccountRole {
-  const GuardianRole({required this.studentId, required this.studentName});
+  const GuardianRole({
+    required this.studentId,
+    required this.studentName,
+    this.mosqueName,
+  });
 
   final String studentId;
   final String studentName;
+
+  /// The mosque the child attends; null when unknown (a profile saved by an
+  /// older version of the app, or a child with no mosque).
+  final String? mosqueName;
 
   @override
   bool operator ==(Object other) =>
       other is GuardianRole &&
       other.studentId == studentId &&
-      other.studentName == studentName;
+      other.studentName == studentName &&
+      other.mosqueName == mosqueName;
 
   @override
-  int get hashCode => Object.hash(GuardianRole, studentId, studentName);
+  int get hashCode =>
+      Object.hash(GuardianRole, studentId, studentName, mosqueName);
 }

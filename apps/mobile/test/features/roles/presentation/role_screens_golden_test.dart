@@ -3,9 +3,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sunbula/features/roles/domain/role_set.dart';
 import 'package:sunbula/features/roles/presentation/no_role_screen.dart';
 import 'package:sunbula/features/roles/presentation/role_chooser_screen.dart';
+import 'package:sunbula/features/mushaf/data/asset_mushaf_repository.dart';
 import 'package:sunbula/features/roles/presentation/role_shell.dart';
 
 import '../../../helpers/golden_harness.dart';
+import '../../student_record/presentation/student_record_fakes.dart';
 
 const _goldens = '../../../goldens';
 
@@ -31,6 +33,10 @@ const _entries = [
 ];
 
 void main() {
+  // Read outside the test's fake clock, where reading the asset never ends.
+  late AssetMushafRepository mushaf;
+  setUpAll(() async => mushaf = await AssetMushafRepository.load());
+
   for (final scale in kTextScales) {
     testWidgets('role chooser at text scale $scale', (tester) async {
       await pumpPhone(
@@ -55,6 +61,7 @@ void main() {
   }
 
   testWidgets('parent shell on the account tab', (tester) async {
+    registerStudentRecordFakes(FakeStudentRecordRepository(), mushaf: mushaf);
     await pumpPhone(
       tester,
       RepaintBoundary(

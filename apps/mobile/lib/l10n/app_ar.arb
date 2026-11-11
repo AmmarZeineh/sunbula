@@ -1150,5 +1150,405 @@
         "type": "String"
       }
     }
+  },
+  "recordJoin": "{first}، {second}",
+  "@recordJoin": {
+    "description": "Joins two parts of a detail line, such as the date and the pages.",
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      }
+    }
+  },
+  "recordPagesOf": "صفحة من {total}",
+  "@recordPagesOf": {
+    "description": "Approved mockup m-record.html: Under the big page count of the progress card. [total] is 604 in Eastern Arabic digits.",
+    "placeholders": {
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "recordMemorizationDetails": "تفاصيل الحفظ",
+  "@recordMemorizationDetails": {
+    "description": "Approved mockup m-record.html: Progress card link to the memorization screen."
+  },
+  "recordLegendApp": "سمّعها في التطبيق",
+  "@recordLegendApp": {
+    "description": "Approved mockup m-record.html: Progress bar key: memorized by reciting in the app."
+  },
+  "recordLegendPaper": "من الورقة",
+  "@recordLegendPaper": {
+    "description": "Approved mockup m-record.html: Progress bar key and juz/surah label: memorized before the app, from the paper sheet."
+  },
+  "recordSurahCount": "{count, plural, =0{لا سور} =1{سورة واحدة} =2{سورتان} few{{number} سور} many{{number} سورة} other{{number} سورة}}",
+  "@recordSurahCount": {
+    "description": "Approved mockup m-record.html: Surahs memorized completely (the mockup shows ٥٠ سورة). [number] is [count] in Eastern Arabic digits. The other forms are provisional.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "recordJuzFull": "{count, plural, =0{لا أجزاء كاملة} =1{جزء كامل} =2{جزءان كاملان} few{{number} أجزاء كاملة} many{{number} جزءًا كاملًا} other{{number} جزء كامل}}",
+  "@recordJuzFull": {
+    "description": "Approved mockup m-record.html: Whole juz memorized (the mockup shows جزءان كاملان). [number] is [count] in Eastern Arabic digits. The other forms are provisional.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "recordJuzPartialOne": "بعض الجزء {juz}",
+  "@recordJuzPartialOne": {
+    "description": "Approved mockup m-record.html: The one juz that is only partly memorized (the mockup shows بعض الجزء ٢٨). [juz] is in Eastern Arabic digits.",
+    "placeholders": {
+      "juz": {
+        "type": "String"
+      }
+    }
+  },
+  "recordJuzPartialMany": "{count, plural, =2{بعض جزأين} few{بعض {number} أجزاء} many{بعض {number} جزءًا} other{بعض {number} جزء}}",
+  "@recordJuzPartialMany": {
+    "description": "Provisional: not in a mockup. Several juz that are only partly memorized. [number] is [count] in Eastern Arabic digits.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "recordJuzJoin": "{first} و{second}",
+  "@recordJuzJoin": {
+    "description": "Approved mockup m-record.html: Joins the whole-juz part and the partial-juz part of the progress summary.",
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      }
+    }
+  },
+  "recordNothingMemorized": "لم يُسجَّل حفظ بعد",
+  "@recordNothingMemorized": {
+    "description": "Provisional: not in a mockup. Progress summary when nothing is memorized yet."
+  },
+  "recordLatestRecitations": "آخر التسميعات",
+  "@recordLatestRecitations": {
+    "description": "Approved mockup m-record.html: Section title above the latest recitations."
+  },
+  "recordAll": "الكل",
+  "@recordAll": {
+    "description": "Approved mockup m-record.html: Link to the list of every recitation."
+  },
+  "recordAttendanceTitle": "الحضور هذا الشهر",
+  "@recordAttendanceTitle": {
+    "description": "Approved mockup m-record.html: Section title above the month's attendance squares."
+  },
+  "recordAttendedOf": "{attended} من {total}",
+  "@recordAttendedOf": {
+    "description": "Approved mockup m-record.html: Classes attended of the month's classes, in Eastern Arabic digits, such as ٧ من ٨.",
+    "placeholders": {
+      "attended": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "recordSince": "منذ {month}",
+  "@recordSince": {
+    "description": "Approved mockup m-record.html: Header subtitle: since the month the student was added. [month] is the month name.",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "recordRangeSameSurah": "{surah} {from} إلى {to}",
+  "@recordRangeSameSurah": {
+    "description": "Approved mockup m-record.html: A recited range inside one surah, such as النبإ ١ إلى ٤٠. Ayah numbers are in Eastern Arabic digits.",
+    "placeholders": {
+      "surah": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "recordRangeOneAyah": "{surah} {ayah}",
+  "@recordRangeOneAyah": {
+    "description": "Provisional: not in a mockup. A recited range of one ayah.",
+    "placeholders": {
+      "surah": {
+        "type": "String"
+      },
+      "ayah": {
+        "type": "String"
+      }
+    }
+  },
+  "recordRangeCrossSurah": "{fromSurah} {fromAyah} إلى {toSurah} {toAyah}",
+  "@recordRangeCrossSurah": {
+    "description": "Provisional: not in a mockup. A recited range that crosses surahs. Ayah numbers are in Eastern Arabic digits.",
+    "placeholders": {
+      "fromSurah": {
+        "type": "String"
+      },
+      "fromAyah": {
+        "type": "String"
+      },
+      "toSurah": {
+        "type": "String"
+      },
+      "toAyah": {
+        "type": "String"
+      }
+    }
+  },
+  "recordPagesCount": "{count, plural, =0{لا صفحات} =1{صفحة} =2{صفحتان} few{{number} صفحات} many{{number} صفحة} other{{number} صفحة}}",
+  "@recordPagesCount": {
+    "description": "Approved mockup m-record.html: Pages a recitation covers (the mockup shows صفحة and صفحتان). [number] is [count] in Eastern Arabic digits. The zero form is provisional.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "recordMistakesCount": "{count, plural, =0{بلا أخطاء} =1{خطأ واحد} =2{خطآن} few{{number} أخطاء} many{{number} خطأً} other{{number} خطأ}}",
+  "@recordMistakesCount": {
+    "description": "Approved mockup m-record.html: Mistakes of a recitation (the mockup shows ٣ أخطاء and خطأ واحد). [number] is [count] in Eastern Arabic digits. The zero and two forms are provisional.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "recordUnsent": "بانتظار الإرسال",
+  "@recordUnsent": {
+    "description": "Provisional: not in a mockup. Marks a recitation still on the phone, in a record row."
+  },
+  "recordNoRecitations": "لا تسميعات بعد",
+  "@recordNoRecitations": {
+    "description": "Provisional: not in a mockup. Where the recitations would be, when there are none."
+  },
+  "recordHistoryActive": "ما زال مسجّلًا في سنبلة",
+  "@recordHistoryActive": {
+    "description": "Provisional: not in a mockup. Status line of a student who attended this mosque before and is still enrolled somewhere."
+  },
+  "recordHistoryInactive": "غير مسجّل حاليًا",
+  "@recordHistoryInactive": {
+    "description": "Provisional: not in a mockup. Status line of a student who attended this mosque before and is not enrolled now."
+  },
+  "recordBack": "رجوع",
+  "@recordBack": {
+    "description": "Provisional: not in a mockup. Screen reader label of the header back button."
+  },
+  "feedbackWhenToday": "اليوم {time}",
+  "@feedbackWhenToday": {
+    "description": "Provisional: not in a mockup. The time of the saved copy, when it is from today, for آخر تحديث. [time] is the time in Eastern Arabic digits.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "feedbackWhenOn": "{date} {time}",
+  "@feedbackWhenOn": {
+    "description": "Provisional: not in a mockup. The day and time of the saved copy, when it is not from today, for آخر تحديث.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "memorizationTitle": "الحفظ",
+  "@memorizationTitle": {
+    "description": "Approved mockup m-record.html: Title of the memorization detail screen."
+  },
+  "memorizationSubtitle": "{name}، {pages} صفحة",
+  "@memorizationSubtitle": {
+    "description": "Approved mockup m-record.html: Memorization header subtitle: the student and how many pages. [pages] is in Eastern Arabic digits.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "pages": {
+        "type": "String"
+      }
+    }
+  },
+  "memorizationJuzTitle": "الأجزاء",
+  "@memorizationJuzTitle": {
+    "description": "Approved mockup m-record.html: Section title above the thirty juz."
+  },
+  "memorizationJuzHint": "اضغط على جزء لترى سوره",
+  "@memorizationJuzHint": {
+    "description": "Approved mockup m-record.html: Hint beside the juz title."
+  },
+  "memorizationJuzHeading": "الجزء {juz}",
+  "@memorizationJuzHeading": {
+    "description": "Approved mockup m-record.html: Title of the card listing a juz's surahs. [juz] is in Eastern Arabic digits.",
+    "placeholders": {
+      "juz": {
+        "type": "String"
+      }
+    }
+  },
+  "memorizationJuzPages": "{full} من {total} صفحة",
+  "@memorizationJuzPages": {
+    "description": "Approved mockup m-record.html: Pages memorized of a juz's pages, in Eastern Arabic digits, such as ٨ من ٢٠ صفحة.",
+    "placeholders": {
+      "full": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "memorizationSurahFull": "محفوظة",
+  "@memorizationSurahFull": {
+    "description": "Approved mockup m-record.html: A surah memorized completely."
+  },
+  "memorizationSurahRepeat": "يُعاد التسميع",
+  "@memorizationSurahRepeat": {
+    "description": "Approved mockup m-record.html: A surah not complete whose newest recitation was graded repeat."
+  },
+  "memorizationSurahPartial": "بعضها محفوظ",
+  "@memorizationSurahPartial": {
+    "description": "Provisional: not in a mockup. A surah memorized in part (the mockup shows نصفها, which is not always true)."
+  },
+  "memorizationSurahNone": "لم تُحفظ بعد",
+  "@memorizationSurahNone": {
+    "description": "Provisional: not in a mockup. A surah with nothing memorized."
+  },
+  "allRecitationsTitle": "كل التسميعات",
+  "@allRecitationsTitle": {
+    "description": "Provisional: not in a mockup. Title of the list of every recitation of a student."
+  },
+  "recitationDetailTitle": "تسميع {name}",
+  "@recitationDetailTitle": {
+    "description": "Approved mockup m-parent.html: Title of the page with the mistakes. [name] is the student's first name.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "recitationDetailTitleNoName": "تسميع",
+  "@recitationDetailTitleNoName": {
+    "description": "Provisional: not in a mockup. Title of the page with the mistakes while the student's name is unknown."
+  },
+  "recitationDetailPrevious": "السابقة",
+  "@recitationDetailPrevious": {
+    "description": "Approved mockup m-parent.html: Button: the recitation's previous page."
+  },
+  "recitationDetailNext": "التالية",
+  "@recitationDetailNext": {
+    "description": "Approved mockup m-parent.html: Button: the recitation's next page."
+  },
+  "recitationDetailPageOf": "صفحة {n} من {total}",
+  "@recitationDetailPageOf": {
+    "description": "Approved mockup m-parent.html: Position among the recitation's pages, in Eastern Arabic digits.",
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "recitationDetailNoMistakes": "لا أخطاء في هذه الصفحة",
+  "@recitationDetailNoMistakes": {
+    "description": "Provisional: not in a mockup. Key under the page when it has no marked mistakes."
+  },
+  "childTodayTitle": "تسميع اليوم",
+  "@childTodayTitle": {
+    "description": "Approved mockup m-parent.html: Label of the lifted card with today's recitation."
+  },
+  "childTeacherNote": "ملاحظة الأستاذ",
+  "@childTeacherNote": {
+    "description": "Approved mockup m-parent.html: Label above the teacher's note on today's recitation."
+  },
+  "childViewPage": "عرض الصفحة والأخطاء",
+  "@childViewPage": {
+    "description": "Approved mockup m-parent.html: Button: open the page with the mistakes."
+  },
+  "childPagesLabel": "صفحة محفوظة",
+  "@childPagesLabel": {
+    "description": "Approved mockup m-parent.html: Label under the child's memorized page count."
+  },
+  "childAttendanceLabel": "حضور هذا الشهر",
+  "@childAttendanceLabel": {
+    "description": "Approved mockup m-parent.html: Label under the child's attended-of-classes count."
+  },
+  "childEarlierRecitations": "تسميعات سابقة",
+  "@childEarlierRecitations": {
+    "description": "Approved mockup m-parent.html: Section title above the earlier recitations."
+  },
+  "childrenRecitedMale": "سمّع اليوم",
+  "@childrenRecitedMale": {
+    "description": "Approved mockup m-parent.html: Today line of a boy who recited today."
+  },
+  "childrenRecitedFemale": "سمّعت اليوم",
+  "@childrenRecitedFemale": {
+    "description": "Approved mockup m-parent.html: Today line of a girl who recited today."
+  },
+  "childrenRecitedNeutral": "تسميع اليوم",
+  "@childrenRecitedNeutral": {
+    "description": "Provisional: not in a mockup. Today line of a child whose gender is unknown who recited today."
+  },
+  "childrenAbsentMale": "غاب اليوم",
+  "@childrenAbsentMale": {
+    "description": "Approved mockup m-parent.html: Today line of a boy who was absent today."
+  },
+  "childrenAbsentFemale": "غابت اليوم",
+  "@childrenAbsentFemale": {
+    "description": "Approved mockup m-parent.html: Today line of a girl who was absent today."
+  },
+  "childrenAbsentNeutral": "غياب اليوم",
+  "@childrenAbsentNeutral": {
+    "description": "Provisional: not in a mockup. Today line of a child whose gender is unknown who was absent today."
+  },
+  "childrenLastRecitation": "آخر تسميع: {range}",
+  "@childrenLastRecitation": {
+    "description": "Approved mockup m-parent.html: Today line of a child with no class today: the last recitation.",
+    "placeholders": {
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "childrenNoRecitation": "لا تسميع بعد",
+  "@childrenNoRecitation": {
+    "description": "Provisional: not in a mockup. Today line of a child with no recitation yet."
   }
 }

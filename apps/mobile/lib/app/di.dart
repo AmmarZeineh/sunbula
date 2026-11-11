@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:get_it/get_it.dart';
@@ -23,6 +24,7 @@ import '../features/auth/data/auth_repository_impl.dart';
 import '../features/auth/data/profile_store.dart';
 import '../features/auth/domain/auth_repository.dart';
 import '../features/auth/domain/redeem_invite.dart';
+import '../features/auth/domain/profile.dart';
 import '../features/auth/domain/refresh_profile.dart';
 import '../features/auth/domain/restore_session.dart';
 import '../features/auth/domain/sign_in.dart';
@@ -37,9 +39,17 @@ import '../features/mushaf/presentation/renderer/mushaf_page_renderer.dart';
 import '../features/mushaf/presentation/renderer/mushaf_renderers.dart';
 import '../features/mushaf/presentation/renderer/page_font_loader.dart';
 import '../features/mushaf/presentation/renderer/renderer_config.dart';
+import '../features/notifications/data/api_device_registry.dart';
+import '../features/notifications/data/firebase_push_messaging.dart';
+import '../features/notifications/data/no_push_messaging.dart';
+import '../features/notifications/domain/device_registration.dart';
+import '../features/notifications/domain/push_ports.dart';
+import '../features/notifications/domain/push_target.dart';
 import '../features/recitation/data/recitation_repository_impl.dart';
 import '../features/recitation/domain/recitation_repository.dart';
 import '../features/roles/presentation/l10n_role_copy.dart';
+import '../features/student_record/data/student_record_repository_impl.dart';
+import '../features/student_record/domain/student_record_repository.dart';
 import '../l10n/app_localizations.dart';
 
 /// The app's service locator.
@@ -47,7 +57,9 @@ final GetIt sl = GetIt.instance;
 
 /// Registers the app's dependencies. Each feature adds its registrations here
 /// as it lands.
-Future<void> configureDependencies() async {
+/// [pushAvailable] is false when Firebase could not start: the app runs
+/// without push notifications.
+Future<void> configureDependencies({bool pushAvailable = true}) async {
   final db = AppDatabase.onDevice();
   final connectivity = PlatformConnectivityWatcher();
   sl
@@ -78,6 +90,20 @@ Future<void> configureDependencies() async {
       OutboxRepository(db: db, account: sl()),
     )
     ..registerSingleton<OfflineCache>(OfflineCache(db))
+    ..registerSingleton<PushMessaging>(
+      pushAvailable
+          ? FirebasePushMessaging()
+          : NoPushMessaging(
+              Platform.isIOS ? DevicePlatform.ios : DevicePlatform.android,
+            ),
+    )
+    ..registerSingleton<DeviceRegistration>(
+      DeviceRegistration(
+        push: sl(),
+        registry: ApiDeviceRegistry(sl()),
+        report: reportSyncError,
+      ),
+    )
     ..registerSingleton<AuthBloc>(
       AuthBloc(
         signIn: SignIn(sl()),
@@ -88,6 +114,8 @@ Future<void> configureDependencies() async {
           sl(),
           unsentCount: sl<OutboxRepository>().unsentCount,
           clearAccountData: sl<OfflineCache>().clearAccount,
+          // The server is told while the session still works.
+          beforeSignOut: sl<DeviceRegistration>().signingOut,
           // Registered below; looked up when a sign-out runs.
           haltFetching: () => sl<PrefetchService>().halt(),
           resumeFetching: () => sl<PrefetchService>().resume(),
@@ -150,9 +178,60 @@ Future<void> configureDependencies() async {
         clock: DamascusClock(),
         mushaf: sl.getAsync<MushafRepository>(),
       ),
+    )
+    ..registerLazySingleton<StudentRecordRepository>(
+      () => StudentRecordRepositoryImpl(
+        api: sl(),
+        cache: sl(),
+        outbox: sl(),
+        account: sl(),
+        clock: DamascusClock(),
+        mushaf: sl.getAsync<MushafRepository>(),
+      ),
     );
   await connectivity.start();
   await _startOfflineSync();
+  _startPushRegistration();
+}
+
+/// Keeps this phone's push token registered for the signed-in guardian, and
+/// tries a failed registration again when the connection comes back or the
+/// app returns to the foreground.
+void _startPushRegistration() {
+  final registration = sl<DeviceRegistration>()..start();
+  final auth = sl<AuthBloc>();
+  String? guardianAccount(AuthState state) => switch (state) {
+    AuthSignedIn(:final profile)
+        when profile.roles.any((role) => role is GuardianRole) =>
+      profile.accountId,
+    _ => null,
+  };
+  // These subscriptions and the lifecycle listener live as long as the app.
+  unawaited(registration.accountChanged(guardianAccount(auth.state)));
+  auth.stream
+      .map(guardianAccount)
+      .distinct()
+      .listen((account) => unawaited(registration.accountChanged(account)));
+  sl<ConnectivityWatcher>().changes
+      .where((online) => online)
+      .listen((_) => unawaited(registration.retry()));
+  AppLifecycleListener(onResume: () => unawaited(registration.retry()));
+}
+
+/// The notifications the user taps, the one that launched the app first,
+/// for the app to open (the ones it cannot read are left out).
+Stream<PushTarget> pushTaps() async* {
+  final push = sl<PushMessaging>();
+  try {
+    if (await push.launchData() case final data?) {
+      if (PushTarget.fromData(data) case final target?) {
+        yield target;
+      }
+    }
+  } catch (error, stack) {
+    reportSyncError(error, stack, 'while reading the launching notification');
+  }
+  yield* push.tapped.map(PushTarget.fromData).where((t) => t != null).cast();
 }
 
 /// Ties the queue and the cache to the session and the app's life: the

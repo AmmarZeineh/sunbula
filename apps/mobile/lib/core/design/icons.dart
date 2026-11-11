@@ -35,6 +35,12 @@ abstract final class SunbulaIcons {
   /// Onward, in right-to-left: points left (`caret-left`).
   static const IconData forward = IconData(0xe138, fontFamily: _family);
 
+  /// Back, in right-to-left: points right (`caret-right`).
+  static const IconData back = IconData(0xe13a, fontFamily: _family);
+
+  /// A grade's star (`star`).
+  static const IconData star = IconData(0xe46a, fontFamily: _family);
+
   /// No connection (`wifi-slash`).
   static const IconData noSignal = IconData(0xe4f2, fontFamily: _family);
 

@@ -22,6 +22,12 @@ import '../../../helpers/fake_http_adapter.dart';
 /// Al-Baqarah 2:1–5 is page 2, 2:6 on is page 3.
 class FakeMushaf implements MushafRepository {
   @override
+  int juzOf(AyahRef a) => throw UnimplementedError();
+
+  @override
+  AyahRef juzStart(int n) => throw UnimplementedError();
+
+  @override
   int pageOf(AyahRef a) => a.surah == 2 && a.ayah <= 5 ? 2 : 3;
 
   @override

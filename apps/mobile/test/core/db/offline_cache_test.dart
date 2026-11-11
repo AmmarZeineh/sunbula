@@ -210,4 +210,24 @@ void main() {
     expect(await cache.watchStudents('acc-2', 'circle-1').first, isNull);
     expect(await cache.watchProgress('acc-2', 'student-2').first, isNull);
   });
+
+  test('finds a student in whichever circle has them, newest first', () async {
+    await cache.saveCircle(
+      'acc-1',
+      snapshot(circleId: 'circle-1', students: const ['student-1']),
+      fetchedAt: fetched,
+    );
+    final later = fetched.add(const Duration(hours: 1));
+    await cache.saveCircle(
+      'acc-1',
+      snapshot(circleId: 'circle-2', students: const ['student-1']),
+      fetchedAt: later,
+    );
+
+    final found = await cache.studentOf('acc-1', 'student-1');
+    expect(found!.value['fullName'], 'طالب student-1');
+    expect(found.fetchedAt, later, reason: 'moved: the newest fetch wins');
+    expect(await cache.studentOf('acc-1', 'student-9'), isNull);
+    expect(await cache.studentOf('acc-2', 'student-1'), isNull);
+  });
 }

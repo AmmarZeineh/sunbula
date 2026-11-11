@@ -6,14 +6,19 @@ import 'package:go_router/go_router.dart';
 
 import '../core/design/feedback/sunbula_snackbar.dart';
 import '../features/auth/domain/auth_error.dart';
+import '../features/auth/domain/profile.dart';
 import '../features/auth/presentation/auth_bloc.dart';
 import '../features/auth/presentation/auth_error_message.dart';
 import '../features/auth/presentation/redeem_invite_screen.dart';
 import '../features/auth/presentation/sign_in_screen.dart';
+import '../features/parent/presentation/child_screen.dart';
+import '../features/roles/domain/role_set.dart';
 import '../features/roles/presentation/no_role_screen.dart';
 import '../features/roles/presentation/role_chooser_screen.dart';
 import '../features/roles/presentation/role_shell.dart';
 import '../features/roles/presentation/sign_out_refused_listener.dart';
+import '../features/student_record/presentation/recitation_detail_screen.dart';
+import '../features/student_record/presentation/student_record_screen.dart';
 import '../l10n/app_localizations.dart';
 import 'launch_screen.dart';
 
@@ -29,6 +34,20 @@ abstract final class AppRoutes {
 
   /// The home of the role in use.
   static const String home = '/home';
+
+  /// A student's page: the record, or the child's page for their parent.
+  /// Under [home], so back returns to it.
+  static String student(String studentId) =>
+      '$home/student/${Uri.encodeComponent(studentId)}';
+
+  /// A student's recitation, as a notification opens it.
+  static String studentRecitation(String studentId, String recitationId) =>
+      '${student(studentId)}/recitation/${Uri.encodeComponent(recitationId)}';
+
+  /// A student's attendance, as an absence notification opens it: the
+  /// child's page, which shows this month's attendance.
+  static String studentAttendance(String studentId) =>
+      '${student(studentId)}/attendance';
 }
 
 /// Where the session [state] sends someone who is at [location], or null to
@@ -94,6 +113,30 @@ GoRouter createRouter(AuthBloc bloc, {required Listenable refresh}) => GoRouter(
     GoRoute(
       path: AppRoutes.home,
       builder: (context, state) => const _HomePage(),
+      // Siblings, not nested in each other: each is one page above the home.
+      routes: [
+        GoRoute(
+          path: 'student/:id',
+          builder: (context, state) => _StudentPage(
+            studentId: state.pathParameters['id']!,
+            studentName: state.extra as String?,
+          ),
+        ),
+        GoRoute(
+          path: 'student/:id/attendance',
+          builder: (context, state) => _StudentPage(
+            studentId: state.pathParameters['id']!,
+            studentName: state.extra as String?,
+          ),
+        ),
+        GoRoute(
+          path: 'student/:id/recitation/:rid',
+          builder: (context, state) => _RecitationPage(
+            studentId: state.pathParameters['id']!,
+            recitationId: state.pathParameters['rid']!,
+          ),
+        ),
+      ],
     ),
   ],
 );
@@ -180,6 +223,12 @@ class _HomePage extends StatelessWidget {
               name: profile.fullName,
               canSwitchRole: roles.needsChoice,
               signOutBlocked: signOutBlockedBy != null,
+              children: [
+                for (final role in profile.roles)
+                  if (role is GuardianRole) role,
+              ],
+              onOpenStudent: (id, name) =>
+                  context.push<void>(AppRoutes.student(id), extra: name),
               onSwitchRole: () =>
                   context.read<AuthBloc>().add(const RoleSwitchRequested()),
               onSignOut: () =>
@@ -187,6 +236,73 @@ class _HomePage extends StatelessWidget {
             ),
           _ => const LaunchScreen(),
         },
+      ),
+    );
+  }
+}
+
+/// The role in use, and the student among the guardian's children with
+/// [studentId], if it is a parent and there is one.
+({RoleEntry? active, GuardianRole? child}) _viewerOf(
+  AuthState state,
+  String studentId,
+) => switch (state) {
+  AuthSignedIn(:final profile, :final active) => (
+    active: active,
+    child: active?.role == AppRole.guardian
+        ? profile.roles
+              .whereType<GuardianRole>()
+              .where((role) => role.studentId == studentId)
+              .firstOrNull
+        : null,
+  ),
+  _ => (active: null, child: null),
+};
+
+/// A student's page: their child's page for their parent, otherwise the
+/// record the teacher or manager sees.
+class _StudentPage extends StatelessWidget {
+  const _StudentPage({required this.studentId, required this.studentName});
+
+  final String studentId;
+  final String? studentName;
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<AuthBloc, AuthState>(
+      builder: (context, state) {
+        final viewer = _viewerOf(state, studentId);
+        if (viewer.child case final child?) {
+          return ChildScreen(child: child);
+        }
+        return StudentRecordScreen(
+          studentId: studentId,
+          studentName: studentName,
+          circleName: viewer.active?.role == AppRole.teacher
+              ? viewer.active?.title
+              : null,
+        );
+      },
+    );
+  }
+}
+
+/// A recitation's page with the mistakes, as a notification opens it.
+class _RecitationPage extends StatelessWidget {
+  const _RecitationPage({required this.studentId, required this.recitationId});
+
+  final String studentId;
+  final String recitationId;
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<AuthBloc, AuthState>(
+      builder: (context, state) => RecitationDetailScreen(
+        studentId: studentId,
+        recitationId: recitationId,
+        // A parent's child is known by name already; for anyone else the
+        // screen looks the name up.
+        studentName: _viewerOf(state, studentId).child?.studentName,
       ),
     );
   }

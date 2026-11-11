@@ -26,7 +26,12 @@ void main() {
         mosqueName: 'مسجد النور',
         scheduleDays: [0, 2, 4],
       ),
-      GuardianRole(studentId: 's1', studentName: 'أحمد'),
+      GuardianRole(
+        studentId: 's1',
+        studentName: 'أحمد',
+        mosqueName: 'مسجد النور',
+      ),
+      GuardianRole(studentId: 's2', studentName: 'سارة'),
     ],
   );
 
@@ -39,6 +44,35 @@ void main() {
     expect(read.phone, profile.phone);
     expect(read.fullName, isNull);
     expect(read.roles, profile.roles);
+  });
+
+  test('a child without a mosque name reads back without one', () async {
+    await SecureProfileStore().write(profile);
+
+    final read = await SecureProfileStore().read();
+
+    expect((read!.roles[2] as GuardianRole).mosqueName, 'مسجد النور');
+    expect((read.roles[3] as GuardianRole).mosqueName, isNull);
+  });
+
+  test('a stored guardian saved before the mosque name was kept reads it '
+      'as unknown', () async {
+    FlutterSecureStorage.setMockInitialValues({
+      SecureProfileStore.storageKey: jsonEncode({
+        'accountId': 'account-1',
+        'phone': '+963944123456',
+        'fullName': null,
+        'roles': [
+          {'role': 'GUARDIAN', 'studentId': 's1', 'studentName': 'أحمد'},
+        ],
+      }),
+    });
+
+    final read = await SecureProfileStore().read();
+
+    expect(read!.roles, const [
+      GuardianRole(studentId: 's1', studentName: 'أحمد'),
+    ]);
   });
 
   test('clear forgets it', () async {

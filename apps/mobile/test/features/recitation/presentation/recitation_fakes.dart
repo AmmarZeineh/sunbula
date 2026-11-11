@@ -65,6 +65,12 @@ class FakeRecitationRepository implements RecitationRepository {
 /// A mushaf that delegates to a real one, with pages the test can hold back
 /// or fail.
 class SteeredMushaf implements MushafRepository {
+  @override
+  int juzOf(AyahRef a) => throw UnimplementedError();
+
+  @override
+  AyahRef juzStart(int n) => throw UnimplementedError();
+
   SteeredMushaf(this._real);
 
   final MushafRepository _real;
