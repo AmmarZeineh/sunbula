@@ -162,4 +162,76 @@ void main() {
     expect((outcome as AuthFailed).error, const AuthSessionChanged());
     expect(h.profiles.profile, isNull);
   });
+
+  group('account changes', () {
+    test('renaming saves the profile the server answers with', () async {
+      final h = AuthHarness();
+      await h.repository.signIn(phone: '0944', password: 'secret-123');
+
+      final outcome = await h.repository.rename('خالد العلي');
+
+      expect((outcome as AuthSucceeded).profile.fullName, 'خالد العلي');
+      expect(h.profiles.profile!.fullName, 'خالد العلي');
+      expect(h.server.calls.last, 'PATCH /api/v1/me');
+      expect(h.server.bodies.last, {'fullName': 'خالد العلي'});
+    });
+
+    test('a rename offline changes nothing', () async {
+      final h = AuthHarness();
+      await h.repository.signIn(phone: '0944', password: 'secret-123');
+      h.server.offline = true;
+
+      final outcome = await h.repository.rename('خالد العلي');
+
+      expect((outcome as AuthFailed).error, const AuthOffline());
+      expect(h.profiles.profile!.fullName, 'خالد');
+    });
+
+    test('a changed password signs in again with it, keeping the phone '
+        'signed in', () async {
+      final h = AuthHarness();
+      await h.repository.signIn(phone: '0944', password: 'secret-123');
+
+      final outcome = await h.repository.changePassword(
+        current: 'secret-123',
+        next: 'new-secret-9',
+      );
+
+      expect(outcome, isA<AuthSucceeded>());
+      expect(h.server.calls.sublist(2), [
+        'POST /api/v1/me/password',
+        'POST /api/v1/auth/login',
+      ]);
+      expect(h.server.bodies[2], {
+        'currentPassword': 'secret-123',
+        'newPassword': 'new-secret-9',
+      });
+      expect(h.server.bodies[3], {
+        'phone': '+963944123456',
+        'password': 'new-secret-9',
+      });
+      expect(h.storedTokens!.accessToken, 'access-2');
+    });
+
+    test('a wrong current password is refused and keeps the session', () async {
+      final h = AuthHarness();
+      await h.repository.signIn(phone: '0944', password: 'secret-123');
+      h.server.passwordError = 'INVALID_CREDENTIALS';
+      var ended = 0;
+      h.expiry.expired.listen((_) => ended++);
+
+      final outcome = await h.repository.changePassword(
+        current: 'wrong-pass',
+        next: 'new-secret-9',
+      );
+
+      expect(
+        (outcome as AuthFailed).error,
+        const AuthRefused('INVALID_CREDENTIALS'),
+      );
+      expect(h.storedTokens!.accessToken, 'access-1');
+      await pumpEventQueue();
+      expect(ended, 0, reason: 'not a session that ended');
+    });
+  });
 }

@@ -1550,5 +1550,112 @@
   "childrenNoRecitation": "لا تسميع بعد",
   "@childrenNoRecitation": {
     "description": "Provisional: not in a mockup. Today line of a child with no recitation yet."
+  },
+  "accountUnsentCount": "{count, plural, =1{سجل واحد لم يُرسل} =2{سجلان لم يُرسلا} few{{number} سجلات لم تُرسل} many{{number} سجلًا لم يُرسل} other{{number} سجل لم يُرسل}}",
+  "@accountUnsentCount": {
+    "description": "Approved mockup m-last.html: The gold card on the account screen (the mockup shows ٣ سجلات لم تُرسل). [number] is [count] in Eastern Arabic digits. The one, two, many and other forms are provisional.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "accountSendNow": "إرسال الآن",
+  "@accountSendNow": {
+    "description": "Approved mockup m-last.html: Button on the unsent card that sends the records at once."
+  },
+  "accountSendsAutomatically": "تُرسل تلقائيًا عند الاتصال بالإنترنت",
+  "@accountSendsAutomatically": {
+    "description": "Approved mockup m-last.html: Line under the unsent count."
+  },
+  "accountRefusedTitle": "سجل لم يُقبل: {what}",
+  "@accountRefusedTitle": {
+    "description": "Approved mockup m-last.html: A record the server refused; [what] names it.",
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "accountRefusedRecitation": "تسميع {name}",
+  "@accountRefusedRecitation": {
+    "description": "Approved mockup m-last.html: What a refused recitation is, with the student name.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "accountRefusedRecitationUnnamed": "تسميع",
+  "@accountRefusedRecitationUnnamed": {
+    "description": "Provisional: not in a mockup. A refused recitation whose student the phone cannot name."
+  },
+  "accountRefusedAttendance": "حضور {date}",
+  "@accountRefusedAttendance": {
+    "description": "Provisional: not in a mockup. A refused attendance sheet, with its class day.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "accountRefusedAttendanceUndated": "حضور",
+  "@accountRefusedAttendanceUndated": {
+    "description": "Provisional: not in a mockup. A refused attendance sheet without a readable day."
+  },
+  "accountRetry": "أعد المحاولة",
+  "@accountRetry": {
+    "description": "Approved mockup m-last.html: Retry of a refused record."
+  },
+  "accountSending": "جارٍ الإرسال",
+  "@accountSending": {
+    "description": "Provisional: not in a mockup. The arch veil while unsent records are sent."
+  },
+  "accountChangePassword": "تغيير كلمة المرور",
+  "@accountChangePassword": {
+    "description": "Approved mockup m-last.html: Account row, and the title of its screen."
+  },
+  "accountMosque": "المسجد",
+  "@accountMosque": {
+    "description": "Approved mockup m-last.html: Account row naming the mosque of the role in use."
+  },
+  "accountName": "الاسم",
+  "@accountName": {
+    "description": "Provisional: not in a mockup. Account row that opens the name screen, and that screen's field."
+  },
+  "accountNameUnset": "أضف اسمك",
+  "@accountNameUnset": {
+    "description": "Provisional: not in a mockup. Value of the name row while the account has no name."
+  },
+  "accountSave": "حفظ",
+  "@accountSave": {
+    "description": "Provisional: not in a mockup. Save button of the name and password screens."
+  },
+  "accountSaving": "جارٍ الحفظ",
+  "@accountSaving": {
+    "description": "Provisional: not in a mockup. The arch veil while the name or password is saved."
+  },
+  "accountNameSaved": "تم حفظ الاسم",
+  "@accountNameSaved": {
+    "description": "Provisional: not in a mockup. Success snackbar after a rename."
+  },
+  "accountCurrentPassword": "كلمة المرور الحالية",
+  "@accountCurrentPassword": {
+    "description": "Provisional: not in a mockup. Field of the change-password screen."
+  },
+  "accountNewPassword": "كلمة المرور الجديدة",
+  "@accountNewPassword": {
+    "description": "Provisional: not in a mockup. Field of the change-password screen."
+  },
+  "accountPasswordChanged": "تم تغيير كلمة المرور",
+  "@accountPasswordChanged": {
+    "description": "Provisional: not in a mockup. Success snackbar after the password changed."
+  },
+  "accountCurrentPasswordWrong": "كلمة المرور الحالية غير صحيحة.",
+  "@accountCurrentPasswordWrong": {
+    "description": "Provisional: not in a mockup. Snackbar when the current password given to change it is wrong."
   }
 }

@@ -9,8 +9,16 @@ import 'package:sunbula/features/roles/domain/role_set.dart';
 import 'package:sunbula/features/roles/presentation/role_shell.dart';
 
 import '../../../helpers/golden_harness.dart';
+import '../../account/account_fakes.dart';
 import '../../class_session/presentation/class_session_fakes.dart';
 import '../../recitation/presentation/recitation_fakes.dart';
+
+const _entry = RoleEntry(
+  role: AppRole.teacher,
+  scopeId: 'circle-1',
+  title: 'حلقة الفجر',
+  hint: '',
+);
 
 void main() {
   late AssetMushafRepository mushaf;
@@ -30,17 +38,8 @@ void main() {
       await pumpPhone(
         tester,
         RoleShell(
-          entry: const RoleEntry(
-            role: AppRole.teacher,
-            scopeId: 'circle-1',
-            title: 'حلقة الفجر',
-            hint: '',
-          ),
-          name: 'المعلم',
-          canSwitchRole: false,
-          signOutBlocked: false,
-          onSwitchRole: () {},
-          onSignOut: () {},
+          entry: _entry,
+          account: idleAccountScreen(entry: _entry, name: 'المعلم'),
         ),
         textScale: 1,
         height: 690,

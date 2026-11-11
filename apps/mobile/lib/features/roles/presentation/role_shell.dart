@@ -17,7 +17,6 @@ import '../../recitation/presentation/recitation_screen.dart';
 import '../../student_record/domain/student_record_repository.dart';
 import '../../student_record/presentation/circle_students_tab.dart';
 import '../domain/role_set.dart';
-import 'account_tab.dart';
 import 'role_tabs.dart';
 
 /// A role's home: its three tabs under the mihrab tab bar, opening on the
@@ -32,21 +31,15 @@ class RoleShell extends StatefulWidget {
   const RoleShell({
     super.key,
     required this.entry,
-    required this.name,
-    required this.canSwitchRole,
-    required this.signOutBlocked,
-    required this.onSwitchRole,
-    required this.onSignOut,
+    required this.account,
     this.children = const [],
     this.onOpenStudent,
   });
 
   final RoleEntry entry;
-  final String? name;
-  final bool canSwitchRole;
-  final bool signOutBlocked;
-  final VoidCallback onSwitchRole;
-  final VoidCallback onSignOut;
+
+  /// The حسابي tab, the same for every role.
+  final Widget account;
 
   /// A parent's children; empty for the other roles.
   final List<GuardianRole> children;
@@ -72,14 +65,7 @@ class _RoleShellState extends State<RoleShell> {
         children: [
           for (var i = 0; i < tabs.length; i++)
             if (i == accountTab)
-              AccountTab(
-                name: widget.name,
-                entry: widget.entry,
-                canSwitchRole: widget.canSwitchRole,
-                signOutBlocked: widget.signOutBlocked,
-                onSwitchRole: widget.onSwitchRole,
-                onSignOut: widget.onSignOut,
-              )
+              widget.account
             else
               _tab(context, i, tabs[i].label),
         ],

@@ -47,6 +47,15 @@ final class ProfileRefreshRequested extends AuthEvent {
   final Completer<AuthError?>? done;
 }
 
+/// The account screen's name: rename the account [fullName]. [done]
+/// completes once the attempt is over, with why it failed, or null.
+final class NameChangeRequested extends AuthEvent {
+  const NameChangeRequested(this.fullName, {this.done});
+
+  final String fullName;
+  final Completer<AuthError?>? done;
+}
+
 /// The person picked [entry] on the role chooser.
 final class RoleChosen extends AuthEvent {
   const RoleChosen(this.entry);

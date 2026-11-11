@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/design/icons.dart';
-import '../../../../core/design/tokens.dart';
-import '../../../../l10n/app_localizations.dart';
+import '../../../l10n/app_localizations.dart';
+import '../icons.dart';
+import '../tokens.dart';
 
 /// The back button of an arched header (the mockups' bordered square with a
 /// pale-gold arrow), for the header's trailing slot. The tap target is 48 pt

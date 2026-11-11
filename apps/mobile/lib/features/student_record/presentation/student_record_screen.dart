@@ -21,7 +21,7 @@ import 'record_error_message.dart';
 import 'record_refresh.dart';
 import 'student_record_bloc.dart';
 import 'widgets/attendance_squares.dart';
-import 'widgets/header_back_button.dart';
+import '../../../core/design/widgets/header_back_button.dart';
 import 'widgets/progress_card.dart';
 import 'widgets/recitation_rows.dart';
 import 'widgets/recitation_text.dart';

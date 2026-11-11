@@ -9,6 +9,7 @@ import 'package:sunbula/core/time/damascus_clock.dart';
 import 'package:sunbula/features/auth/data/auth_repository_impl.dart';
 import 'package:sunbula/features/auth/domain/redeem_invite.dart';
 import 'package:sunbula/features/auth/domain/refresh_profile.dart';
+import 'package:sunbula/features/auth/domain/rename_account.dart';
 import 'package:sunbula/features/auth/domain/restore_session.dart';
 import 'package:sunbula/features/auth/domain/sign_in.dart';
 import 'package:sunbula/features/auth/domain/sign_out.dart';
@@ -85,6 +86,12 @@ class FakeAuthServer {
   /// The account `GET /me` describes.
   String accountId = 'account-1';
 
+  /// Its name; `PATCH /me` sets it.
+  String fullName = 'خالد';
+
+  /// When set, `POST /me/password` fails (401) with this code.
+  String? passwordError;
+
   /// When set, the next `GET /me` waits for it before answering (with the
   /// account and roles of the moment it was asked).
   Completer<void>? holdNextMe;
@@ -119,17 +126,27 @@ class FakeAuthServer {
             ? FakeReply(201, _pair())
             : FakeReply.error(401, redeemError!),
       '/api/v1/auth/logout' => const FakeReply(204),
+      '/api/v1/me/password' =>
+        passwordError == null
+            ? const FakeReply(204)
+            : FakeReply.error(401, passwordError!),
+      '/api/v1/me' when request.method == 'PATCH' => _rename(request.data),
       '/api/v1/me' when meError != null => FakeReply.error(500, meError!),
       '/api/v1/me' => await _me(),
       _ => FakeReply.error(404, 'ROUTE_NOT_FOUND'),
     };
   }
 
+  Future<FakeReply> _rename(Object? body) async {
+    fullName = (body! as Map)['fullName'] as String;
+    return _me();
+  }
+
   Future<FakeReply> _me() async {
     final reply = FakeReply(200, {
       'accountId': accountId,
       'phone': '+963944123456',
-      'fullName': 'خالد',
+      'fullName': fullName,
       'roles': roles,
     });
     final hold = holdNextMe;
@@ -177,6 +194,7 @@ class AuthHarness {
     redeemInvite: RedeemInvite(repository),
     restoreSession: RestoreSession(repository),
     refreshProfile: RefreshProfile(repository),
+    renameAccount: RenameAccount(repository),
     signOut: SignOut(
       repository,
       unsentCount: () async => unsent,

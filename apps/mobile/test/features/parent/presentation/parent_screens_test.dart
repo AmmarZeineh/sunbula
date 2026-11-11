@@ -15,6 +15,7 @@ import 'package:sunbula/features/student_record/presentation/recitation_detail_s
 import 'package:sunbula/features/student_record/presentation/student_record_bloc.dart';
 
 import '../../../helpers/golden_harness.dart';
+import '../../account/account_fakes.dart';
 import '../../student_record/presentation/student_record_fakes.dart';
 
 const omar = GuardianRole(
@@ -111,11 +112,11 @@ void main() {
       tester,
       RoleShell(
         entry: guardianEntry,
-        name: 'يوسف',
-        canSwitchRole: false,
-        signOutBlocked: false,
-        onSwitchRole: () {},
-        onSignOut: () {},
+        account: idleAccountScreen(
+          entry: guardianEntry,
+          name: 'يوسف',
+          canSwitchRole: false,
+        ),
         children: const [omar],
       ),
       textScale: 1.0,

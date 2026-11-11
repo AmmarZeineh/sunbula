@@ -374,4 +374,39 @@ void main() {
     expect(authRedirect(state, AppRoutes.launch), AppRoutes.signIn);
     await bloc.close();
   });
+
+  test('a new name keeps the role in use', () async {
+    final h = AuthHarness();
+    final bloc = h.newBloc();
+    await settle(bloc, const AuthStarted());
+    final entries = (await signedIn(bloc)).roles.entries;
+    await settle(bloc, RoleChosen(entries.first));
+
+    final done = Completer<AuthError?>();
+    final state = await settle(
+      bloc,
+      NameChangeRequested('  خالد العلي ', done: done),
+    );
+
+    expect(await done.future, isNull);
+    expect((state as AuthSignedIn).profile.fullName, 'خالد العلي');
+    expect(state.active, entries.first);
+    expect(h.server.bodies.last, {'fullName': 'خالد العلي'});
+    await bloc.close();
+  });
+
+  test('a rename offline says why and keeps the name', () async {
+    final h = AuthHarness();
+    final bloc = h.newBloc();
+    await settle(bloc, const AuthStarted());
+    await signedIn(bloc);
+    h.server.offline = true;
+
+    final done = Completer<AuthError?>();
+    final state = await settle(bloc, NameChangeRequested('سامر', done: done));
+
+    expect(await done.future, const AuthOffline());
+    expect((state as AuthSignedIn).profile.fullName, 'خالد');
+    await bloc.close();
+  });
 }

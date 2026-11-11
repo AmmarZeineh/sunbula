@@ -34,6 +34,7 @@ dependencies:
   sunbula_api:
     path: packages/sunbula_api
   timezone: ^0.11.2
+  url_launcher: ^6.3.2
   uuid: ^4.6.0
 
 dev_dependencies:

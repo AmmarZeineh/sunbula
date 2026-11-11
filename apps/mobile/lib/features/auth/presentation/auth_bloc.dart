@@ -9,6 +9,7 @@ import '../domain/auth_outcome.dart';
 import '../domain/profile.dart';
 import '../domain/redeem_invite.dart';
 import '../domain/refresh_profile.dart';
+import '../domain/rename_account.dart';
 import '../domain/restore_session.dart';
 import '../domain/sign_in.dart';
 import '../domain/sign_out.dart';
@@ -26,6 +27,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     required this._redeemInvite,
     required this._restoreSession,
     required this._refreshProfile,
+    required this._renameAccount,
     required this._signOut,
     required Stream<void> sessionEnded,
     required this._roleCopy,
@@ -55,6 +57,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<RoleChosen>(_onRoleChosen);
     on<RoleSwitchRequested>(_onRoleSwitchRequested);
     on<SignOutRequested>(_onSignOutRequested);
+    on<NameChangeRequested>(_onNameChangeRequested);
     on<SessionEnded>((event, emit) {
       // Signed out already, a form's own state (sending, an error) stays.
       if (state is! AuthSignedOut) {
@@ -68,6 +71,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   final RedeemInvite _redeemInvite;
   final RestoreSession _restoreSession;
   final RefreshProfile _refreshProfile;
+  final RenameAccount _renameAccount;
   final SignOut _signOut;
   final RoleCopy _roleCopy;
   final DamascusClock _clock;
@@ -177,6 +181,34 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     final current = state;
     if (current is AuthSignedIn && current.roles.needsChoice) {
       emit(current.withActive(null));
+    }
+  }
+
+  /// Renames the account; the session keeps its roles and the one in use,
+  /// with the new name.
+  Future<void> _onNameChangeRequested(
+    NameChangeRequested event,
+    Emitter<AuthState> emit,
+  ) async {
+    AuthError? error;
+    try {
+      if (state is! AuthSignedIn) {
+        error = const AuthSessionChanged();
+        return;
+      }
+      switch (await _renameAccount(event.fullName)) {
+        case AuthSucceeded(:final profile):
+          if (state case final AuthSignedIn signedIn
+              when signedIn.profile.accountId == profile.accountId) {
+            emit(signedIn.withName(profile.fullName));
+          } else {
+            error = const AuthSessionChanged();
+          }
+        case AuthFailed(error: final failed):
+          error = failed;
+      }
+    } finally {
+      event.done?.complete(error);
     }
   }
 

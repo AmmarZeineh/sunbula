@@ -108,6 +108,71 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
+  Future<AuthOutcome> rename(String fullName) {
+    final generation = _generation;
+    return _guard(() async {
+      final profile = profileFromMe(
+        _body(
+          await _me.meControllerUpdate(
+            updateMeDto: UpdateMeDto((b) => b..fullName = fullName),
+          ),
+        ),
+      );
+      if (generation != _generation) {
+        return const AuthFailed(AuthSessionChanged());
+      }
+      await _profiles.write(profile);
+      return AuthSucceeded(profile);
+    });
+  }
+
+  @override
+  Future<AuthOutcome> changePassword({
+    required String current,
+    required String next,
+  }) {
+    final generation = _generation;
+    return _guard(() async {
+      final profile = await _profiles.read();
+      if (profile == null) {
+        return const AuthFailed(AuthSessionChanged());
+      }
+      await _me.meControllerPassword(
+        changePasswordDto: ChangePasswordDto(
+          (b) => b
+            ..currentPassword = current
+            ..newPassword = next,
+        ),
+      );
+      // Every session of the account has just ended on the server: a new
+      // one keeps this phone signed in, as the same account.
+      try {
+        final pair = _body(
+          await _auth.authControllerLoginRoute(
+            loginDto: LoginDto(
+              (b) => b
+                ..phone = profile.phone
+                ..password = next,
+            ),
+          ),
+        );
+        if (generation == _generation) {
+          await _tokens.write(
+            AuthTokens(
+              accessToken: pair.accessToken,
+              refreshToken: pair.refreshToken,
+            ),
+          );
+        }
+      } on DioException {
+        // The password is changed all the same; the old session ends when
+        // its access expires, and the new password signs in.
+      }
+      return AuthSucceeded(profile);
+    });
+  }
+
+  @override
   Future<void> signOut() async {
     final tokens = await _tokens.read();
     await _forget();
