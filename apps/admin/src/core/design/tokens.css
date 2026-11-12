@@ -1,0 +1,79 @@
+/* The phone app's tokens (apps/mobile/lib/core/design/tokens.dart), copied once. The only file
+   with colour literals (tokens.test.ts). */
+@font-face {
+  font-family: 'Readex Pro';
+  src: url('/fonts/ReadexPro-Variable.ttf') format('truetype');
+  font-weight: 160 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Reem Kufi';
+  src: url('/fonts/ReemKufi-Variable.ttf') format('truetype');
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+:root {
+  --night: #0b3b2e;
+  --emerald: #136b4c;
+  --leaf: #e2eee7;
+  --ivory: #f5f7f2;
+  --gold: #c29a4b;
+  --gold-pale: #eadbb8;
+  --ink: #10231b;
+  --mute: #5f6f67;
+  --rule: #dce4df;
+  --rose: #b23a36;
+  --rose-tint: #f6e3e0;
+  --placeholder: #e3eae5;
+  --surface: #ffffff;
+  --hint: #9aa79f;
+  --wait: #9a6b12;
+  --wait-soft: #f6ecd6;
+  --whatsapp: #1f8f55;
+  --pattern: rgba(234, 219, 184, 0.07);
+  --scrim: rgba(11, 59, 46, 0.35);
+  --shadow: 0 10px 30px rgba(16, 35, 27, 0.18);
+
+  --radius-tile: 12px;
+  --radius-button: 14px;
+  --radius-field: 16px;
+  --radius-card: 18px;
+  --radius-sheet: 22px;
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 12px;
+  --space-lg: 16px;
+  --space-xl: 20px;
+  --space-xxl: 24px;
+  --gutter: 16px;
+
+  --font-text: 'Readex Pro', system-ui, sans-serif;
+  --font-title: 'Reem Kufi', 'Readex Pro', system-ui, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--ivory);
+  color: var(--ink);
+  font-family: var(--font-text);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
