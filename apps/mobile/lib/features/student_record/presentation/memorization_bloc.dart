@@ -17,6 +17,15 @@ final class JuzTapped extends MemorizationEvent {
   final int juz;
 }
 
+/// The record changed (it was loaded again after a paper sheet change):
+/// show it, keeping the opened juz.
+final class MemorizationRecordChanged extends MemorizationEvent {
+  const MemorizationRecordChanged(this.record);
+
+  /// Must have [CurrentStudentRecord.progress].
+  final CurrentStudentRecord record;
+}
+
 /// The thirty juz and the one opened.
 final class MemorizationState {
   MemorizationState({
@@ -54,10 +63,38 @@ class MemorizationBloc extends Bloc<MemorizationEvent, MemorizationState> {
          ),
        ) {
     on<JuzTapped>(_onTapped);
+    on<MemorizationRecordChanged>(_onRecordChanged);
   }
 
-  final CurrentStudentRecord _record;
+  CurrentStudentRecord _record;
   final MushafRepository _mushaf;
+
+  List<SurahProgress> _surahsOf(JuzProgress juz) => juzSurahs(
+    juz: juz,
+    progress: _record.progress!,
+    paper: _record.paper,
+    recitations: _record.recitations,
+    mushaf: _mushaf,
+  );
+
+  void _onRecordChanged(
+    MemorizationRecordChanged event,
+    Emitter<MemorizationState> emit,
+  ) {
+    if (event.record.progress == null) {
+      return;
+    }
+    _record = event.record;
+    final juz = juzProgress(_record.progress!, _record.paper, _mushaf);
+    final selected = state.selected;
+    emit(
+      MemorizationState(
+        juz: juz,
+        selected: selected,
+        surahs: selected == null ? const [] : _surahsOf(juz[selected - 1]),
+      ),
+    );
+  }
 
   void _onTapped(JuzTapped event, Emitter<MemorizationState> emit) {
     if (event.juz < 1 || event.juz > state.juz.length) {
@@ -71,13 +108,7 @@ class MemorizationBloc extends Bloc<MemorizationEvent, MemorizationState> {
       MemorizationState(
         juz: state.juz,
         selected: event.juz,
-        surahs: juzSurahs(
-          juz: state.juz[event.juz - 1],
-          progress: _record.progress!,
-          paper: _record.paper,
-          recitations: _record.recitations,
-          mushaf: _mushaf,
-        ),
+        surahs: _surahsOf(state.juz[event.juz - 1]),
       ),
     );
   }

@@ -38,3 +38,4 @@ The owner approved these from screenshots and a review page, as built:
 - **Silent students:** a student not heard reciting for 14 days shows in red on the circle's page.
 - **Circle badge:** one letter, the first of the circle's name.
 - **iPhone only:** the iOS app does not target iPad.
+- **Paper sheet:** the copy for adding several juz or surahs, the surah search, removing an entry and its confirmation (PR #3).

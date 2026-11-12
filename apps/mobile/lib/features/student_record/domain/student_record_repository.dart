@@ -62,4 +62,13 @@ abstract interface class StudentRecordRepository {
     required int year,
     required int month,
   });
+
+  /// Records [portions] (whole juz or surahs) as memorized by [studentId]
+  /// before the app, from their paper sheet. One already recorded adds
+  /// nothing, so a retry is safe. Needs the server.
+  Future<void> addPaper(String studentId, List<PaperPortion> portions);
+
+  /// Withdraws the paper entry [entryId]: it no longer counts as memorized.
+  /// Withdrawing it again does nothing. Needs the server.
+  Future<void> removePaper(String entryId);
 }

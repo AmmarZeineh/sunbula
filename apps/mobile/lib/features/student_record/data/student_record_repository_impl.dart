@@ -224,6 +224,52 @@ class StudentRecordRepositoryImpl implements StudentRecordRepository {
     );
   }
 
+  /// The most entries one request may carry (the API's limit).
+  static const int paperBatch = 30;
+
+  @override
+  Future<void> addPaper(String studentId, List<PaperPortion> portions) =>
+      _guard(() async {
+        // Sent in batches the API accepts; each is idempotent, so a batch
+        // sent again after a failure adds nothing twice.
+        for (var i = 0; i < portions.length; i += paperBatch) {
+          final batch = portions.skip(i).take(paperBatch);
+          await _call(
+            () => _paper.paperHistoryControllerCreate(
+              id: _path(studentId),
+              createPaperHistoryDto: CreatePaperHistoryDto(
+                (b) => b.entries.addAll([
+                  for (final p in batch)
+                    CreatePaperHistoryDtoEntriesInner(
+                      (e) => e
+                        ..kind = switch (p.kind) {
+                          PaperKind.juz =>
+                            CreatePaperHistoryDtoEntriesInnerKindEnum.JUZ,
+                          PaperKind.surah =>
+                            CreatePaperHistoryDtoEntriesInnerKindEnum.SURAH,
+                        }
+                        ..number = p.number,
+                    ),
+                ]),
+              ),
+            ),
+            (dto) => _api.serializers.serializeWith(
+              CreatePaperHistoryResponseDto.serializer,
+              dto,
+            ),
+          );
+        }
+      });
+
+  @override
+  Future<void> removePaper(String entryId) => _guard(
+    () => _call(
+      () => _paper.paperHistoryControllerRevoke(entryId: _path(entryId)),
+      (dto) =>
+          _api.serializers.serializeWith(PaperHistoryEntryDto.serializer, dto),
+    ),
+  );
+
   // --- Requests, each answering the API's JSON.
 
   Future<Json> _fetchStudent(String studentId) async {
@@ -389,7 +435,11 @@ class StudentRecordRepositoryImpl implements StudentRecordRepository {
 
   static PaperPortion? _portion(Json json) =>
       switch ((PaperKind.fromWire(json['kind']), json['number'])) {
-        (final kind?, final int number) => PaperPortion(kind, number),
+        (final kind?, final int number) => PaperPortion(
+          kind,
+          number,
+          entryId: json['id'] as String?,
+        ),
         _ => null,
       };
 
