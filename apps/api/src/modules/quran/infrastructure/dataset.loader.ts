@@ -1,11 +1,15 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
 import type { MushafDataset } from 'quran-data/src/model';
 import { MushafIndex } from '../domain/mushaf-index';
 
+/**
+ * The dataset in the quran-data package. Both files are named in static require.resolve calls
+ * so that file tracers (Vercel's serverless packaging) ship the dataset and its checksum.
+ */
 export function defaultDatasetPath(): string {
-  return join(dirname(require.resolve('quran-data/package.json')), 'dist', 'mushaf-v1.json');
+  require.resolve('quran-data/dist/mushaf-v1.json.sha256');
+  return require.resolve('quran-data/dist/mushaf-v1.json');
 }
 
 /** Reads the dataset once, verifies its sha256 sidecar (throws on mismatch) and builds the index. */
