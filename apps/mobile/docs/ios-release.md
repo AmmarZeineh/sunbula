@@ -51,9 +51,14 @@ Set the version in `pubspec.yaml` (`version: 1.0.0+1`): the part before `+` is t
 version, and the number after it is the build number. Every upload needs a higher build number.
 
 ```sh
-flutter build ipa --release --no-pub \
+flutter build ipa --release \
   --dart-define=API_BASE_URL=https://<production API origin>
 ```
+
+Build without `--no-pub` here: only a build that resolves packages regenerates the plugin
+registrants for release, leaving out dev-only plugins such as `integration_test`. With `--no-pub`
+the registrant left by `pub get` is used, and it includes them. Afterwards, `flutter pub get
+--offline` restores the debug registrant for local `--no-pub` runs.
 
 A release build refuses to start without `API_BASE_URL`. The archive lands in
 `build/ios/archive/` and the `.ipa` in `build/ios/ipa/`.
