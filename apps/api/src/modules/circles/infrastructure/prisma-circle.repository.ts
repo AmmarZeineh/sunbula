@@ -55,13 +55,20 @@ export class PrismaCircleRepository implements CircleRepository {
     const rows = await this.txHost.tx.circle.findMany({
       where: { teacherAccountId: accountId, status: 'ACTIVE', mosque: { status: 'ACTIVE' } },
       orderBy: OLDEST_FIRST,
-      select: { id: true, name: true, mosqueId: true, mosque: { select: { name: true } } },
+      select: {
+        id: true,
+        name: true,
+        mosqueId: true,
+        scheduleDays: true,
+        mosque: { select: { name: true } },
+      },
     });
     return rows.map((r) => ({
       circleId: r.id,
       circleName: r.name,
       mosqueId: r.mosqueId,
       mosqueName: r.mosque.name,
+      scheduleDays: r.scheduleDays,
     }));
   }
 

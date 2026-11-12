@@ -33,6 +33,8 @@ export class InMemorySessions implements SessionRepository {
   readonly rows = new Map<string, SessionProps>();
   /** Records lock requests so tests can check that attendance saves lock the session. */
   readonly lockedIds: string[] = [];
+  /** Every row lock taken, as `session:<id>` (see InMemoryCircles.lockLog). */
+  lockLog: string[] = [];
 
   async findById(id: string): Promise<Session | null> {
     const row = this.rows.get(id);
@@ -40,6 +42,7 @@ export class InMemorySessions implements SessionRepository {
   }
   findByIdForUpdate(id: string): Promise<Session | null> {
     this.lockedIds.push(id);
+    this.lockLog.push(`session:${id}`);
     return this.findById(id);
   }
   async findByCircleAndDate(circleId: string, date: string): Promise<Session | null> {
@@ -61,11 +64,37 @@ export class InMemorySessions implements SessionRepository {
   }
 }
 
-/** In-memory AttendanceRecordRepository with the unique index on (sessionId, studentId). */
+/**
+ * In-memory AttendanceRecordRepository with the unique indexes on (sessionId, studentId) and
+ * clientRecordId; reads earlier client ids from the revisions store, as the Prisma one does.
+ */
 export class InMemoryAttendance implements AttendanceRecordRepository {
   readonly rows = new Map<string, AttendanceRecordProps>();
 
-  constructor(private readonly sessions: InMemorySessions) {}
+  constructor(
+    private readonly sessions: InMemorySessions,
+    private readonly revisions: InMemoryRevisions = new InMemoryRevisions(),
+  ) {}
+
+  async listByClientRecordIds(clientRecordIds: readonly string[]): Promise<AttendanceRecord[]> {
+    return [...this.rows.values()]
+      .filter((r) => r.clientRecordId !== null && clientRecordIds.includes(r.clientRecordId))
+      .map((r) => AttendanceRecord.restore(r));
+  }
+  async appliedClientRecordIds(recordIds: readonly string[]): Promise<Map<string, Set<string>>> {
+    const applied = new Map<string, Set<string>>();
+    const add = (recordId: string, value: unknown) => {
+      if (typeof value !== 'string') return;
+      applied.set(recordId, (applied.get(recordId) ?? new Set()).add(value));
+    };
+    for (const recordId of recordIds) add(recordId, this.rows.get(recordId)?.clientRecordId);
+    for (const revision of this.revisions.rows) {
+      if (revision.entityType !== 'ATTENDANCE' || !recordIds.includes(revision.entityId)) continue;
+      add(revision.entityId, revision.before['clientRecordId']);
+      add(revision.entityId, revision.after['clientRecordId']);
+    }
+    return applied;
+  }
 
   async listBySession(sessionId: string): Promise<AttendanceRecord[]> {
     return [...this.rows.values()]
@@ -93,6 +122,11 @@ export class InMemoryAttendance implements AttendanceRecordRepository {
       (r) => r.id !== row.id && r.sessionId === row.sessionId && r.studentId === row.studentId,
     );
     if (clash) throw new Error('unique violation: AttendanceRecord_sessionId_studentId_key');
+    const sameClientId = [...this.rows.values()].find(
+      (r) =>
+        r.id !== row.id && row.clientRecordId !== null && r.clientRecordId === row.clientRecordId,
+    );
+    if (sameClientId) throw new Error('unique violation: AttendanceRecord_clientRecordId_key');
     this.rows.set(row.id, row);
   }
 }
@@ -113,7 +147,17 @@ export class RecordingOutbox implements NotificationOutbox {
 
 /** AttendanceRoster over the students fake (its rows and enrollments). */
 export class InMemoryRoster implements AttendanceRoster {
+  /** Each lockStudents call's ids, so tests can check the lock order. */
+  readonly lockedStudentIds: string[][] = [];
+  /** Every row lock taken, as `student:<id>` (see InMemoryCircles.lockLog). */
+  lockLog: string[] = [];
+
   constructor(private readonly students: InMemoryStudents) {}
+
+  async lockStudents(studentIds: readonly string[]): Promise<void> {
+    this.lockedStudentIds.push([...studentIds]);
+    this.lockLog.push(...studentIds.map((id) => `student:${id}`));
+  }
 
   async currentStudents(circleId: string): Promise<RosterStudent[]> {
     return [...this.students.rows.values()]

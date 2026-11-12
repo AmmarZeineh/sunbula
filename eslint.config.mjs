@@ -10,6 +10,8 @@ export default tseslint.config(
       '**/coverage/**',
       '**/generated/**',
       '.superpowers/**',
+      // The Flutter app: Dart is checked by its own job, and its build output holds plugin JS.
+      'apps/mobile/**',
     ],
   },
   js.configs.recommended,

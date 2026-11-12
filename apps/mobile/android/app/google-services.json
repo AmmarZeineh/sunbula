@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "745095993018",
+    "project_id": "sunbula-63",
+    "storage_bucket": "sunbula-63.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:745095993018:android:ede2050352974b39b89483",
+        "android_client_info": {
+          "package_name": "com.sunbula.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCIc19_kDxHUGZvBS7GpgUSbTfSLYhcffM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

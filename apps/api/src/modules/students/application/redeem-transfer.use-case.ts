@@ -63,16 +63,15 @@ export class RedeemTransferUseCase {
     const presented = await this.transferCodes.findByCodeHash(codeHash);
     if (!presented) throw invalidTransferCode();
 
-    // Lock order: the student, then the target circle (as MoveStudentUseCase). The code row is
-    // not locked: every write to a student's codes holds the student's lock, so reading the
-    // code again after taking it sees what the previous redeem or new code committed.
+    // Lock order Circle → Student (as MoveStudentUseCase). The target circle is locked so an
+    // archive of it running at the same time cannot miss this student. The code row is not
+    // locked: every write to a student's codes holds the student's lock, so reading the code
+    // again after taking it sees what the previous redeem or new code committed.
+    const circle = await this.circles.findByIdForUpdate(command.circleId);
     const student = await lockStudent(this.students, presented.studentId);
     const transferCode = await this.transferCodes.findByCodeHash(codeHash);
     if (!transferCode) throw invalidTransferCode();
     transferCode.redeem(this.clock);
-
-    // Locked so an archive of the target running at the same time cannot miss this student.
-    const circle = await this.circles.findByIdForUpdate(command.circleId);
     if (!circle) throw circleNotFound();
     const wasActive = student.isActive;
     const before = placementOf(student);

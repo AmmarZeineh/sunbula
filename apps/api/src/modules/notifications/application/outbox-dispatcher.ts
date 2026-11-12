@@ -2,6 +2,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { OutboxEvent } from '../../../shared/application/notification-outbox.port';
 import { CLOCK, type Clock } from '../../../shared/domain/clock';
 import { newId } from '../../../shared/domain/ids';
+import { LocalDate } from '../../../shared/domain/local-date';
 import { MUSHAF_INDEX, type MushafIndex } from '../../quran';
 import { absenceRecordedText, recitationRecordedText } from '../domain/notification-text';
 import { retryDelayMs } from '../domain/retry-backoff';
@@ -164,25 +165,35 @@ export class OutboxDispatcher {
     }
   }
 
+  /**
+   * The student's current name and gender are read now, at send time; the class date comes
+   * from the event and is named "اليوم" when it is today in Damascus at the time of sending.
+   */
   private async compose(event: OutboxEvent): Promise<PushMessage> {
-    const studentName = await this.directory.studentName(event.payload.studentId);
-    if (studentName === null) throw new PermanentDeliveryError('STUDENT_NOT_FOUND');
+    const student = await this.directory.student(event.payload.studentId);
+    if (student === null) throw new PermanentDeliveryError('STUDENT_NOT_FOUND');
+    const named = {
+      studentName: student.fullName,
+      gender: student.gender,
+      date: event.payload.date,
+      today: LocalDate.today(this.clock).iso,
+    };
 
     if (event.type === 'RECITATION_RECORDED') {
       const { from, to, grade, recitationId, studentId } = event.payload;
       const text = recitationRecordedText({
-        studentName,
-        from: { surahName: this.mushaf.surahNameAr(from.surah), ayah: from.ayah },
-        to: { surahName: this.mushaf.surahNameAr(to.surah), ayah: to.ayah },
+        ...named,
+        from: { ...from, surahName: this.mushaf.surahNameAr(from.surah) },
+        to: { ...to, surahName: this.mushaf.surahNameAr(to.surah) },
         grade,
       });
       return { ...text, data: { type: event.type, studentId, recitationId } };
     }
 
-    const { circleId, date, sessionId, studentId } = event.payload;
+    const { circleId, sessionId, studentId } = event.payload;
     const circleName = await this.directory.circleName(circleId);
     if (circleName === null) throw new PermanentDeliveryError('CIRCLE_NOT_FOUND');
-    const text = absenceRecordedText({ studentName, circleName, date });
+    const text = absenceRecordedText({ ...named, circleName });
     return { ...text, data: { type: event.type, studentId, sessionId } };
   }
 }

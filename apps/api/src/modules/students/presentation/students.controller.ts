@@ -27,7 +27,7 @@ import { ListMosqueStudentsUseCase } from '../application/list-mosque-students.u
 import { MoveStudentUseCase } from '../application/move-student.use-case';
 import { ReactivateStudentUseCase } from '../application/reactivate-student.use-case';
 import { RemoveGuardianUseCase } from '../application/remove-guardian.use-case';
-import { RenameStudentUseCase } from '../application/rename-student.use-case';
+import { UpdateStudentUseCase } from '../application/update-student.use-case';
 import {
   AddGuardianDto,
   AddGuardianResponseDto,
@@ -38,7 +38,7 @@ import {
   MoveStudentDto,
   ReactivateStudentDto,
   type ReissuedGuardianInviteDto,
-  RenameStudentDto,
+  UpdateStudentDto,
   ReplayedStudentResponseDto,
   StudentDetailDto,
   StudentDto,
@@ -65,7 +65,7 @@ export class StudentsController {
     private readonly listCircleStudents: ListCircleStudentsUseCase,
     private readonly listMosqueStudents: ListMosqueStudentsUseCase,
     private readonly getStudent: GetStudentUseCase,
-    private readonly renameStudent: RenameStudentUseCase,
+    private readonly updateStudent: UpdateStudentUseCase,
     private readonly moveStudent: MoveStudentUseCase,
     private readonly deactivateStudent: DeactivateStudentUseCase,
     private readonly reactivateStudent: ReactivateStudentUseCase,
@@ -126,12 +126,12 @@ export class StudentsController {
 
   @Patch('students/:id')
   @ApiResponseBody(HttpStatus.OK, StudentDto)
-  async rename(
+  async update(
     @CurrentActor() actor: Actor,
     @Param() params: StudentIdParamsDto,
-    @Body() body: RenameStudentDto,
+    @Body() body: UpdateStudentDto,
   ): Promise<StudentDto> {
-    return presentStudent(await this.renameStudent.execute(actor, params.id, body.fullName));
+    return presentStudent(await this.updateStudent.execute(actor, params.id, body));
   }
 
   @Post('students/:id/move')

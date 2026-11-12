@@ -7,7 +7,7 @@ import { ListCircleStudentsUseCase } from './list-circle-students.use-case';
 import { ListMosqueStudentsUseCase } from './list-mosque-students.use-case';
 import { MoveStudentUseCase } from './move-student.use-case';
 import { ReactivateStudentUseCase } from './reactivate-student.use-case';
-import { RenameStudentUseCase } from './rename-student.use-case';
+import { UpdateStudentUseCase } from './update-student.use-case';
 
 async function setup() {
   const bed = await studentsTestBed();
@@ -17,7 +17,7 @@ async function setup() {
     get: new GetStudentUseCase(bed.access, bed.students, bed.guardianships),
     listCircle: new ListCircleStudentsUseCase(bed.access, bed.students),
     listMosque: new ListMosqueStudentsUseCase(bed.access, bed.students),
-    rename: new RenameStudentUseCase(bed.access, bed.students),
+    update: new UpdateStudentUseCase(bed.access, bed.students),
     move: new MoveStudentUseCase(bed.access, bed.students, bed.circles, bed.clock),
     reactivate: new ReactivateStudentUseCase(
       bed.access,
@@ -86,11 +86,23 @@ describe('student management use cases', () => {
     expect(circles.lockedIds).toEqual([circleA.id, circleB.id]);
   });
 
+  it('locks the circle before the student (Circle → Student) on move and reactivate', async () => {
+    const { move, deactivate, reactivate, lockLog, seedStudent, circleB, manager } = await setup();
+    const student = await seedStudent();
+    lockLog.length = 0;
+    await move.execute(manager, student.id, circleB.id);
+    expect(lockLog).toEqual([`circle:${circleB.id}`, `student:${student.id}`]);
+    await deactivate.execute(manager, student.id);
+    lockLog.length = 0;
+    await reactivate.execute(manager, student.id, circleB.id);
+    expect(lockLog).toEqual([`circle:${circleB.id}`, `student:${student.id}`]);
+  });
+
   it('locks the student row on every write', async () => {
-    const { rename, move, deactivate, reactivate, students, seedStudent, circleB, manager } =
+    const { update, move, deactivate, reactivate, students, seedStudent, circleB, manager } =
       await setup();
     const student = await seedStudent();
-    await rename.execute(manager, student.id, 'Ali');
+    await update.execute(manager, student.id, { fullName: 'Ali' });
     await move.execute(manager, student.id, circleB.id);
     await deactivate.execute(manager, student.id);
     await reactivate.execute(manager, student.id, circleB.id);
@@ -130,30 +142,40 @@ describe('student management use cases', () => {
     });
   });
 
-  describe('RenameStudentUseCase', () => {
+  describe('UpdateStudentUseCase', () => {
     it("lets the circle's teacher and the manager rename, not another teacher", async () => {
-      const { rename, students, seedStudent, teacherA, teacherB, manager } = await setup();
+      const { update, students, seedStudent, teacherA, teacherB, manager } = await setup();
       const student = await seedStudent();
-      await rename.execute(teacherA, student.id, ' Omar Ali ');
-      await rename.execute(manager, student.id, 'Omar Ali Hasan');
+      await update.execute(teacherA, student.id, { fullName: ' Omar Ali ' });
+      await update.execute(manager, student.id, { fullName: 'Omar Ali Hasan' });
       expect((await students.findById(student.id))?.fullName).toBe('Omar Ali Hasan');
-      await expect(rename.execute(teacherB, student.id, 'X')).rejects.toMatchObject({
+      await expect(update.execute(teacherB, student.id, { fullName: 'X' })).rejects.toMatchObject({
         code: 'NOT_ALLOWED',
       });
     });
 
+    it('patch updates gender only', async () => {
+      const { update, students, seedStudent, teacherA } = await setup();
+      const student = await seedStudent();
+      const updated = await update.execute(teacherA, student.id, { gender: 'FEMALE' });
+      expect(updated.toProps()).toMatchObject({ fullName: 'Omar', gender: 'FEMALE' });
+      expect((await students.findById(student.id))?.gender).toBe('FEMALE');
+    });
+
     it('refuses a deactivated student and a deactivated mosque', async () => {
-      const { rename, deactivate, seedStudent, manager, deactivateMosque } = await setup();
+      const { update, deactivate, seedStudent, manager, deactivateMosque } = await setup();
       const inactive = await seedStudent();
       await deactivate.execute(manager, inactive.id);
-      await expect(rename.execute(manager, inactive.id, 'X')).rejects.toMatchObject({
-        code: 'STUDENT_INACTIVE',
-      });
+      for (const change of [{ fullName: 'X' }, { gender: 'FEMALE' as const }]) {
+        await expect(update.execute(manager, inactive.id, change)).rejects.toMatchObject({
+          code: 'STUDENT_INACTIVE',
+        });
+      }
       const student = await seedStudent();
       await deactivateMosque();
-      await expect(rename.execute(manager, student.id, 'X')).rejects.toMatchObject({
-        code: 'MOSQUE_DEACTIVATED',
-      });
+      await expect(update.execute(manager, student.id, { gender: 'FEMALE' })).rejects.toMatchObject(
+        { code: 'MOSQUE_DEACTIVATED' },
+      );
     });
   });
 
@@ -311,15 +333,13 @@ describe('student management use cases', () => {
       expect(bed.revisions.rows).toEqual([]);
     });
 
-    it('refuses an active student with 409 STUDENT_ALREADY_ACTIVE, before the circle', async () => {
-      const { reactivate, circles, revisions, seedStudent, circleB, manager } = await setup();
+    it('refuses an active student with 409 STUDENT_ALREADY_ACTIVE', async () => {
+      const { reactivate, revisions, seedStudent, circleB, manager } = await setup();
       const student = await seedStudent();
-      const locked = circles.lockedIds.length;
       await expect(reactivate.execute(manager, student.id, circleB.id)).rejects.toMatchObject({
         code: 'STUDENT_ALREADY_ACTIVE',
         kind: 'conflict',
       });
-      expect(circles.lockedIds).toHaveLength(locked);
       expect(revisions.rows).toEqual([]);
     });
 

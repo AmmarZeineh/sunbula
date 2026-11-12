@@ -62,3 +62,24 @@ export function idempotencyKeyReused(): DomainError {
     'conflict',
   );
 }
+
+/**
+ * The manager of a deactivated mosque asked for a transfer code: while the mosque is deactivated
+ * only the platform admin releases its students.
+ */
+export function releaseNeedsAdmin(): DomainError {
+  return new DomainError(
+    'MOSQUE_DEACTIVATED',
+    'The mosque is deactivated; ask the platform admin for the transfer code',
+    'conflict',
+  );
+}
+
+/** The platform admin asked for a transfer code of an active mosque's student (its manager's job). */
+export function mosqueActive(): DomainError {
+  return new DomainError(
+    'MOSQUE_ACTIVE',
+    "The mosque is active; its manager issues the student's transfer code",
+    'conflict',
+  );
+}

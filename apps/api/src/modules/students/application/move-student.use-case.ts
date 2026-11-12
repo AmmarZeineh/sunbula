@@ -27,10 +27,11 @@ export class MoveStudentUseCase {
 
   @Transactional()
   async execute(actor: Actor, studentId: string, circleId: string): Promise<Student> {
+    // Lock order Circle → Student. The target is locked so an archive of it running at the same
+    // time cannot miss this student; an unknown one is answered after the student's checks.
+    const target = await this.circles.findByIdForUpdate(circleId);
     const student = await loadStudentForManagerWrite(this.access, this.students, actor, studentId);
     student.assertActive();
-    // Locked so an archive of the target running at the same time cannot miss this student.
-    const target = await this.circles.findByIdForUpdate(circleId);
     if (!target) throw circleNotFound();
     student.moveTo(target, this.clock);
     await this.students.save(student);

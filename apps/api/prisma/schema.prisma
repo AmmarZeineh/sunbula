@@ -8,17 +8,18 @@ datasource db {
 }
 
 model Account {
-  id              String            @id @db.Uuid
-  phone           String            @unique
+  id              String                    @id @db.Uuid
+  phone           String                    @unique
   /// Display name; null for accounts created before names existed.
   fullName        String?
   passwordHash    String?
-  isPlatformAdmin Boolean           @default(false)
-  createdAt       DateTime          @default(now()) @db.Timestamptz(3)
+  isPlatformAdmin Boolean                   @default(false)
+  createdAt       DateTime                  @default(now()) @db.Timestamptz(3)
   invites         Invite[]
   refreshTokens   RefreshToken[]
   managedMosques  Mosque[]
   taughtCircles   Circle[]
+  teachingHistory CircleTeacherAssignment[]
   guardianships   StudentGuardian[]
   deviceTokens    DeviceToken[]
 }
@@ -82,24 +83,43 @@ enum CircleStatus {
 }
 
 model Circle {
-  id               String       @id @db.Uuid
-  mosqueId         String       @db.Uuid
-  mosque           Mosque       @relation(fields: [mosqueId], references: [id])
+  id               String                    @id @db.Uuid
+  mosqueId         String                    @db.Uuid
+  mosque           Mosque                    @relation(fields: [mosqueId], references: [id])
   name             String
-  teacherAccountId String       @db.Uuid
-  teacher          Account      @relation(fields: [teacherAccountId], references: [id])
+  teacherAccountId String                    @db.Uuid
+  teacher          Account                   @relation(fields: [teacherAccountId], references: [id])
   /// Weekdays the circle meets, 0=Sunday..6=Saturday, distinct and ascending.
   scheduleDays     Int[]
-  status           CircleStatus @default(ACTIVE)
-  createdAt        DateTime     @db.Timestamptz(3)
-  archivedAt       DateTime?    @db.Timestamptz(3)
+  status           CircleStatus              @default(ACTIVE)
+  createdAt        DateTime                  @db.Timestamptz(3)
+  archivedAt       DateTime?                 @db.Timestamptz(3)
   currentStudents  Student[]
   enrollments      Enrollment[]
   sessions         Session[]
   recitations      Recitation[]
+  teachers         CircleTeacherAssignment[]
 
   @@index([mosqueId])
   @@index([teacherAccountId])
+}
+
+/// One stay of an account as a circle's teacher, from startedAt until endedAt (exclusive; null
+/// while current). Assigning another teacher ends the open row and opens one, at the same
+/// instant. Offline records are authorized by who taught the circle when they were made. The
+/// migration adds a partial unique index on (circleId) WHERE "endedAt" IS NULL (Prisma cannot
+/// express it): at most one open assignment per circle.
+model CircleTeacherAssignment {
+  id        String    @id @db.Uuid
+  circleId  String    @db.Uuid
+  circle    Circle    @relation(fields: [circleId], references: [id])
+  accountId String    @db.Uuid
+  account   Account   @relation(fields: [accountId], references: [id])
+  startedAt DateTime  @db.Timestamptz(3)
+  endedAt   DateTime? @db.Timestamptz(3)
+
+  @@index([circleId])
+  @@index([accountId])
 }
 
 enum StudentStatus {
@@ -107,11 +127,18 @@ enum StudentStatus {
   INACTIVE
 }
 
+/// Null only for students added before genders were recorded.
+enum StudentGender {
+  MALE
+  FEMALE
+}
+
 /// A student has no account; guardians follow them. Never deleted: deactivated instead.
 /// An INACTIVE student keeps currentMosqueId (their last mosque) and has no currentCircleId.
 model Student {
   id              String              @id @db.Uuid
   fullName        String
+  gender          StudentGender?
   status          StudentStatus       @default(ACTIVE)
   currentCircleId String?             @db.Uuid
   currentCircle   Circle?             @relation(fields: [currentCircleId], references: [id], onDelete: Restrict)
@@ -258,21 +285,29 @@ enum AttendanceStatus {
 }
 
 /// A student's attendance at one session. mosqueId is the session's (circle's) mosque, what
-/// canViewRecord scopes by. recordedBy/recordedAt are the first save; a correction changes
-/// status and updatedAt and writes a Revision. Never deleted.
+/// canViewRecord scopes by. recordedBy/recordedAt are the first save (recordedAt the client's
+/// time for an offline write), until the circle's teacher's offline record replaces another
+/// account's; a correction changes status and updatedAt. Both write a Revision. Never deleted.
 model AttendanceRecord {
-  id         String           @id @db.Uuid
-  sessionId  String           @db.Uuid
-  session    Session          @relation(fields: [sessionId], references: [id])
-  studentId  String           @db.Uuid
-  student    Student          @relation(fields: [studentId], references: [id])
-  mosqueId   String           @db.Uuid
-  mosque     Mosque           @relation(fields: [mosqueId], references: [id])
-  status     AttendanceStatus
+  id             String           @id @db.Uuid
+  sessionId      String           @db.Uuid
+  session        Session          @relation(fields: [sessionId], references: [id])
+  studentId      String           @db.Uuid
+  student        Student          @relation(fields: [studentId], references: [id])
+  mosqueId       String           @db.Uuid
+  mosque         Mosque           @relation(fields: [mosqueId], references: [id])
+  status         AttendanceStatus
   /// The teacher or manager who first recorded it (like Invite.issuedBy, no FK).
-  recordedBy String           @db.Uuid
-  recordedAt DateTime         @db.Timestamptz(3)
-  updatedAt  DateTime         @db.Timestamptz(3)
+  recordedBy     String           @db.Uuid
+  recordedAt     DateTime         @db.Timestamptz(3)
+  updatedAt      DateTime         @db.Timestamptz(3)
+  /// When the server received the write that made recordedBy the record's recorder (its creation,
+  /// or the circle's teacher's offline record that took it over); corrections keep it.
+  arrivedAt      DateTime         @db.Timestamptz(3)
+  /// The client's id of the last offline write applied to the record (PUT
+  /// /circles/:id/sessions/:date/attendance); earlier ones are kept in its revisions. Null for
+  /// records only ever written through PUT /sessions/:id/attendance.
+  clientRecordId String?          @unique @db.Uuid
 
   @@unique([sessionId, studentId])
   @@index([studentId])

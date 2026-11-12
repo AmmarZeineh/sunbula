@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "build": "tsx src/build.ts",
+    "export:mobile": "tsx src/export-mobile.ts",
     "test": "jest",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },

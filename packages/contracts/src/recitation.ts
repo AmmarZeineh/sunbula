@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { localDateSchema } from './attendance';
 
 export const gradeSchema = z.enum(['EXCELLENT', 'VERY_GOOD', 'GOOD', 'REPEAT']);
 export type Grade = z.infer<typeof gradeSchema>;
@@ -57,10 +58,27 @@ export const recitationContentSchema = z.object({
  * notifies no one again); the same key with other content, or for another student, is 409
  * IDEMPOTENCY_KEY_REUSED. `sessionId` must be a session of the student's circle (400
  * SESSION_NOT_IN_CIRCLE). 201 when created.
+ *
+ * A recitation recorded in class and sent later (the offline queue) gives `recordedAt`, and may
+ * name its session by `sessionDate` instead of `sessionId` (both: 400 SESSION_REF_CONFLICT):
+ * - `recordedAt`, ISO-8601: when it was recorded; no lower bound, at most 5 minutes ahead of
+ *   the server (400 RECORDED_AT_IN_FUTURE). The 24-hour correction window counts from it.
+ * - `sessionDate`, a local date (Asia/Damascus) up to today (400 SESSION_DATE_IN_FUTURE) that
+ *   `recordedAt` (default: now) is not before (400 RECORDED_AT_BEFORE_DATE): the session of
+ *   the student's circle at `recordedAt` on that date, opened if missing.
+ * With either, the recitation is judged at `recordedAt`: the student's circle then (400
+ * STUDENT_NOT_IN_CIRCLE when the student was in none; a move or deactivation since does not
+ * matter), whose teacher the actor was then or whose mosque the actor manages now (403
+ * NOT_ALLOWED); at arrival that circle must be active (409 CIRCLE_ARCHIVED) and its mosque not
+ * deactivated (409 MOSQUE_DEACTIVATED). Guardians are notified when it arrives. A retry by the
+ * recitation's own recorder is answered (200) before these checks, so it replays even after the
+ * circle was archived or the mosque deactivated.
  */
 export const submitRecitationRequestSchema = recitationContentSchema.extend({
   idempotencyKey: z.uuid(),
   sessionId: z.uuid().optional(),
+  sessionDate: localDateSchema.optional(),
+  recordedAt: z.iso.datetime({ offset: true }).optional(),
 });
 export type SubmitRecitationRequest = z.infer<typeof submitRecitationRequestSchema>;
 

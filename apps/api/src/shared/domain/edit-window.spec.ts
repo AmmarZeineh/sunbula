@@ -37,4 +37,13 @@ describe('EditWindow.assertCanEdit', () => {
       EditWindow.assertCanEdit(someoneElse, record, false, at('2026-11-04T10:00:01Z')),
     ).toThrow(expect.objectContaining({ code: 'NOT_ALLOWED', kind: 'forbidden' }));
   });
+
+  it("assertCanEditAt measures the window to the correction's own time, not now", () => {
+    expect(() =>
+      EditWindow.assertCanEditAt(recorder, record, false, new Date('2026-11-05T10:00:00Z')),
+    ).not.toThrow();
+    expect(() =>
+      EditWindow.assertCanEditAt(recorder, record, false, new Date('2026-11-05T10:00:00.001Z')),
+    ).toThrow(expect.objectContaining({ code: 'EDIT_WINDOW_CLOSED' }));
+  });
 });

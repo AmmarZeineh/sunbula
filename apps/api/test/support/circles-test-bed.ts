@@ -8,7 +8,8 @@ import { Circle } from '../../src/modules/circles/domain/circle';
 import { Mosque } from '../../src/modules/mosques/domain/mosque';
 import { AccessPolicy } from '../../src/shared/application/access-policy';
 import { PhoneNumber } from '../../src/shared/domain/phone-number';
-import { InMemoryCircles } from './circle-fakes';
+import { TeacherAssignment } from '../../src/modules/circles/domain/teacher-assignment';
+import { InMemoryCircles, InMemoryTeacherAssignments } from './circle-fakes';
 import { isStaff, rolesConfinedToMosque } from './confinement';
 import { FixedClock } from './fixed-clock';
 import { InMemoryAccounts, InMemoryInvites } from './identity-fakes';
@@ -23,6 +24,7 @@ export function circlesTestBed() {
   const invites = new InMemoryInvites();
   const mosques = new InMemoryMosques();
   const circles = new InMemoryCircles(mosques);
+  const teacherAssignments = new InMemoryTeacherAssignments();
   const access = new AccessPolicy(
     new FakeAccessRead(
       [],
@@ -31,6 +33,7 @@ export function circlesTestBed() {
       undefined,
       rolesConfinedToMosque({ accounts, mosques, circles }),
       isStaff({ mosques, circles }),
+      async (circleId) => teacherAssignments.historyOf(circleId),
     ),
   );
   const issueInvite = new IssueInviteService(
@@ -52,13 +55,21 @@ export function circlesTestBed() {
   const otherMosque = Mosque.create('Al-Huda', otherManagerAccount.id, clock);
   for (const m of [mosque, otherMosque]) mosques.byId.set(m.id, Mosque.restore(m.toProps()));
 
+  /** Saves a new circle with its teacher's first assignment, as CreateCircleUseCase does. */
+  async function addCircleRow(circle: Circle): Promise<void> {
+    await circles.save(circle);
+    await teacherAssignments.save(
+      TeacherAssignment.start({ circleId: circle.id, accountId: circle.teacherAccountId }, clock),
+    );
+  }
+
   async function seedCircle(name = 'Juz Amma', teacherPhone = '+963944000010'): Promise<Circle> {
     const teacher = await accounts.upsertByPhone(PhoneNumber.parse(teacherPhone));
     const circle = Circle.create(
       { mosqueId: mosque.id, name, teacherAccountId: teacher.id, scheduleDays: [0, 2] },
       clock,
     );
-    await circles.save(circle);
+    await addCircleRow(circle);
     return circle;
   }
 
@@ -80,6 +91,7 @@ export function circlesTestBed() {
     invites,
     mosques,
     circles,
+    teacherAssignments,
     access,
     issueInvite,
     resolver,
@@ -90,6 +102,7 @@ export function circlesTestBed() {
     mosque,
     otherMosque,
     seedCircle,
+    addCircleRow,
     addMosque,
     deactivateMosque,
   };

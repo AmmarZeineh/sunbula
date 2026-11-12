@@ -9,6 +9,7 @@ import type {
 } from '../../../shared/application/notification-outbox.port';
 import { CLOCK, type Clock } from '../../../shared/domain/clock';
 import { newId } from '../../../shared/domain/ids';
+import { LocalDate } from '../../../shared/domain/local-date';
 import type {
   ClaimRequest,
   ClaimedOutboxEvent,
@@ -37,9 +38,23 @@ const storedEvent = z.discriminatedUnion('type', [
       from: ayahRef,
       to: ayahRef,
       grade: z.enum(['EXCELLENT', 'VERY_GOOD', 'GOOD', 'REPEAT']),
+      /** Absent from events enqueued before it was recorded: see withRecitationDate. */
+      date: z.string().optional(),
     }),
   }),
 ]);
+
+type StoredEvent = z.infer<typeof storedEvent>;
+
+/**
+ * A recitation event enqueued before its payload carried the class date was enqueued in the
+ * same transaction as the live recitation, so the day it was enqueued is that date.
+ */
+function withRecitationDate(stored: StoredEvent, createdAt: Date): OutboxEvent {
+  if (stored.type === 'ABSENCE_RECORDED') return stored;
+  const date = stored.payload.date ?? LocalDate.ofInstant(createdAt).iso;
+  return { type: stored.type, payload: { ...stored.payload, date } };
+}
 
 interface ClaimedRow {
   id: string;
@@ -95,7 +110,11 @@ export class PrismaOutbox implements NotificationOutbox, OutboxQueue {
       .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime() || a.id.localeCompare(b.id))
       .map((row) => {
         const parsed = storedEvent.safeParse({ type: row.type, payload: row.payload });
-        return { id: row.id, attempts: row.attempts, event: parsed.success ? parsed.data : null };
+        return {
+          id: row.id,
+          attempts: row.attempts,
+          event: parsed.success ? withRecitationDate(parsed.data, row.createdAt) : null,
+        };
       });
   }
 

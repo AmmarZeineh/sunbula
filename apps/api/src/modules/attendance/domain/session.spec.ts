@@ -60,4 +60,19 @@ describe('Session', () => {
       expect.objectContaining({ code: 'SESSION_DATE_OUT_OF_RANGE' }),
     );
   });
+
+  it('openForRecords accepts any past date, but not one after today (Damascus)', () => {
+    const old = Session.openForRecords(
+      { circle, date: LocalDate.parse('2025-03-02'), openedBy: 't' },
+      clock,
+    );
+    expect(old.toProps()).toMatchObject({
+      date: '2025-03-02',
+      kind: 'EXTRA',
+      openedAt: clock.now(),
+    });
+    expect(() =>
+      Session.openForRecords({ circle, date: LocalDate.parse('2026-11-05'), openedBy: 't' }, clock),
+    ).toThrow(expect.objectContaining({ code: 'SESSION_DATE_IN_FUTURE' }));
+  });
 });

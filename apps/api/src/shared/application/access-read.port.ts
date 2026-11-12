@@ -8,6 +8,14 @@ export interface CircleAccess {
   status: 'ACTIVE' | 'ARCHIVED';
 }
 
+/** One stay of an account as a circle's teacher (mirrors CircleTeacherAssignment). */
+export interface TeachingStint {
+  accountId: string;
+  startedAt: Date;
+  /** Exclusive: a handover instant belongs to the next teacher. Null while current. */
+  endedAt: Date | null;
+}
+
 /** Where a student is now. Both are null-safe: a deactivated student has no current circle. */
 export interface StudentPlacement {
   currentCircleId: string | null;
@@ -26,6 +34,8 @@ export interface AccessReadPort {
   mosqueStatus(mosqueId: string): Promise<MosqueAccessStatus | null>;
   /** Null when the circle does not exist. */
   circle(circleId: string): Promise<CircleAccess | null>;
+  /** The circle's teacher history, oldest first; empty for an unknown circle. */
+  teachingHistory(circleId: string): Promise<TeachingStint[]>;
   /** Null when the student does not exist. */
   studentPlacement(studentId: string): Promise<StudentPlacement | null>;
   /** The account is a guardian of the student and has not been removed. */

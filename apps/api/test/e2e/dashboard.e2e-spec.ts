@@ -135,6 +135,7 @@ describe('dashboard', () => {
         recordedBy: teacher,
         recordedAt: NOW,
         updatedAt: NOW,
+        arrivedAt: NOW,
       },
     });
   }

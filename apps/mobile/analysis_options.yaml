@@ -1,0 +1,19 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  # Generated code (tool/generate_api.sh); it is not ours to lint.
+  exclude:
+    - packages/sunbula_api/**
+    # The schema snapshots drift_dev writes for the migration tests.
+    - test/drift/*/generated/**
+    # Build output: the iOS build checks out plugin sources (with their
+    # examples) under build/ios/SourcePackages.
+    - build/**
+  language:
+    strict-casts: true
+    strict-inference: true
+    strict-raw-types: true
+
+linter:
+  rules:
+    public_member_api_docs: false

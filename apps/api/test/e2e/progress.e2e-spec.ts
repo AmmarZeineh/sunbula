@@ -82,6 +82,7 @@ describe('progress', () => {
     const r = expectStatus(
       await as(teacherA).post(`/circles/${circleA}/students`, {
         fullName: 'Omar',
+        gender: 'MALE',
         guardians: [{ phone, name: 'Guardian' }],
       }),
       201,
@@ -109,7 +110,7 @@ describe('progress', () => {
 
   async function transferToB(student: { id: string; guardian: string }) {
     const code = expectStatus(
-      await as(student.guardian).post(`/students/${student.id}/transfer-codes`),
+      await as(managerA).post(`/students/${student.id}/transfer-codes`),
       201,
     );
     expectStatus(

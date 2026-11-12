@@ -6,7 +6,8 @@ import type { StudentRepository } from './student.repository.port';
 
 /**
  * Locks the student row for the rest of the transaction (see findByIdForUpdate); 404
- * STUDENT_NOT_FOUND. Lock order: the student before its circles, never after an account.
+ * STUDENT_NOT_FOUND. Lock order: Circle → Session → Student → Account, so a circle the write
+ * needs is locked before calling this, and accounts after.
  */
 export async function lockStudent(
   students: StudentRepository,

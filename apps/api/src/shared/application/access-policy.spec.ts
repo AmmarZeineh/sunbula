@@ -4,6 +4,7 @@ import type {
   CircleAccess,
   MosqueAccessStatus,
   StudentPlacement,
+  TeachingStint,
 } from './access-read.port';
 import { AccessPolicy } from './access-policy';
 
@@ -11,6 +12,16 @@ interface FakeMosque {
   managerAccountId: string;
   status: MosqueAccessStatus;
 }
+
+interface FakeAssignment {
+  accountId: string;
+  from: Date;
+  to: Date | null;
+}
+
+// Teacher `former-teacher` handed circle `circle` over to `teacher` at HANDOVER.
+const FOUNDED = new Date('2026-09-01T00:00:00Z');
+const HANDOVER = new Date('2026-10-01T00:00:00Z');
 
 interface FakeStudent extends StudentPlacement {
   /** Active guardians only; a removed guardian is simply not listed. */
@@ -26,7 +37,16 @@ class FakeAccessRead implements AccessReadPort {
     private readonly students: Record<string, FakeStudent> = {},
     /** accountId → the only mosque all its roles lie in (absent: not confined anywhere). */
     private readonly confinedTo: Record<string, string> = {},
+    /** circleId → who taught it when (`to` exclusive, null while current). */
+    private readonly teachers: Record<string, FakeAssignment[]> = {},
   ) {}
+  async teachingHistory(circleId: string): Promise<TeachingStint[]> {
+    return (this.teachers[circleId] ?? []).map((a) => ({
+      accountId: a.accountId,
+      startedAt: a.from,
+      endedAt: a.to,
+    }));
+  }
   async isPlatformAdmin(accountId: string): Promise<boolean> {
     return this.admins.includes(accountId);
   }
@@ -124,6 +144,13 @@ describe('AccessPolicy', () => {
         },
       },
       { guardian: 'active', teacher: 'active', 'fresh-account': 'active' },
+      {
+        circle: [
+          { accountId: 'former-teacher', from: FOUNDED, to: HANDOVER },
+          { accountId: 'teacher', from: HANDOVER, to: null },
+        ],
+        archived: [{ accountId: 'teacher', from: FOUNDED, to: null }],
+      },
     ),
   );
 
@@ -246,6 +273,48 @@ describe('AccessPolicy', () => {
 
     it('answers CIRCLE_NOT_FOUND for an unknown circle', async () => {
       await expect(policy.assertCanReadCircle(manager, 'missing')).rejects.toMatchObject<
+        Partial<DomainError>
+      >({ code: 'CIRCLE_NOT_FOUND', kind: 'not_found' });
+    });
+  });
+
+  describe('recordingAccess', () => {
+    const before = new Date(HANDOVER.getTime() - 1);
+    const formerTeacher = { accountId: 'former-teacher' };
+
+    it('tells, per instant, whether the actor taught the circle then (the handover is the new teacher)', async () => {
+      const access = await policy.recordingAccess(formerTeacher, 'circle');
+      expect(access).toMatchObject({ mosqueId: 'active', isArchived: false, isManager: false });
+      expect(access.mayRecordAt(before)).toBe(true);
+      expect(access.mayRecordAt(HANDOVER)).toBe(false);
+      expect(access.wasTeacherOf('teacher', HANDOVER)).toBe(true);
+      expect(access.wasTeacherOf('teacher', before)).toBe(false);
+      expect((await policy.recordingAccess(teacher, 'circle')).actorTaughtAt(HANDOVER)).toBe(true);
+    });
+
+    it("lets the mosque's manager record at any instant, as a non-teacher", async () => {
+      const access = await policy.recordingAccess(manager, 'circle');
+      expect(access.isManager).toBe(true);
+      expect(access.mayRecordAt(FOUNDED)).toBe(true);
+      expect(access.actorTaughtAt(FOUNDED)).toBe(false);
+    });
+
+    it('reports an archived circle instead of refusing, so retries can be answered', async () => {
+      await expect(policy.recordingAccess(teacher, 'archived')).resolves.toMatchObject({
+        isArchived: true,
+      });
+    });
+
+    it.each([someone, admin, otherManager, otherTeacher, guardian])(
+      'rejects anyone who never taught the circle and does not manage it (%o)',
+      async (actor) => {
+        await expectNotAllowed(policy.recordingAccess(actor, 'circle'));
+        await expectNotAllowed(policy.recordingAccess(actor, 'archived'));
+      },
+    );
+
+    it('answers CIRCLE_NOT_FOUND for an unknown circle', async () => {
+      await expect(policy.recordingAccess(manager, 'missing')).rejects.toMatchObject<
         Partial<DomainError>
       >({ code: 'CIRCLE_NOT_FOUND', kind: 'not_found' });
     });
@@ -385,26 +454,36 @@ describe('AccessPolicy', () => {
     });
   });
 
-  describe('transferReleaseRole', () => {
-    it('is guardian for an active guardian, manager for the current mosque manager', async () => {
-      await expect(policy.transferReleaseRole(guardian, 'student')).resolves.toBe('guardian');
-      await expect(policy.transferReleaseRole(manager, 'student')).resolves.toBe('manager');
+  describe('assertCanReleaseStudent', () => {
+    it('passes for the manager of the current mosque', async () => {
+      await expect(policy.assertCanReleaseStudent(manager, 'student')).resolves.toBeUndefined();
     });
 
     it.each([
+      ['an active guardian', guardian],
       ['the teacher of the current circle', teacher],
       ['the manager of a former mosque', oldManager],
       ['the manager of another mosque', otherManager],
       ['the guardian of another child', otherGuardian],
       ['a platform admin', admin],
     ])('rejects %s with NOT_ALLOWED', async (_who, actor) => {
-      await expectNotAllowed(policy.transferReleaseRole(actor, 'student'));
+      await expectNotAllowed(policy.assertCanReleaseStudent(actor, 'student'));
     });
 
     it('answers STUDENT_NOT_FOUND for an unknown student', async () => {
-      await expect(policy.transferReleaseRole(guardian, 'missing')).rejects.toMatchObject<
+      await expect(policy.assertCanReleaseStudent(manager, 'missing')).rejects.toMatchObject<
         Partial<DomainError>
       >({ code: 'STUDENT_NOT_FOUND', kind: 'not_found' });
+    });
+  });
+
+  describe('isMosqueDeactivated', () => {
+    it('tells the status, 404 MOSQUE_NOT_FOUND for an unknown mosque', async () => {
+      await expect(policy.isMosqueDeactivated('active')).resolves.toBe(false);
+      await expect(policy.isMosqueDeactivated('deactivated')).resolves.toBe(true);
+      await expect(policy.isMosqueDeactivated('missing')).rejects.toMatchObject<
+        Partial<DomainError>
+      >({ code: 'MOSQUE_NOT_FOUND', kind: 'not_found' });
     });
   });
 

@@ -1,0 +1,100 @@
+name: sunbula
+description: "Sunbula: Quran memorization circles for mosque managers, teachers and parents."
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.12.2
+
+# One resolution for the app and its generated API client, so pubspec.lock also
+# pins the client's code generators (see tool/generate_api.sh).
+workspace:
+  - packages/sunbula_api
+
+dependencies:
+  connectivity_plus: ^7.3.2
+  dio: ^5.11.1
+  drift: ^2.35.4
+  drift_flutter: ^0.3.1
+  firebase_core: ^5.1.0
+  firebase_messaging: ^17.0.1
+  flutter:
+    sdk: flutter
+  flutter_bloc: ^9.1.1
+  flutter_localizations:
+    sdk: flutter
+  flutter_secure_storage: ^11.2.0
+  freezed_annotation: ^3.1.0
+  get_it: ^9.3.0
+  go_router: ^18.1.3
+  intl: ^0.20.2
+  path_provider: ^2.1.5
+  phone_numbers_parser: ^9.0.29
+  sunbula_api:
+    path: packages/sunbula_api
+  timezone: ^0.11.2
+  url_launcher: ^6.3.2
+  uuid: ^4.6.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  integration_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  build_runner: ^2.15.1
+  path: ^1.9.1
+  crypto: ^3.0.8
+  drift_dev: ^2.35.3
+  freezed: 4.0.0-dev.3
+
+flutter:
+  uses-material-design: true
+  # Generates AppLocalizations from lib/l10n (see l10n.yaml).
+  generate: true
+
+  # The verified page data from packages/quran-data (tool/sync_mushaf.sh). Only
+  # the JSON is bundled; its .sha256 beside it is checked by a test.
+  assets:
+    - assets/mushaf/mushaf-pages-v1.json
+    # The QPC V1 page fonts (King Fahd Complex, 1405H print), one per page,
+    # loaded on demand by the glyph-exact renderer. Test builds only: their
+    # licence is not recorded yet (owner, 2026-11-10).
+    - assets/mushaf/fonts/
+    # The font licences, shown on the app's licence page (lib/app/licenses.dart).
+    - assets/fonts/OFL.txt
+    - assets/fonts/Phosphor-LICENSE.txt
+
+  # Both text families ship as their Google Fonts variable TTFs (OFL, see assets/fonts/OFL.txt).
+  # The engine maps FontWeight onto the wght axis, so one file serves every declared weight.
+  fonts:
+    - family: ReemKufi
+      fonts:
+        - asset: assets/fonts/ReemKufi-Variable.ttf
+          weight: 500
+        - asset: assets/fonts/ReemKufi-Variable.ttf
+          weight: 600
+        - asset: assets/fonts/ReemKufi-Variable.ttf
+          weight: 700
+    - family: ReadexPro
+      fonts:
+        - asset: assets/fonts/ReadexPro-Variable.ttf
+          weight: 300
+        - asset: assets/fonts/ReadexPro-Variable.ttf
+          weight: 400
+        - asset: assets/fonts/ReadexPro-Variable.ttf
+          weight: 500
+        - asset: assets/fonts/ReadexPro-Variable.ttf
+          weight: 600
+    # Phosphor Icons, light weight (MIT, see assets/fonts/Phosphor-LICENSE.txt),
+    # copied from phosphor_flutter 2.1.0, whose Dart code no longer compiles on
+    # this Flutter. Used only through SunbulaIcons (lib/core/design/icons.dart).
+    # KFGQPC Uthmanic Script HAFS 0.09, for the fallback mushaf renderer and
+    # the basmallah. Test builds only, like the page fonts above.
+    - family: UthmanicHafs
+      fonts:
+        - asset: assets/mushaf/fonts/UthmanicHafs1Ver09.otf
+    - family: PhosphorLight
+      fonts:
+        - asset: assets/fonts/PhosphorLight.ttf

@@ -44,7 +44,10 @@ export interface RecitationProps extends RecitationContent {
   mosqueId: string;
   /** The circle's session it was recorded in, if the teacher named one. */
   sessionId: string | null;
-  /** Who recorded it first, and when; corrections keep both. */
+  /**
+   * Who recorded it first, and when (for one sent later, the time the client says it was
+   * recorded); corrections keep both.
+   */
   recordedBy: string;
   recordedAt: Date;
   updatedAt: Date;
@@ -115,6 +118,8 @@ export class Recitation {
       mosqueId: string;
       sessionId: string | null;
       recordedBy: string;
+      /** When it was recorded in class, if sent later; defaults to now. */
+      recordedAt?: Date;
     } & RecitationContentInput,
     mushaf: MushafIndex,
     clock: Clock,
@@ -134,7 +139,7 @@ export class Recitation {
       mosqueId: input.mosqueId,
       sessionId: input.sessionId,
       recordedBy: input.recordedBy,
-      recordedAt: now,
+      recordedAt: input.recordedAt ?? now,
       updatedAt: now,
       ...content,
     });
@@ -161,6 +166,9 @@ export class Recitation {
   }
   get grade(): Grade {
     return this.props.grade;
+  }
+  get recordedBy(): string {
+    return this.props.recordedBy;
   }
   get recordedAt(): Date {
     return this.props.recordedAt;
