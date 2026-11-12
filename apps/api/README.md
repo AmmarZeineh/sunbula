@@ -238,3 +238,8 @@ out or hit a deadlock; nothing was written, so the request may simply be retried
   password they answer 409 `ACCOUNT_ALREADY_ACTIVE`, whoever asks, because a code lets its holder
   set a new password. A user who lost their password is reset by the platform admin
   (`POST /admin/accounts/:accountId/invite`, after `GET /admin/accounts?phone=`).
+
+## Production
+
+One server with Docker Compose: Caddy (HTTPS, the admin dashboard) in front of the API and
+Postgres. The whole procedure, backups included, is in [`docs/deploy.md`](../../docs/deploy.md).
