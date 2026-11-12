@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sunbula/core/design/feedback/failure_view.dart';
 import 'package:sunbula/core/design/feedback/shimmer.dart';
 import 'package:sunbula/core/design/feedback/sunbula_snackbar.dart';
+import 'package:sunbula/core/design/widgets/outline_button.dart';
+import 'package:sunbula/core/design/widgets/primary_button.dart';
 import 'package:sunbula/features/class_session/domain/recitation_grade.dart';
 import 'package:sunbula/features/mushaf/data/asset_mushaf_repository.dart';
 import 'package:sunbula/features/mushaf/domain/mistake_mark.dart';
@@ -16,6 +18,7 @@ import 'package:sunbula/features/student_record/presentation/all_recitations_blo
 import 'package:sunbula/features/student_record/presentation/all_recitations_screen.dart';
 import 'package:sunbula/features/student_record/presentation/memorization_bloc.dart';
 import 'package:sunbula/features/student_record/presentation/memorization_screen.dart';
+import 'package:sunbula/features/student_record/presentation/paper_sheet.dart';
 import 'package:sunbula/features/student_record/presentation/recitation_detail_bloc.dart';
 import 'package:sunbula/features/student_record/presentation/recitation_detail_screen.dart';
 import 'package:sunbula/features/student_record/presentation/widgets/hatch.dart';
@@ -136,6 +139,175 @@ void main() {
       );
 
       expect(find.text('الجزء ٢٩'), findsOneWidget);
+    });
+  });
+
+  group('paper sheet', () {
+    late List<String> calls;
+    RecordError? failure;
+
+    PaperActions actions() => PaperActions(
+      add: (portions) async {
+        calls.add(
+          'add ${portions.map((p) => '${p.kind.wireName} ${p.number}').join(',')}',
+        );
+        return failure;
+      },
+      remove: (entryId) async {
+        calls.add('remove $entryId');
+        return failure;
+      },
+    );
+
+    setUp(() {
+      calls = [];
+      failure = null;
+    });
+
+    Future<void> pumpWithPaper(
+      WidgetTester tester, {
+      CurrentStudentRecord? record,
+      bool editable = true,
+    }) => pumpOver(
+      tester,
+      MemorizationScreen(
+        record: record ?? omarRecord(),
+        mushaf: mushaf,
+        paper: editable ? actions() : null,
+      ),
+    );
+
+    Future<void> openSheet(WidgetTester tester) async {
+      final add = find.widgetWithText(PrimaryButton, 'إضافة محفوظ من الورقة');
+      await tester.ensureVisible(add);
+      await tester.pumpAndSettle();
+      await tester.tap(add);
+      await tester.pumpAndSettle();
+    }
+
+    PrimaryButton submit(WidgetTester tester) => tester.widget<PrimaryButton>(
+      find.descendant(
+        of: find.byType(PaperSheet),
+        matching: find.byType(PrimaryButton),
+      ),
+    );
+
+    testWidgets('without the right to edit there is no paper button', (
+      tester,
+    ) async {
+      await pumpWithPaper(tester, editable: false);
+
+      expect(find.text('إضافة محفوظ من الورقة'), findsNothing);
+    });
+
+    testWidgets('a juz is chosen and added, counted ones cannot be', (
+      tester,
+    ) async {
+      await pumpWithPaper(tester);
+      await openSheet(tester);
+
+      expect(submit(tester).label, 'اختر ما حفظه الطالب');
+      expect(submit(tester).onPressed, isNull);
+
+      // Juz 30 is from the paper sheet already.
+      await tester.tap(find.byKey(const ValueKey('paper-juz-30')));
+      await tester.pump();
+      expect(submit(tester).onPressed, isNull);
+
+      await tester.tap(find.byKey(const ValueKey('paper-juz-27')));
+      await tester.pump();
+      expect(submit(tester).label, 'إضافة الجزء ٢٧');
+      await tester.tap(find.byKey(const ValueKey('paper-juz-26')));
+      await tester.pump();
+      expect(submit(tester).label, 'إضافة جزأين');
+
+      await tester.tap(find.text('إضافة جزأين'));
+      await tester.pumpAndSettle();
+
+      expect(calls, ['add JUZ 26,JUZ 27']);
+      expect(find.byType(PaperSheet), findsNothing);
+      expect(find.text('أُضيف إلى الحفظ'), findsOneWidget);
+    });
+
+    testWidgets('a surah is found by name and added', (tester) async {
+      await pumpWithPaper(tester);
+      await openSheet(tester);
+
+      await tester.tap(find.byKey(const ValueKey('paper-kind-SURAH')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(PaperSheet),
+          matching: find.byType(EditableText),
+        ),
+        'يس',
+      );
+      await tester.pump();
+      await tester.tap(find.byKey(const ValueKey('paper-surah-36')));
+      await tester.pump();
+
+      expect(submit(tester).label, 'إضافة سورة ${mushaf.surah(36).nameAr}');
+      await tester.tap(find.byWidget(submit(tester)));
+      await tester.pumpAndSettle();
+
+      expect(calls, ['add SURAH 36']);
+    });
+
+    testWidgets('a save that fails says why', (tester) async {
+      failure = const RecordOffline();
+      await pumpWithPaper(tester);
+      await openSheet(tester);
+
+      await tester.tap(find.byKey(const ValueKey('paper-juz-27')));
+      await tester.pump();
+      await tester.tap(find.text('إضافة الجزء ٢٧'));
+      await tester.pumpAndSettle();
+
+      expect(calls, ['add JUZ 27']);
+      expect(find.text('أُضيف إلى الحفظ'), findsNothing);
+      expect(find.byType(SunbulaSnackbar), findsOneWidget);
+    });
+
+    testWidgets('a juz from the paper sheet is removed after asking', (
+      tester,
+    ) async {
+      await pumpWithPaper(
+        tester,
+        record: omarRecord(
+          paper: const [PaperPortion(PaperKind.juz, 30, entryId: 'p-1')],
+        ),
+      );
+      await tester.tap(find.widgetWithText(JuzArch, '٣٠'));
+      await tester.pumpAndSettle();
+
+      final remove = find.widgetWithText(TextButton, 'حذف');
+      await tester.ensureVisible(remove);
+      await tester.pumpAndSettle();
+      await tester.tap(remove);
+      await tester.pumpAndSettle();
+      expect(find.text('حذف الجزء ٣٠ من الورقة؟'), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(OutlineButton, 'إلغاء'));
+      await tester.pumpAndSettle();
+      expect(calls, isEmpty);
+
+      await tester.tap(remove);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(PrimaryButton, 'حذف'));
+      await tester.pumpAndSettle();
+
+      expect(calls, ['remove p-1']);
+      expect(find.text('حُذف من الورقة'), findsOneWidget);
+    });
+
+    testWidgets('an entry the server has not saved cannot be removed', (
+      tester,
+    ) async {
+      await pumpWithPaper(tester);
+      await tester.tap(find.widgetWithText(JuzArch, '٣٠'));
+      await tester.pumpAndSettle();
+
+      expect(find.widgetWithText(TextButton, 'حذف'), findsNothing);
     });
   });
 

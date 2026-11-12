@@ -26,6 +26,20 @@ class StudentRecordBloc extends Bloc<StudentRecordEvent, StudentRecordState> {
     on<StudentRecordStarted>((event, emit) => _load(emit, null));
     // One load at a time: a refresh asked while one runs waits its turn.
     on<StudentRecordRefreshed>((event, emit) => _load(emit, event.done));
+    on<PaperAdded>(
+      (event, emit) => _change(
+        emit,
+        () => _repository.addPaper(_studentId, event.portions),
+        event.done,
+      ),
+    );
+    on<PaperRemoved>(
+      (event, emit) => _change(
+        emit,
+        () => _repository.removePaper(event.entryId),
+        event.done,
+      ),
+    );
   }
 
   final StudentRecordRepository _repository;
@@ -35,6 +49,37 @@ class StudentRecordBloc extends Bloc<StudentRecordEvent, StudentRecordState> {
 
   /// Completes when the load running now ends.
   Completer<void>? _running;
+
+  /// Saves a change to the paper sheet with [save], then loads the record
+  /// again to show it. A reload that fails leaves the record as it was.
+  Future<void> _change(
+    Emitter<StudentRecordState> emit,
+    Future<void> Function() save,
+    Completer<RecordError?> done,
+  ) async {
+    try {
+      await save();
+    } on RecordError catch (error) {
+      done.complete(error);
+      return;
+    } catch (error, stack) {
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'student record',
+          context: ErrorDescription('while changing a paper sheet portion'),
+        ),
+      );
+      done.complete(const RecordUnexpected());
+      return;
+    }
+    // Saved: the record is reloaded before the change is reported, so
+    // what the screen shows next includes it. A reload that fails keeps
+    // the record on screen; the change is still saved.
+    await _load(emit, null);
+    done.complete(null);
+  }
 
   Future<void> _load(
     Emitter<StudentRecordState> emit,
