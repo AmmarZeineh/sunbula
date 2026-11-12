@@ -64,6 +64,23 @@ void main() {
     expect(h.profiles.profile, isNull);
   });
 
+  test('a rate-limited sign-in is refused as too many tries', () async {
+    final h = AuthHarness(
+      server: FakeAuthServer(loginError: 'TOO_MANY_REQUESTS'),
+    );
+    h.server.loginStatus = 429;
+
+    final outcome = await h.repository.signIn(
+      phone: '0944',
+      password: 'secret-123',
+    );
+
+    expect(
+      (outcome as AuthFailed).error,
+      const AuthRefused('TOO_MANY_REQUESTS'),
+    );
+  });
+
   test('when the profile cannot be loaded after sign-in, the session is '
       'dropped', () async {
     final h = AuthHarness();

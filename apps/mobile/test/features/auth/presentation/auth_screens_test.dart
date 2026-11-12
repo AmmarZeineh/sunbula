@@ -125,6 +125,30 @@ void main() {
       expect(find.byType(ArchVeilView), findsNothing);
     });
 
+    testWidgets('after a wrong password, too many tries says so', (
+      tester,
+    ) async {
+      final server = FakeAuthServer(loginError: 'INVALID_CREDENTIALS');
+      await pumpScreen(
+        tester,
+        SignInScreen(onOpenInvite: () async {}),
+        server: server,
+      );
+      await tester.enterText(field(0), '0944 123 456');
+      await tester.enterText(field(1), 'wrong-pass');
+      await tester.tap(find.text('دخول'));
+      await tester.pumpAndSettle();
+
+      server
+        ..loginError = 'TOO_MANY_REQUESTS'
+        ..loginStatus = 429;
+      await tester.tap(find.text('دخول'));
+      await tester.pumpAndSettle();
+
+      expect(find.text(arabic.error_TOO_MANY_REQUESTS), findsOneWidget);
+      expect(find.text(arabic.error_INVALID_CREDENTIALS), findsNothing);
+    });
+
     testWidgets('wrong password drops the rose snackbar and marks the field', (
       tester,
     ) async {
