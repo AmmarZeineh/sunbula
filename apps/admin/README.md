@@ -75,3 +75,8 @@ default-src 'self'; img-src 'self' data:; font-src 'self'; style-src 'self'; con
 
 Both fonts are bundled, so nothing is loaded from another origin. The hosting itself (domain,
 certificates, the proxy's configuration) is in the production guide, which is separate work.
+
+## Production
+
+Caddy serves the static build and sends `/api/*` to the API on the same origin, with the
+Content-Security-Policy set in `deploy/caddy/Caddyfile`. See [`docs/deploy.md`](../../docs/deploy.md).

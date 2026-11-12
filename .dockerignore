@@ -17,3 +17,8 @@ docs
 **/.DS_Store
 # Raw source databases; the API only needs the built dataset above.
 packages/quran-data/sources
+# The phone app is not part of any image (8+ GB of Flutter build output).
+apps/mobile
+# Playwright output.
+apps/admin/test-results
+apps/admin/playwright-report

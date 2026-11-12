@@ -1,0 +1,76 @@
+# The production stack on one server: Postgres, the API, and Caddy in front of both.
+# Run from the repository root: deploy/scripts/deploy.sh (it builds, migrates and starts).
+# Configuration and secrets live in deploy/.env (copy deploy/.env.example); never commit it.
+#
+# Only Caddy publishes ports. Postgres and the API are reachable on the internal network only.
+# Run ONE API instance: the auth rate-limit counters live in memory (apps/api/README.md).
+name: sunbula-prod
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: sunbula
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env}
+      POSTGRES_DB: sunbula
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U sunbula -d sunbula']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  migrate:
+    image: sunbula-api:prod
+    build:
+      context: ..
+      dockerfile: apps/api/Dockerfile
+    command: ['node_modules/.bin/prisma', 'migrate', 'deploy']
+    environment:
+      DATABASE_URL: postgresql://sunbula:${POSTGRES_PASSWORD}@postgres:5432/sunbula
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: 'no'
+
+  api:
+    image: sunbula-api:prod
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://sunbula:${POSTGRES_PASSWORD}@postgres:5432/sunbula
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in deploy/.env}
+      INVITE_PEPPER: ${INVITE_PEPPER:?set INVITE_PEPPER in deploy/.env}
+      FIREBASE_SERVICE_ACCOUNT_JSON: ${FIREBASE_SERVICE_ACCOUNT_JSON:-}
+      # Caddy is the single proxy hop in front of the API.
+      TRUST_PROXY: '1'
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  caddy:
+    image: sunbula-caddy:prod
+    build:
+      context: ..
+      dockerfile: deploy/caddy/Dockerfile
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in deploy/.env}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in deploy/.env}
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    volumes:
+      # Certificates survive restarts and rebuilds (Let's Encrypt rate-limits re-issuing).
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - api
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:
