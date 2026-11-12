@@ -11,6 +11,7 @@ export function presentMosque({ mosque, manager }: ManagedMosque): MosqueDto {
     managerAccountId: mosque.managerAccountId,
     managerPhone: manager.phone,
     managerName: manager.fullName,
+    managerJoined: manager.hasPassword,
     createdAt: mosque.createdAt.toISOString(),
     deactivatedAt: mosque.deactivatedAt?.toISOString() ?? null,
   };

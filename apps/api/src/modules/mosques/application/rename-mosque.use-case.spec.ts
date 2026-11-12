@@ -19,6 +19,7 @@ describe('RenameMosqueUseCase', () => {
       accountId: mosque.managerAccountId,
       phone: '+963944000001',
       fullName: null,
+      hasPassword: false,
     });
     expect((await mosques.findById(mosque.id))?.name).toBe('New');
     expect(mosques.lockedIds).toEqual([mosque.id]);

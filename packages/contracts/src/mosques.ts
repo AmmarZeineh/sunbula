@@ -36,6 +36,8 @@ export const mosqueSchema = z.object({
   managerAccountId: z.string(),
   managerPhone: z.string(),
   managerName: z.string().nullable(),
+  /** True once the manager's account has a password (they have signed in). */
+  managerJoined: z.boolean(),
   createdAt: z.string(),
   deactivatedAt: z.string().nullable(),
 });
