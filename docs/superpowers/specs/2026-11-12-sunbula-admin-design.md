@@ -16,7 +16,8 @@ invite on WhatsApp in under a minute, and can resolve "I can't get in" without a
 
 ## 2. Who uses it
 
-Whoever holds the platform admin login. There is one kind of admin and no per-admin permissions.
+Whoever holds a platform admin login. All admins have the same powers, with one exception: the
+**owner admin**, the account the owner creates on the server, can never be removed (§3 goal 7).
 It is used on a laptop or desktop browser; a phone must work well enough for an emergency (no
 horizontal scrolling, every action reachable), but is not the design target.
 
@@ -45,17 +46,29 @@ horizontal scrolling, every action reachable), but is not the design target.
    same WhatsApp and copy buttons. Using it, they choose a new password. The lookup returns the
    account's name, `hasPassword` and its roles (only those in active mosques and circles), shown
    as plain lines ("معلّم في مسجد النور"). An unknown number (404 `ACCOUNT_NOT_FOUND`) says so. A
-   platform admin's account is shown without the button, with a note that it is reset on the
-   server.
-7. **Sign out**, and automatic sign-out after a period without activity.
+   platform admin's account is shown without the button, with a note pointing to the admins tab.
+7. **Admins** (owner, 2026-11-12), a third header tab **المشرفون**:
+   - **List** the admins: name, phone, "waiting for first sign-in" when they have no password yet,
+     and the owner admin marked as such.
+   - **Add an admin** the same way as a mosque's manager: name and phone, then the code with
+     "send on WhatsApp" and "copy message". An existing account (say, a teacher) can be made an
+     admin; it keeps its other roles.
+   - **Send a new code** to an admin who is not the owner admin (lost password or expired code).
+   - **Remove an admin**, after confirming. Never yourself, and **never the owner admin**. Removing
+     ends that account's admin sessions at once; its other roles (teacher, parent) are kept.
+8. **First sign-in with a code:** the sign-in page has "I have a code" (phone, code, then a new
+   password, via the existing `POST /auth/redeem`), for a newly invited admin. After it, the
+   dashboard checks the admin role like any sign-in.
+9. **Sign out**, and automatic sign-out after a period without activity.
 
 ## 4. Non-goals
 
 - Anything a manager, teacher or parent does in the phone app (circles, students, records).
 - Platform statistics, reports or charts.
-- Several admins with different powers, or an audit screen.
-- Email sign-in, or a "forgot password" link for the admin. A lost admin password is reset on the
-  server with the existing CLI (`cli:create-admin`, which sets the password).
+- Admins with different powers (beyond the owner admin's protection), or an audit screen.
+- Email sign-in, or a "forgot password" link on the sign-in page. An invited admin who forgets
+  their password gets a new code from another admin. The owner admin's password is reset only on
+  the server, with the CLI (`cli:create-admin`, which sets the password).
 - Deleting a mosque or any record.
 - Editing the Quran text (nobody can).
 
@@ -98,7 +111,19 @@ marked provisional for the owner's approval, as in the phone app.
    This applies to every invite (managers, teachers, parents). `APP_DOWNLOAD_URL` is removed from
    the config and `.env.example`. The phone app shows the API's message as given and needs no change.
 
-Both follow the backend's usual gate (tests, openapi regenerated with no diff afterwards) and the
+3. **Owner admin:** the account created by `cli:create-admin` is marked the owner admin (a flag on
+   the admin role). The CLI is the only way to create or change it. Running the CLI on an existing
+   owner admin resets its password.
+4. **Admins:** `GET /admin/admins` (list), `POST /admin/admins` (name and phone: creates or finds
+   the account, gives it the admin role, issues an invite unless it already has a password),
+   `POST /admin/admins/:accountId/invite` (new code; refused for the owner admin) and
+   `POST /admin/admins/:accountId/revoke` (refused for yourself and for the owner admin; revokes
+   the account's refresh tokens). Today `POST /admin/accounts/:id/invite` refuses every admin; it
+   keeps doing so, and the accounts tab points to the admins tab for them.
+5. **Admin invite message:** same as §7.2, except the last line reads
+   "افتح لوحة إدارة سنبلة وأدخل رقم هاتفك ورمز الدعوة." (provisional, for the owner's approval).
+
+All of these follow the backend's usual gate (tests, openapi regenerated with no diff afterwards) and the
 phone app's API client is regenerated.
 
 ## 8. How it is built (builder's calls, agreed by the owner: "you do it")
@@ -143,3 +168,6 @@ phone app's API client is regenerated.
 
 - Font licence for the phone app's mushaf fonts (unchanged).
 - Production server and the dashboard's hosting (production guide).
+- **Creating the owner admin on production:** the owner chooses the phone number and password and
+  runs the CLI themselves. The builder stops and tells the owner when that step is reached, and
+  never creates or sees the real password. Local and test runs use throwaway accounts.
