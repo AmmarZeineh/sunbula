@@ -18,6 +18,35 @@ export const ar = {
     close: 'إغلاق',
   },
 
+  auth: {
+    // Provisional: not in a mockup.
+    signInTitle: 'تسجيل الدخول',
+    // Provisional: not in a mockup.
+    signInHint: 'لوحة إدارة المنصة',
+    phone: 'رقم الهاتف',
+    password: 'كلمة المرور',
+    signIn: 'دخول',
+    // Provisional: not in a mockup.
+    haveCode: 'لدي رمز دعوة',
+    // Provisional: not in a mockup.
+    redeemTitle: 'الدخول أول مرة',
+    // Provisional: not in a mockup.
+    redeemHint: 'أدخل رمز الدعوة واختر كلمة مرور',
+    code: 'رمز الدعوة',
+    newPassword: 'كلمة مرور جديدة',
+    continue: 'متابعة',
+    // Provisional: not in a mockup.
+    backToSignIn: 'لدي كلمة مرور',
+    // Provisional: not in a mockup.
+    notAdmin: 'هذا الحساب ليس حساب مشرف على المنصة.',
+    // Provisional: not in a mockup.
+    idleNotice: 'خرجت تلقائيًا بعد ٣٠ دقيقة دون نشاط.',
+    // Provisional: not in a mockup.
+    checking: 'جارٍ التحقق من الجلسة',
+    // Provisional: not in a mockup.
+    signOut: 'خروج',
+  },
+
   errors: {
     NOT_ALLOWED: 'لا تملك صلاحية هذا الإجراء.',
     MOSQUE_ACTIVE: 'المسجد مفعّل، ومديره هو من يصدر رمز النقل.',
@@ -43,7 +72,7 @@ export const ar = {
     INVITE_REVOKED: 'أُلغيت هذه الدعوة. اطلب دعوة جديدة.',
     INVITE_USED: 'استُخدمت هذه الدعوة من قبل. سجّل الدخول بكلمة المرور.',
     PASSWORD_TOO_SHORT: 'كلمة المرور ٨ أحرف على الأقل.',
-    RATE_LIMITED: 'محاولات كثيرة. انتظر دقيقة ثم حاول.',
+    TOO_MANY_REQUESTS: 'محاولات كثيرة. انتظر دقيقة ثم حاول.',
     INTERNAL_ERROR: 'حدث خطأ في الخادم. حاول لاحقًا.',
     SESSION_EXPIRED: 'انتهت الجلسة. سجّل الدخول من جديد.',
     // Provisional: not in a mockup.

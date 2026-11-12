@@ -19,6 +19,7 @@ function fakeSession(options: { token?: string; refreshes?: boolean[] } = {}) {
       return ok;
     },
     signOut: (reason) => calls.signOut.push(reason),
+    onRequest: () => undefined,
   });
   return calls;
 }

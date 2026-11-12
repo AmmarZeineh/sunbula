@@ -1,13 +1,20 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { BrowserRouter } from 'react-router';
 import { App, createQueryClient } from './app/App';
-import { createRouter } from './app/router';
+import { AppRoutes } from './app/router';
 import './core/design/tokens.css';
+import { startSession } from './core/session/session';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('index.html has no #root');
+const session = startSession();
 createRoot(root).render(
   <StrictMode>
-    <App router={createRouter()} queryClient={createQueryClient()} />
+    <App queryClient={createQueryClient()}>
+      <BrowserRouter>
+        <AppRoutes session={session} />
+      </BrowserRouter>
+    </App>
   </StrictMode>,
 );

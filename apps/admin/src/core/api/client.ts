@@ -7,12 +7,15 @@ export interface SessionPort {
   /** Gets a new access token with the refresh token; false when that is no longer possible. */
   refresh(): Promise<boolean>;
   signOut(reason?: 'expired' | 'idle' | 'user' | 'not_admin'): void;
+  /** Every request counts as activity for the idle sign-out. */
+  onRequest(): void;
 }
 
 const signedOut: SessionPort = {
   getAccessToken: () => null,
   refresh: async () => false,
   signOut: () => undefined,
+  onRequest: () => undefined,
 };
 
 let session: SessionPort = signedOut;
@@ -45,6 +48,7 @@ async function send(path: string, options: RequestOptions<unknown>): Promise<Res
   const token = options.anonymous ? null : session.getAccessToken();
   if (token) headers.authorization = `Bearer ${token}`;
   if (options.body !== undefined) headers['content-type'] = 'application/json';
+  session.onRequest();
   try {
     return await fetch(`/api/v1${path}`, {
       method: options.method ?? 'GET',
