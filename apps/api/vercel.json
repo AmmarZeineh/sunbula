@@ -6,9 +6,13 @@
   "outputDirectory": "public",
   "functions": {
     "api/index.js": {
-      "maxDuration": 300,
-      "includeFiles": "node_modules/quran-data/dist/**"
+      "maxDuration": 300
     }
   },
-  "rewrites": [{ "source": "/(.*)", "destination": "/api/index" }]
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/api/index"
+    }
+  ]
 }
