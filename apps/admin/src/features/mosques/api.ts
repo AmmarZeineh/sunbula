@@ -1,5 +1,9 @@
 import {
+  adminMosqueStudentSchema,
   issuedInviteSchema,
+  transferCodeResponseSchema,
+  type AdminMosqueStudentResponse,
+  type TransferCodeResponse,
   mosqueSchema,
   mosqueWithInviteResponseSchema,
   type AssignManagerRequest,
@@ -46,4 +50,15 @@ export function assignManager(
 
 export function inviteManager(id: string): Promise<IssuedInviteResponse> {
   return api(`${base}/${id}/manager/invite`, { method: 'POST', schema: issuedInviteSchema });
+}
+
+export function listMosqueStudents(id: string): Promise<AdminMosqueStudentResponse[]> {
+  return api(`${base}/${id}/students`, { schema: z.array(adminMosqueStudentSchema) });
+}
+
+export function issueTransferCode(studentId: string): Promise<TransferCodeResponse> {
+  return api(`/admin/students/${studentId}/transfer-codes`, {
+    method: 'POST',
+    schema: transferCodeResponseSchema,
+  });
 }

@@ -1,9 +1,9 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { MosqueResponse } from 'contracts';
 import { useCallback } from 'react';
-import { listMosques } from './api';
+import { listMosqueStudents, listMosques } from './api';
 
-const mosquesKey = ['mosques'] as const;
+export const mosquesKey = ['mosques'] as const;
 
 /** Every mosque (pilot scale: no pagination, spec §9). The mosque page reads from it too. */
 export function useMosques() {
@@ -22,4 +22,12 @@ export function useStoreMosque(): (mosque: MosqueResponse) => void {
       ),
     [client],
   );
+}
+
+/** A deactivated mosque's students (spec §3.5); asked for only on such a mosque's page. */
+export function useMosqueStudents(mosqueId: string) {
+  return useQuery({
+    queryKey: [...mosquesKey, mosqueId, 'students'],
+    queryFn: () => listMosqueStudents(mosqueId),
+  });
 }
