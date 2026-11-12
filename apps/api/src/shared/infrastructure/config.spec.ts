@@ -85,12 +85,9 @@ describe('loadConfig', () => {
     );
   });
 
-  it.each(['JWT_SECRET', 'INVITE_PEPPER'] as const)(
-    'fails when %s is missing',
-    (key) => {
-      expect(() => loadConfig({ ...valid, [key]: undefined })).toThrow(key);
-    },
-  );
+  it.each(['JWT_SECRET', 'INVITE_PEPPER'] as const)('fails when %s is missing', (key) => {
+    expect(() => loadConfig({ ...valid, [key]: undefined })).toThrow(key);
+  });
 
   it('rejects a short JWT secret without echoing it', () => {
     expect(() => loadConfig({ ...valid, JWT_SECRET: 'short-secret' })).toThrow(/JWT_SECRET/);
