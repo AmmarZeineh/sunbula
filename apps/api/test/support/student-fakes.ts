@@ -41,8 +41,11 @@ export class InMemoryStudents implements StudentRepository {
   }
   /** Records the lock request so tests can check that writes lock the student. */
   readonly lockedIds: string[] = [];
+  /** Every row lock taken, as `student:<id>` (see InMemoryCircles.lockLog). */
+  lockLog: string[] = [];
   async findByIdForUpdate(id: string): Promise<Student | null> {
     this.lockedIds.push(id);
+    this.lockLog.push(`student:${id}`);
     return this.findById(id);
   }
   async listByCircle(circleId: string): Promise<Student[]> {

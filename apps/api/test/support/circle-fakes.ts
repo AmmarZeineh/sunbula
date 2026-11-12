@@ -3,7 +3,12 @@ import type {
   CircleRepository,
   TaughtCircle,
 } from '../../src/modules/circles/application/circle.repository.port';
+import type { TeacherAssignmentRepository } from '../../src/modules/circles/application/teacher-assignment.repository.port';
 import { Circle } from '../../src/modules/circles/domain/circle';
+import {
+  TeacherAssignment,
+  type TeacherAssignmentProps,
+} from '../../src/modules/circles/domain/teacher-assignment';
 import type { InMemoryMosques } from './mosque-fakes';
 
 /** In-memory CircleRepository; joins mosque names from an InMemoryMosques store. */
@@ -20,8 +25,11 @@ export class InMemoryCircles implements CircleRepository {
   }
   /** Records lock requests so tests can check that writes lock the circle. */
   readonly lockedIds: string[] = [];
+  /** Every row lock taken, as `circle:<id>`; test beds share it across stores to check order. */
+  lockLog: string[] = [];
   findByIdForUpdate(id: string): Promise<Circle | null> {
     this.lockedIds.push(id);
+    this.lockLog.push(`circle:${id}`);
     return this.findById(id);
   }
   async listByMosque(mosqueId: string, options: { includeArchived: boolean }): Promise<Circle[]> {
@@ -40,6 +48,7 @@ export class InMemoryCircles implements CircleRepository {
         circleName: circle.name,
         mosqueId: mosque.id,
         mosqueName: mosque.name,
+        scheduleDays: [...circle.scheduleDays],
       });
     }
     return taught;
@@ -61,5 +70,30 @@ export class InMemoryCircles implements CircleRepository {
           status: circle.status,
         }
       : null;
+  }
+}
+
+/** In-memory TeacherAssignmentRepository with the partial unique index on open assignments. */
+export class InMemoryTeacherAssignments implements TeacherAssignmentRepository {
+  readonly rows = new Map<string, TeacherAssignmentProps>();
+
+  async findOpen(circleId: string): Promise<TeacherAssignment | null> {
+    const row = [...this.rows.values()].find((r) => r.circleId === circleId && r.endedAt === null);
+    return row ? TeacherAssignment.restore(row) : null;
+  }
+  async save(assignment: TeacherAssignment): Promise<void> {
+    const row = assignment.toProps();
+    const open = await this.findOpen(row.circleId);
+    if (row.endedAt === null && open && open.id !== row.id) {
+      throw new Error('unique violation: CircleTeacherAssignment_circleId_open_key');
+    }
+    this.rows.set(row.id, row);
+  }
+
+  /** The circle's assignments, oldest first (backs FakeAccessRead.teachingHistory). */
+  historyOf(circleId: string): TeacherAssignmentProps[] {
+    return [...this.rows.values()]
+      .filter((row) => row.circleId === circleId)
+      .sort((a, b) => a.startedAt.getTime() - b.startedAt.getTime());
   }
 }

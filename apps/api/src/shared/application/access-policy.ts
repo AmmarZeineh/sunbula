@@ -4,7 +4,12 @@ import { circleArchived, circleNotFound } from '../domain/circle-errors';
 import { DomainError } from '../domain/domain-error';
 import { mosqueDeactivated, mosqueNotFound } from '../domain/mosque-errors';
 import { studentNotFound } from '../domain/student-errors';
-import { ACCESS_READ_PORT, type AccessReadPort, type StudentPlacement } from './access-read.port';
+import {
+  ACCESS_READ_PORT,
+  type AccessReadPort,
+  type StudentPlacement,
+  type TeachingStint,
+} from './access-read.port';
 import type { Actor } from './actor';
 
 export interface RecordScope {
@@ -18,9 +23,6 @@ export interface RecordScope {
  */
 export type StudentViewScope = 'current' | 'history';
 
-/** Why the actor may release a student to another mosque (see transferReleaseRole). */
-export type TransferReleaseRole = 'guardian' | 'manager';
-
 /** `withhold`: the request succeeds without an invite code (see reissueInviteDecision). */
 export type InviteDecision = 'issue' | 'withhold';
 
@@ -30,7 +32,30 @@ export interface InviteTarget {
   hasPassword: boolean;
 }
 
-function notAllowed(): DomainError {
+/**
+ * Who may write a circle's records made at some instant (see AccessPolicy.recordingAccess).
+ * Every check is in memory.
+ */
+export interface RecordingAccess {
+  readonly mosqueId: string;
+  /** The circle is archived now (writes answer 409 CIRCLE_ARCHIVED). */
+  readonly isArchived: boolean;
+  /** The actor manages the circle's mosque now. */
+  readonly isManager: boolean;
+  /** The account taught the circle at the instant (a handover instant is the new teacher's). */
+  wasTeacherOf(accountId: string, at: Date): boolean;
+  actorTaughtAt(at: Date): boolean;
+  /** A record made at the instant passes: the actor taught the circle then or manages it now. */
+  mayRecordAt(at: Date): boolean;
+}
+
+function stintCovers(stint: TeachingStint, at: Date): boolean {
+  if (stint.startedAt.getTime() > at.getTime()) return false;
+  return stint.endedAt === null || at.getTime() < stint.endedAt.getTime();
+}
+
+/** 403 NOT_ALLOWED, as every rule here answers it. */
+export function notAllowed(): DomainError {
   return new DomainError('NOT_ALLOWED', 'You are not allowed to do this', 'forbidden');
 }
 
@@ -73,6 +98,13 @@ export class AccessPolicy {
     return this.isManager(actor, mosqueId);
   }
 
+  /** Whether the mosque is deactivated; 404 MOSQUE_NOT_FOUND for an unknown mosque. */
+  async isMosqueDeactivated(mosqueId: string): Promise<boolean> {
+    const status = await this.read.mosqueStatus(mosqueId);
+    if (status === null) throw mosqueNotFound();
+    return status === 'DEACTIVATED';
+  }
+
   /** Every write scoped to a mosque calls this: 409 MOSQUE_DEACTIVATED while deactivated. */
   async assertMosqueWritable(mosqueId: string): Promise<void> {
     const status = await this.read.mosqueStatus(mosqueId);
@@ -106,6 +138,34 @@ export class AccessPolicy {
     const isManager = await this.isManager(actor, circle.mosqueId);
     if (!isManager && circle.teacherAccountId !== actor.accountId) throw notAllowed();
     if (circle.status === 'ARCHIVED' && !isManager) throw circleArchived();
+  }
+
+  /**
+   * For writes of records made earlier, possibly offline (attendance, recitations), which are
+   * judged at the time each record was made. 404 CIRCLE_NOT_FOUND; 403 NOT_ALLOWED unless the
+   * actor manages the circle's mosque now or taught the circle at some time (its teacher
+   * history, loaded once). Whether a given record passes is then RecordingAccess.mayRecordAt.
+   * The circle's state at arrival (archived, mosque deactivated) is left to the caller, so that
+   * a retry of a write already applied can still be answered.
+   */
+  async recordingAccess(actor: Actor, circleId: string): Promise<RecordingAccess> {
+    const circle = await this.read.circle(circleId);
+    if (circle === null) throw circleNotFound();
+    const isManager = await this.isManager(actor, circle.mosqueId);
+    const history = await this.read.teachingHistory(circleId);
+    if (!isManager && !history.some((stint) => stint.accountId === actor.accountId)) {
+      throw notAllowed();
+    }
+    const wasTeacherOf = (accountId: string, at: Date): boolean =>
+      history.some((stint) => stint.accountId === accountId && stintCovers(stint, at));
+    return {
+      mosqueId: circle.mosqueId,
+      isArchived: circle.status === 'ARCHIVED',
+      isManager,
+      wasTeacherOf,
+      actorTaughtAt: (at) => wasTeacherOf(actor.accountId, at),
+      mayRecordAt: (at) => isManager || wasTeacherOf(actor.accountId, at),
+    };
   }
 
   /**
@@ -150,23 +210,20 @@ export class AccessPolicy {
   }
 
   /**
-   * The actor may release the student to another mosque (create a transfer code): an active
-   * guardian (holding the code is the family's consent) or the manager of the student's current
-   * mosque. Not the teacher, a former mosque's manager or a platform admin. 404
-   * STUDENT_NOT_FOUND, 403 NOT_ALLOWED. Tells which, since only the manager's request is a
-   * write of that mosque (assertMosqueWritable).
+   * The actor may release the student to another mosque (create a transfer code): only the
+   * manager of the student's current mosque (a deactivated student keeps its last mosque).
+   * Not a guardian, the teacher, a former mosque's manager or a platform admin (who has its own
+   * route for deactivated mosques). 404 STUDENT_NOT_FOUND, 403 NOT_ALLOWED.
    */
-  async transferReleaseRole(actor: Actor, studentId: string): Promise<TransferReleaseRole> {
+  async assertCanReleaseStudent(actor: Actor, studentId: string): Promise<void> {
     const placement = await this.read.studentPlacement(studentId);
     if (placement === null) throw studentNotFound();
-    if (await this.read.isActiveGuardian(studentId, actor.accountId)) return 'guardian';
     if (
-      placement.currentMosqueId !== null &&
-      (await this.isManager(actor, placement.currentMosqueId))
+      placement.currentMosqueId === null ||
+      !(await this.isManager(actor, placement.currentMosqueId))
     ) {
-      return 'manager';
+      throw notAllowed();
     }
-    throw notAllowed();
   }
 
   /**

@@ -26,6 +26,7 @@ const recitationEvent = (studentId = STUDENT, recitationId = RECITATION): Outbox
     from: { surah: 78, ayah: 1 },
     to: { surah: 78, ayah: 40 },
     grade: 'VERY_GOOD',
+    date: '2026-11-04',
   },
 });
 
@@ -46,8 +47,8 @@ function setup() {
   const dispatcherWith = (s: FakeNotificationSender) =>
     new OutboxDispatcher(queue, directory, devices, s, sharedMushafIndex(), clock);
   const dispatcher = dispatcherWith(sender);
-  directory.students.set(STUDENT, 'عمر');
-  directory.students.set(OTHER_STUDENT, 'زيد');
+  directory.students.set(STUDENT, { fullName: 'عمر', gender: 'MALE' });
+  directory.students.set(OTHER_STUDENT, { fullName: 'زيد', gender: 'MALE' });
   directory.circles.set(CIRCLE, 'الفجر');
   const guardian = (accountId: string, tokens: string[], removed = false) => {
     directory.guardianships.push({ studentId: STUDENT, accountId, removed });
@@ -79,8 +80,8 @@ describe('OutboxDispatcher', () => {
       {
         tokens: ['m-phone', 'm-tablet', 'f-phone'],
         message: {
-          title: 'تسميع جديد لـ عمر',
-          body: 'النبإ 1 إلى النبإ 40، التقييم: جيد جداً',
+          title: 'عمر',
+          body: 'سمّع عمر اليوم النبإ ١ إلى ٤٠، التقدير: جيد جدًا',
           data: { type: 'RECITATION_RECORDED', studentId: STUDENT, recitationId: RECITATION },
         },
       },
@@ -88,7 +89,7 @@ describe('OutboxDispatcher', () => {
     expect(row).toMatchObject({ sentAt: NOW, attempts: 0, claimToken: null, claimedUntil: null });
   });
 
-  it('sends an absence with the circle name, date and the session for the deep link', async () => {
+  it('sends an absence with the circle name and the session for the deep link', async () => {
     const { queue, sender, dispatcher, guardian } = setup();
     guardian('mother', ['m-phone']);
     queue.add(absenceEvent(), NOW);
@@ -99,11 +100,43 @@ describe('OutboxDispatcher', () => {
       {
         tokens: ['m-phone'],
         message: {
-          title: 'غياب عمر',
-          body: 'سُجّل غياب عمر عن حلقة الفجر بتاريخ 2026-11-04',
+          title: 'عمر',
+          body: 'غاب عمر اليوم عن الفجر',
           data: { type: 'ABSENCE_RECORDED', studentId: STUDENT, sessionId: SESSION },
         },
       },
+    ]);
+  });
+
+  it('reads the gender at send time and judges "today" in Damascus at dispatch', async () => {
+    const { clock, queue, sender, directory, dispatcher, guardian } = setup();
+    guardian('mother', ['m-phone']);
+    queue.add(recitationEvent(), NOW);
+    queue.add(absenceEvent(), NOW);
+    directory.students.set(STUDENT, { fullName: 'مريم', gender: 'FEMALE' });
+    // 21:30 UTC on 4 November is already 5 November in Damascus.
+    clock.set(new Date('2026-11-04T21:30:00Z'));
+
+    await dispatcher.tick();
+
+    expect(sender.sent.map((s) => s.message.body)).toEqual([
+      'سمّعت مريم يوم ٤ نوفمبر النبإ ١ إلى ٤٠، التقدير: جيد جدًا',
+      'غابت مريم يوم ٤ نوفمبر عن الفجر',
+    ]);
+  });
+
+  it('a student without a gender gets the neutral text', async () => {
+    const { queue, sender, directory, dispatcher, guardian } = setup();
+    guardian('mother', ['m-phone']);
+    directory.students.set(STUDENT, { fullName: 'عمر', gender: null });
+    queue.add(recitationEvent(), NOW);
+    queue.add(absenceEvent(), NOW);
+
+    await dispatcher.tick();
+
+    expect(sender.sent.map(({ message: { title, body } }) => ({ title, body }))).toEqual([
+      { title: 'تسميع جديد لـ عمر', body: 'النبإ ١ إلى ٤٠، التقدير: جيد جدًا' },
+      { title: 'عمر', body: 'سُجّل غياب عمر عن الفجر' },
     ]);
   });
 

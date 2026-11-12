@@ -148,6 +148,7 @@ describe('recitations', () => {
     const r = expectStatus(
       await as(by).post(`/circles/${circleId}/students`, {
         fullName: 'Omar',
+        gender: 'MALE',
         guardians: [{ phone, name: 'Guardian' }],
       }),
       201,
@@ -163,10 +164,10 @@ describe('recitations', () => {
     return expectStatus(await submit(studentId, body, by), 201).body as RecitationBody;
   }
 
-  /** The guardian releases the student and mosque B's manager places them in circle B. */
+  /** Mosque A's manager releases the student and mosque B's manager places them in circle B. */
   async function transferToB(student: { id: string; guardian: string }) {
     const code = expectStatus(
-      await as(student.guardian).post(`/students/${student.id}/transfer-codes`),
+      await as(managerA).post(`/students/${student.id}/transfer-codes`),
       201,
     );
     expectStatus(
@@ -251,6 +252,7 @@ describe('recitations', () => {
           from: NABA.from,
           to: NABA.to,
           grade: 'VERY_GOOD',
+          date: '2026-11-04',
         },
       },
     ]);

@@ -1,0 +1,5 @@
+tags:
+  # Pixel comparisons against test/goldens. They are recorded and checked on
+  # Linux only (tool/update_goldens.sh, tool/check_goldens.sh); on macOS run
+  # `flutter test --exclude-tags golden`.
+  golden: {}

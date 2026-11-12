@@ -1,19 +1,21 @@
 import { Injectable } from '@nestjs/common';
 import { TransactionHost } from '@nestjs-cls/transactional';
 import type { TransactionalAdapterPrisma } from '@nestjs-cls/transactional-adapter-prisma';
-import type { NotificationDirectory } from '../application/notification-directory.port';
+import type {
+  NotificationDirectory,
+  NotifiedStudent,
+} from '../application/notification-directory.port';
 
 /** Reads the students, circles and device tables; never writes them. */
 @Injectable()
 export class PrismaNotificationDirectory implements NotificationDirectory {
   constructor(private readonly txHost: TransactionHost<TransactionalAdapterPrisma>) {}
 
-  async studentName(studentId: string): Promise<string | null> {
-    const row = await this.txHost.tx.student.findUnique({
+  student(studentId: string): Promise<NotifiedStudent | null> {
+    return this.txHost.tx.student.findUnique({
       where: { id: studentId },
-      select: { fullName: true },
+      select: { fullName: true, gender: true },
     });
-    return row?.fullName ?? null;
   }
 
   async circleName(circleId: string): Promise<string | null> {

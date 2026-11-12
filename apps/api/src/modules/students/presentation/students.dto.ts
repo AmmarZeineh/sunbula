@@ -7,7 +7,6 @@ import {
   moveStudentRequestSchema,
   mosqueStudentsParamsSchema,
   reactivateStudentRequestSchema,
-  renameStudentRequestSchema,
   replayedStudentResponseSchema,
   type ReissuedInviteResponse,
   studentDetailSchema,
@@ -15,6 +14,7 @@ import {
   studentHistoryViewSchema,
   studentIdParamsSchema,
   studentSchema,
+  updateStudentRequestSchema,
 } from 'contracts';
 import { createZodDto } from 'nestjs-zod';
 
@@ -23,7 +23,7 @@ export class StudentGuardianParamsDto extends createZodDto(studentGuardianParams
 export class CircleStudentsParamsDto extends createZodDto(circleStudentsParamsSchema) {}
 export class MosqueStudentsParamsDto extends createZodDto(mosqueStudentsParamsSchema) {}
 export class CreateStudentDto extends createZodDto(createStudentRequestSchema) {}
-export class RenameStudentDto extends createZodDto(renameStudentRequestSchema) {}
+export class UpdateStudentDto extends createZodDto(updateStudentRequestSchema) {}
 export class MoveStudentDto extends createZodDto(moveStudentRequestSchema) {}
 export class ReactivateStudentDto extends createZodDto(reactivateStudentRequestSchema) {}
 export class AddGuardianDto extends createZodDto(addGuardianRequestSchema) {}

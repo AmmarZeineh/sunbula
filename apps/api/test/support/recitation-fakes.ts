@@ -4,9 +4,18 @@ import {
   type RecordMosqueFilter,
   type RecitationRepository,
 } from '../../src/modules/recitation/application/recitation.repository.port';
-import type { SessionCircleLookup } from '../../src/modules/recitation/application/session-circle-lookup.port';
+import type {
+  PastPlacement,
+  PlacementHistory,
+} from '../../src/modules/recitation/application/placement-history.port';
+import type {
+  SessionCircleLookup,
+  SessionRef,
+} from '../../src/modules/recitation/application/session-circle-lookup.port';
 import { Recitation, type RecitationProps } from '../../src/modules/recitation/domain/recitation';
 import type { AyahRange } from '../../src/modules/quran';
+import type { InMemorySessions } from './attendance-fakes';
+import type { InMemoryStudents } from './student-fakes';
 
 /** Newest first by (recordedAt, id), like the list query. */
 const newestFirst = (a: RecitationProps, b: RecitationProps) =>
@@ -83,10 +92,38 @@ export class InMemoryRecitations implements RecitationRepository {
   }
 }
 
-/** SessionCircleLookup over a plain map of session id → circle id. */
+/**
+ * SessionCircleLookup over a plain map of session id → circle and date, and the rows of an
+ * optional sessions store (the one late recitations open sessions in).
+ */
 export class InMemorySessionCircles implements SessionCircleLookup {
-  readonly circleOfSession = new Map<string, string>();
-  async circleOf(sessionId: string): Promise<string | null> {
-    return this.circleOfSession.get(sessionId) ?? null;
+  readonly knownSessions = new Map<string, SessionRef>();
+
+  constructor(private readonly sessions?: InMemorySessions) {}
+
+  async sessionRef(sessionId: string): Promise<SessionRef | null> {
+    const known = this.knownSessions.get(sessionId);
+    if (known) return known;
+    const row = this.sessions?.rows.get(sessionId);
+    return row ? { circleId: row.circleId, date: row.date } : null;
+  }
+  async sessionOn(circleId: string, date: string): Promise<string | null> {
+    return (await this.sessions?.findByCircleAndDate(circleId, date))?.id ?? null;
+  }
+}
+
+/** PlacementHistory over the students fake's enrollments, like PrismaPlacementHistory. */
+export class InMemoryPlacementHistory implements PlacementHistory {
+  constructor(private readonly students: InMemoryStudents) {}
+
+  async placementAt(studentId: string, at: Date): Promise<PastPlacement | null> {
+    const covering = this.students
+      .enrollmentsOf(studentId)
+      .find(
+        (e) =>
+          e.startedAt.getTime() <= at.getTime() &&
+          (e.endedAt === null || at.getTime() < e.endedAt.getTime()),
+      );
+    return covering ? { circleId: covering.circleId, mosqueId: covering.mosqueId } : null;
   }
 }

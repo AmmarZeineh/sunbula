@@ -5,6 +5,8 @@
   "scripts": {
     "build": "pnpm --filter contracts build && tsc -p tsconfig.build.json",
     "start": "node dist/src/main.js",
+    "start:local": "node --env-file=.env.example --env-file-if-exists=.env dist/src/main.js",
+    "migrate:local": "sh -c 'set -a; . ./.env.example; set +a; prisma migrate deploy'",
     "cli:create-admin": "pnpm --silent build && node dist/src/cli/create-admin.js",
     "openapi": "pnpm --silent build && node dist/src/openapi.js",
     "test": "jest --selectProjects unit",

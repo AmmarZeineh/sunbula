@@ -3,8 +3,12 @@ import type {
   CircleAccess,
   MosqueAccessStatus,
   StudentPlacement,
+  TeachingStint,
 } from '../../src/shared/application/access-read.port';
-import type { MosqueRepository } from '../../src/modules/mosques/application/mosque.repository.port';
+import type {
+  ManagedMosqueSummary,
+  MosqueRepository,
+} from '../../src/modules/mosques/application/mosque.repository.port';
 import { Mosque } from '../../src/modules/mosques/domain/mosque';
 
 /** In-memory test doubles for mosques unit tests. Stores copies, like a database. */
@@ -24,8 +28,24 @@ export class InMemoryMosques implements MosqueRepository {
   async list(): Promise<Mosque[]> {
     return [...this.byId.values()].map((m) => Mosque.restore(m.toProps()));
   }
-  async listActiveManagedBy(accountId: string): Promise<Mosque[]> {
-    return (await this.list()).filter((m) => m.isActive && m.managerAccountId === accountId);
+  /** Backs the counts of listActiveManagedBy; tests that need them point it at their stores. */
+  activeCountsOf: (
+    mosqueId: string,
+  ) => Promise<{ activeCircleCount: number; activeStudentCount: number }> = async () => ({
+    activeCircleCount: 0,
+    activeStudentCount: 0,
+  });
+  async listActiveManagedBy(accountId: string): Promise<ManagedMosqueSummary[]> {
+    const managed = (await this.list()).filter(
+      (m) => m.isActive && m.managerAccountId === accountId,
+    );
+    return Promise.all(
+      managed.map(async (m) => ({
+        mosqueId: m.id,
+        mosqueName: m.name,
+        ...(await this.activeCountsOf(m.id)),
+      })),
+    );
   }
   async save(mosque: Mosque): Promise<void> {
     this.byId.set(mosque.id, Mosque.restore(mosque.toProps()));
@@ -46,8 +66,8 @@ const NO_STUDENTS: StudentAccessLookup = {
 };
 
 /**
- * AccessReadPort over a fixed admin list, an InMemoryMosques store and optional circle and
- * student lookups.
+ * AccessReadPort over a fixed admin list, an InMemoryMosques store and optional circle, student
+ * and teacher-history lookups.
  */
 export class FakeAccessRead implements AccessReadPort {
   constructor(
@@ -60,6 +80,7 @@ export class FakeAccessRead implements AccessReadPort {
       mosqueId: string,
     ) => Promise<boolean> = async () => false,
     private readonly staff: (accountId: string) => Promise<boolean> = async () => false,
+    private readonly history: (circleId: string) => Promise<TeachingStint[]> = async () => [],
   ) {}
   async isPlatformAdmin(accountId: string): Promise<boolean> {
     return this.admins.includes(accountId);
@@ -72,6 +93,9 @@ export class FakeAccessRead implements AccessReadPort {
   }
   circle(circleId: string): Promise<CircleAccess | null> {
     return this.circles(circleId);
+  }
+  teachingHistory(circleId: string): Promise<TeachingStint[]> {
+    return this.history(circleId);
   }
   studentPlacement(studentId: string): Promise<StudentPlacement | null> {
     return this.students.studentPlacement(studentId);

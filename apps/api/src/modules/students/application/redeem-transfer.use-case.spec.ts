@@ -3,6 +3,7 @@ jest.mock('@nestjs-cls/transactional', () => ({ Transactional: () => () => undef
 import { UNKNOWN_ID, studentsTestBed } from '../../../../test/support/students-test-bed';
 import { CreateTransferCodeUseCase } from './create-transfer-code.use-case';
 import { RedeemTransferUseCase } from './redeem-transfer.use-case';
+import { TransferCodeIssuer } from './transfer-code-issuer';
 
 const settings = { codePepper: 'transfer-pepper' };
 const GUARDIAN_PHONE = '+963944000100';
@@ -15,9 +16,7 @@ async function setup() {
   const createCode = new CreateTransferCodeUseCase(
     bed.access,
     bed.students,
-    transferCodes,
-    settings,
-    bed.clock,
+    new TransferCodeIssuer(transferCodes, settings, bed.clock),
   );
   const redeem = new RedeemTransferUseCase(
     bed.access,
@@ -38,7 +37,7 @@ async function setup() {
     transfer,
     redeem,
     createCode,
-    newCode: async () => (await createCode.execute(guardian, student.id)).code,
+    newCode: async () => (await createCode.execute(bed.manager, student.id)).code,
   };
 }
 
@@ -82,9 +81,12 @@ describe('RedeemTransferUseCase', () => {
     const code = await bed.newCode();
     bed.students.lockedIds.length = 0;
     bed.circles.lockedIds.length = 0;
+    bed.lockLog.length = 0;
     await bed.transfer(code);
     expect(bed.students.lockedIds).toEqual([bed.student.id]);
     expect(bed.circles.lockedIds).toEqual([bed.otherCircle.id]);
+    // Circle → Student, the order every write follows.
+    expect(bed.lockLog).toEqual([`circle:${bed.otherCircle.id}`, `student:${bed.student.id}`]);
   });
 
   it('accepts the code typed in lower case with spaces or dashes', async () => {

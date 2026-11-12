@@ -37,9 +37,22 @@ export const EditWindow = {
     isManagerOfMosque: boolean,
     clock: Clock,
   ): void {
+    EditWindow.assertCanEditAt(actor, record, isManagerOfMosque, clock.now());
+  },
+
+  /**
+   * The same rule for a correction made at `editedAt` and sent later (the offline queue): the
+   * window runs from the record's recordedAt to the correction's own time, not its arrival.
+   */
+  assertCanEditAt(
+    actor: { accountId: string },
+    record: EditableRecord,
+    isManagerOfMosque: boolean,
+    editedAt: Date,
+  ): void {
     if (isManagerOfMosque) return;
     if (actor.accountId !== record.recordedBy) throw notAllowed();
-    if (clock.now().getTime() > record.recordedAt.getTime() + EDIT_WINDOW_MS) {
+    if (editedAt.getTime() > record.recordedAt.getTime() + EDIT_WINDOW_MS) {
       throw editWindowClosed();
     }
   },

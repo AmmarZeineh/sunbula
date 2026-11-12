@@ -6,7 +6,7 @@ const circle: CirclePlacement = { id: 'circle-a', mosqueId: 'mosque-1', isActive
 const sibling: CirclePlacement = { id: 'circle-b', mosqueId: 'mosque-1', isActive: true };
 
 function newStudent(): Student {
-  return Student.create({ fullName: '  Omar  ', circle }, clock);
+  return Student.create({ fullName: '  Omar  ', gender: 'MALE', circle }, clock);
 }
 
 describe('Student', () => {
@@ -14,6 +14,7 @@ describe('Student', () => {
     const student = newStudent();
     expect(student.toProps()).toMatchObject({
       fullName: 'Omar',
+      gender: 'MALE',
       status: 'ACTIVE',
       currentCircleId: 'circle-a',
       currentMosqueId: 'mosque-1',
@@ -30,18 +31,23 @@ describe('Student', () => {
   });
 
   it.each(['', '   ', 'x'.repeat(121)])('rejects the name %j with INVALID_STUDENT_NAME', (name) => {
-    expect(() => Student.create({ fullName: name, circle }, clock)).toThrow(
+    expect(() => Student.create({ fullName: name, gender: 'MALE', circle }, clock)).toThrow(
       expect.objectContaining({ code: 'INVALID_STUDENT_NAME', kind: 'validation' }),
     );
   });
 
   it('accepts a 120-character name', () => {
-    expect(Student.create({ fullName: 'x'.repeat(120), circle }, clock).fullName).toHaveLength(120);
+    expect(
+      Student.create({ fullName: 'x'.repeat(120), gender: 'MALE', circle }, clock).fullName,
+    ).toHaveLength(120);
   });
 
   it('cannot be placed in an archived circle', () => {
     expect(() =>
-      Student.create({ fullName: 'Omar', circle: { ...circle, isActive: false } }, clock),
+      Student.create(
+        { fullName: 'Omar', gender: 'MALE', circle: { ...circle, isActive: false } },
+        clock,
+      ),
     ).toThrow(expect.objectContaining({ code: 'CIRCLE_ARCHIVED' }));
   });
 
@@ -51,6 +57,16 @@ describe('Student', () => {
     expect(student.fullName).toBe('Omar Ali');
     expect(() => student.rename(' ')).toThrow(
       expect.objectContaining({ code: 'INVALID_STUDENT_NAME' }),
+    );
+  });
+
+  it('changes gender only while active', () => {
+    const student = newStudent();
+    student.changeGender('FEMALE');
+    expect(student.gender).toBe('FEMALE');
+    student.deactivate(clock);
+    expect(() => student.changeGender('MALE')).toThrow(
+      expect.objectContaining({ code: 'STUDENT_INACTIVE' }),
     );
   });
 

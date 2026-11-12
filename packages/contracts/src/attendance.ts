@@ -90,7 +90,77 @@ export const saveAttendanceRequestSchema = z.object({
 });
 export type SaveAttendanceRequest = z.infer<typeof saveAttendanceRequestSchema>;
 
-/** `mosqueId` is the session's mosque. recordedBy/recordedAt are the first save. */
+/**
+ * PUT /circles/:id/sessions/:date/attendance: attendance recorded in class (or corrected later)
+ * and sent later, possibly days later from an offline phone, addressed by circle and local date
+ * (Asia/Damascus; no lower bound, a date after today is 400 SESSION_DATE_IN_FUTURE). Opens the
+ * date's session when a record needs it (SCHEDULED on one of the circle's days, EXTRA
+ * otherwise).
+ * - `clientRecordId`: a UUID generated on the phone per record and kept across retries; a
+ *   record whose id was already applied is `unchanged`, even after a later correction, an
+ *   archived circle or a deactivated mosque.
+ * - `recordedAt`: when it was recorded, ISO-8601: at most 5 minutes ahead of the server and
+ *   not before `date` began in Asia/Damascus (a correction may be made on a later day).
+ * - The whole request is refused only for: 404 CIRCLE_NOT_FOUND; 400 INVALID_DATE /
+ *   SESSION_DATE_IN_FUTURE / VALIDATION_FAILED; 403 NOT_ALLOWED for an actor who neither
+ *   manages the circle's mosque nor ever taught the circle; 409 CIRCLE_ARCHIVED /
+ *   MOSQUE_DEACTIVATED when no record in it is a retry (with retries, the other records are
+ *   rejected with that code).
+ * - Otherwise each record has its own result (`results`, in request order): `applied`,
+ *   `unchanged`, or `rejected` with `code`: RECORDED_AT_IN_FUTURE, RECORDED_AT_BEFORE_DATE,
+ *   NOT_ALLOWED (the actor did not teach the circle at recordedAt and does not manage it),
+ *   STUDENT_NOT_IN_CIRCLE (not in the circle on `date`), IDEMPOTENCY_KEY_REUSED (the id belongs
+ *   to another record), EDIT_WINDOW_CLOSED.
+ * - Conflicts: the circle's teacher's record replaces another account's; a non-teacher's record
+ *   made before the teacher's record arrived changes nothing; anything else is a correction
+ *   under the 24-hour rule of PUT /sessions/:id/attendance, measured from the record's
+ *   `recordedAt` to the correction's `recordedAt`.
+ * A student and a clientRecordId each appear at most once.
+ */
+export const syncAttendanceRequestSchema = z.object({
+  records: z
+    .array(
+      z.object({
+        clientRecordId: z.uuid(),
+        studentId: z.uuid(),
+        status: attendanceStatusSchema,
+        recordedAt: z.iso.datetime({ offset: true }),
+      }),
+    )
+    .min(1)
+    .max(ATTENDANCE_MAX_RECORDS)
+    .refine((records) => new Set(records.map((r) => r.studentId)).size === records.length, {
+      message: 'Each student may appear only once',
+    })
+    .refine((records) => new Set(records.map((r) => r.clientRecordId)).size === records.length, {
+      message: 'Each clientRecordId may appear only once',
+    }),
+});
+export type SyncAttendanceRequest = z.infer<typeof syncAttendanceRequestSchema>;
+
+export const syncRecordOutcomeSchema = z.enum(['applied', 'unchanged', 'rejected']);
+export type SyncRecordOutcome = z.infer<typeof syncRecordOutcomeSchema>;
+
+/**
+ * PUT /circles/:id/sessions/:date/attendance, 200: the date's sheet (the body of GET
+ * /circles/:id/sessions/:date) and one result per record, in request order; `code` only for a
+ * rejected one.
+ */
+export const syncAttendanceResponseSchema = todaySessionResponseSchema.extend({
+  results: z.array(
+    z.object({
+      clientRecordId: z.string(),
+      outcome: syncRecordOutcomeSchema,
+      code: z.string().optional(),
+    }),
+  ),
+});
+export type SyncAttendanceResponse = z.infer<typeof syncAttendanceResponseSchema>;
+
+/**
+ * `mosqueId` is the session's mosque. recordedBy/recordedAt are the first save, or the circle's
+ * teacher's offline record that replaced another account's (recordedAt is then the class time).
+ */
 export const attendanceRecordSchema = z.object({
   id: z.string(),
   sessionId: z.string(),

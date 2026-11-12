@@ -14,14 +14,14 @@ export interface TransferCodeProps {
   revokedAt: Date | null;
   /** Who replaced the code with a newer one, or deactivated the student; null while open. */
   revokedBy: string | null;
-  /** The guardian or manager who released the student. */
+  /** The manager (or, for a deactivated mosque, the platform admin) who released the student. */
   createdBy: string;
   createdAt: Date;
 }
 
 /**
- * A family's consent to move a student to another mosque: whoever holds the code may enroll
- * the student in their mosque, once, within 7 days. A newer code revokes the older ones, and so
+ * A release of a student to another mosque, issued by its mosque: whoever holds the code may
+ * enroll the student in their mosque, once, within 7 days. A newer code revokes the older ones, and so
  * does deactivating the student.
  */
 export class TransferCode {

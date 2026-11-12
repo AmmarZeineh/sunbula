@@ -1,3 +1,4 @@
+import { AssignTeacherUseCase } from '../../src/modules/circles/application/assign-teacher.use-case';
 import { Circle } from '../../src/modules/circles/domain/circle';
 import {
   type CreatedStudent,
@@ -23,6 +24,9 @@ import {
 
 export { UNKNOWN_ID } from './circles-test-bed';
 
+/** The platform admin of every students test bed (holds no other role). */
+export const PLATFORM_ADMIN: Actor = { accountId: 'platform-admin' };
+
 /** The result of a create that must have made a new student (not a replay). */
 export function asNew(result: CreatedStudent): NewStudent {
   if (!result.created) throw new Error('expected a new student, got a replay');
@@ -34,6 +38,7 @@ export function asNew(result: CreatedStudent): NewStudent {
  * circles `circleA` (teacher `teacherA`) and `circleB` (teacher `teacherB`); `otherMosque`
  * (manager `otherManager`) has `otherCircle` (teacher `otherTeacher`). Teachers have passwords.
  * `deactivate` revokes into `transferCodes`, the store the transfer use cases should share.
+ * `admin` is a platform admin.
  */
 export async function studentsTestBed() {
   const bed = circlesTestBed();
@@ -41,14 +46,17 @@ export async function studentsTestBed() {
   const guardianships = new InMemoryGuardianships(bed.accounts, students, bed.mosques);
   const access = new AccessPolicy(
     new FakeAccessRead(
-      [],
+      [PLATFORM_ADMIN.accountId],
       bed.mosques,
       (id) => bed.circles.access(id),
       studentAccessLookup(students, guardianships),
       rolesConfinedToMosque({ ...bed, students, guardianships }),
       isStaff(bed),
+      async (circleId) => bed.teacherAssignments.historyOf(circleId),
     ),
   );
+  // One journal of row locks across circles and students, to check the lock order.
+  students.lockLog = bed.circles.lockLog;
   bed.circles.activeStudentsIn = async (circleId) =>
     (await students.listByCircle(circleId)).length > 0;
 
@@ -67,7 +75,7 @@ export async function studentsTestBed() {
       { mosqueId, name, teacherAccountId: teacher.id, scheduleDays: [0] },
       bed.clock,
     );
-    await bed.circles.save(circle);
+    await bed.addCircleRow(circle);
     return { circle, teacher: { accountId: teacher.id } as Actor };
   }
 
@@ -99,8 +107,19 @@ export async function studentsTestBed() {
     circleId: string = a.circle.id,
   ): Promise<Student> {
     const guardians = guardianPhones.map((phone) => ({ phone, name: 'Guardian' }));
-    return (await create.execute(by, circleId, { fullName: 'Omar', guardians })).student;
+    return (await create.execute(by, circleId, { fullName: 'Omar', gender: 'MALE', guardians }))
+      .student;
   }
+
+  /** Hands a circle over to another teacher, keeping the teacher history, as PUT /teacher does. */
+  const assignTeacher = new AssignTeacherUseCase(
+    access,
+    bed.circles,
+    bed.resolver,
+    bed.profiles,
+    bed.teacherAssignments,
+    bed.clock,
+  );
 
   async function archive(circle: Circle): Promise<void> {
     circle.archive(bed.clock);
@@ -123,6 +142,7 @@ export async function studentsTestBed() {
     transferCodes,
     revisions,
     deactivate,
+    admin: PLATFORM_ADMIN,
     circleA: a.circle,
     circleB: b.circle,
     otherCircle: other.circle,
@@ -131,7 +151,9 @@ export async function studentsTestBed() {
     otherTeacher: other.teacher,
     seedStudent,
     addCircle,
+    assignTeacher,
     archive,
+    lockLog: bed.circles.lockLog,
     accountIdOf,
   };
 }

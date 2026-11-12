@@ -7,6 +7,7 @@ import type {
   CircleAccess,
   MosqueAccessStatus,
   StudentPlacement,
+  TeachingStint,
 } from '../application/access-read.port';
 
 @Injectable()
@@ -34,6 +35,15 @@ export class PrismaAccessReadAdapter implements AccessReadPort {
     return this.txHost.tx.circle.findUnique({
       where: { id: circleId },
       select: { mosqueId: true, teacherAccountId: true, status: true },
+    });
+  }
+
+  async teachingHistory(circleId: string): Promise<TeachingStint[]> {
+    if (!isUuid(circleId)) return [];
+    return this.txHost.tx.circleTeacherAssignment.findMany({
+      where: { circleId },
+      orderBy: [{ startedAt: 'asc' }, { id: 'asc' }],
+      select: { accountId: true, startedAt: true, endedAt: true },
     });
   }
 

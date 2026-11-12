@@ -1,0 +1,2136 @@
+{
+  "@@locale": "ar",
+  "appTitle": "سنبلة",
+  "@appTitle": {
+    "description": "The app name: the window title and the brand on the sign-in header."
+  },
+  "tabStudents": "الطلاب",
+  "@tabStudents": {
+    "description": "Mihrab tab bar destination: the students list."
+  },
+  "tabCircle": "الحلقة",
+  "@tabCircle": {
+    "description": "Mihrab tab bar center destination for teachers: the class."
+  },
+  "tabAccount": "حسابي",
+  "@tabAccount": {
+    "description": "Mihrab tab bar destination: the user's account."
+  },
+  "tabMosque": "المسجد",
+  "@tabMosque": {
+    "description": "Mihrab tab bar center destination for managers: the mosque."
+  },
+  "tabRecitations": "التسميعات",
+  "@tabRecitations": {
+    "description": "Mihrab tab bar destination for parents: the children's recitations."
+  },
+  "tabChildren": "أبنائي",
+  "@tabChildren": {
+    "description": "Mihrab tab bar center destination for parents: their children."
+  },
+  "authTagline": "متابعة حفظ القرآن الكريم في المسجد",
+  "@authTagline": {
+    "description": "Under the app name on the sign-in header."
+  },
+  "signInTitle": "تسجيل الدخول",
+  "@signInTitle": {
+    "description": "Title of the sign-in form."
+  },
+  "signInSubtitle": "أدخل رقم هاتفك وكلمة المرور",
+  "@signInSubtitle": {
+    "description": "Line under the sign-in form title."
+  },
+  "fieldPhone": "رقم الهاتف",
+  "@fieldPhone": {
+    "description": "Label of the phone number field."
+  },
+  "fieldPassword": "كلمة المرور",
+  "@fieldPassword": {
+    "description": "Label of the password field."
+  },
+  "passwordReveal": "إظهار",
+  "@passwordReveal": {
+    "description": "Toggle in a password field that shows what was typed."
+  },
+  "passwordConceal": "إخفاء",
+  "@passwordConceal": {
+    "description": "Toggle in a password field that hides what was typed again (provisional: not in the mockups)."
+  },
+  "signInAction": "دخول",
+  "@signInAction": {
+    "description": "The sign-in button."
+  },
+  "signInHaveInvite": "وصلني رمز دعوة",
+  "@signInHaveInvite": {
+    "description": "Link from sign-in to joining by invite code."
+  },
+  "signInForgotPassword": "نسيت كلمة المرور؟ اطلب من مدير المسجد رمزًا جديدًا",
+  "@signInForgotPassword": {
+    "description": "Note under the sign-in form: only the mosque manager can issue a new code."
+  },
+  "inviteWelcome": "أهلًا بك",
+  "@inviteWelcome": {
+    "description": "Header title on the invite code step."
+  },
+  "inviteWelcomeTagline": "لقد دُعيت إلى سنبلة",
+  "@inviteWelcomeTagline": {
+    "description": "Header line on the invite code step."
+  },
+  "inviteCodeTitle": "رمز الدعوة",
+  "@inviteCodeTitle": {
+    "description": "Form title on the invite code step."
+  },
+  "inviteCodeSubtitle": "اكتب رقم هاتفك والرمز الذي وصلك على واتساب",
+  "@inviteCodeSubtitle": {
+    "description": "Line under the invite code form title."
+  },
+  "fieldInviteCode": "الرمز",
+  "@fieldInviteCode": {
+    "description": "Label of the eight-character invite code."
+  },
+  "inviteContinue": "متابعة",
+  "@inviteContinue": {
+    "description": "Button from the invite code step to the password step."
+  },
+  "invitePasswordHeader": "خطوة أخيرة",
+  "@invitePasswordHeader": {
+    "description": "Header title on the invite password step."
+  },
+  "invitePasswordTagline": "اختر كلمة مرور لحسابك",
+  "@invitePasswordTagline": {
+    "description": "Header line on the invite password step."
+  },
+  "invitePasswordTitle": "كلمة المرور",
+  "@invitePasswordTitle": {
+    "description": "Form title on the invite password step."
+  },
+  "invitePasswordSubtitle": "ثمانية أحرف على الأقل. ستستخدمها في كل مرة تدخل فيها",
+  "@invitePasswordSubtitle": {
+    "description": "Line under the invite password form title."
+  },
+  "fieldPasswordConfirm": "تأكيد كلمة المرور",
+  "@fieldPasswordConfirm": {
+    "description": "Label of the password confirmation field."
+  },
+  "fieldPasswordConfirmHint": "أعد كتابتها",
+  "@fieldPasswordConfirmHint": {
+    "description": "Placeholder of the password confirmation field."
+  },
+  "inviteCreateAccount": "إنشاء الحساب والدخول",
+  "@inviteCreateAccount": {
+    "description": "Button that redeems the invite and signs in."
+  },
+  "invitePasswordMismatch": "كلمتا المرور غير متطابقتين.",
+  "@invitePasswordMismatch": {
+    "description": "Shown when the confirmation differs from the password (provisional: not in the mockups)."
+  },
+  "roleChooserGreeting": "السلام عليكم",
+  "@roleChooserGreeting": {
+    "description": "Greeting on the role chooser header."
+  },
+  "roleChooserQuestion": "بأي صفة تريد الدخول اليوم؟",
+  "@roleChooserQuestion": {
+    "description": "Question under the name on the role chooser."
+  },
+  "roleManager": "مدير",
+  "@roleManager": {
+    "description": "Role label on a role card: mosque manager."
+  },
+  "roleTeacher": "أستاذ",
+  "@roleTeacher": {
+    "description": "Role label on a role card: circle teacher."
+  },
+  "roleGuardian": "ولي أمر",
+  "@roleGuardian": {
+    "description": "Role label on a role card: parent."
+  },
+  "roleChildrenTitle": "أبنائي",
+  "@roleChildrenTitle": {
+    "description": "Title of a parent's role card."
+  },
+  "roleHintCircles": "{count, plural, =0{لا حلقات} =1{حلقة واحدة} =2{حلقتان} few{{number} حلقات} many{{number} حلقة} other{{number} حلقة}}",
+  "@roleHintCircles": {
+    "description": "A mosque's active circles on a manager's role card. [number] is [count] in Eastern Arabic digits. The zero form is provisional.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "roleHintStudents": "{count, plural, =0{لا طلاب} =1{طالب واحد} =2{طالبان} few{{number} طلاب} many{{number} طالبًا} other{{number} طالب}}",
+  "@roleHintStudents": {
+    "description": "A mosque's active students on a manager's role card. [number] is [count] in Eastern Arabic digits. The zero form is provisional.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "roleHintMosque": "{circles}، {students}",
+  "@roleHintMosque": {
+    "description": "A manager's role card hint, such as \"٤ حلقات، ٥٢ طالبًا\".",
+    "placeholders": {
+      "circles": {
+        "type": "String"
+      },
+      "students": {
+        "type": "String"
+      }
+    }
+  },
+  "roleHintNextSession": "الجلسة القادمة: {day}",
+  "@roleHintNextSession": {
+    "description": "A teacher's role card hint: when the circle meets next.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "roleHintToday": "اليوم",
+  "@roleHintToday": {
+    "description": "The next session is today."
+  },
+  "roleHintTomorrow": "غدًا",
+  "@roleHintTomorrow": {
+    "description": "The next session is tomorrow."
+  },
+  "weekdayName": "{day, select, 0{الأحد} 1{الاثنين} 2{الثلاثاء} 3{الأربعاء} 4{الخميس} 5{الجمعة} 6{السبت} other{}}",
+  "@weekdayName": {
+    "description": "A day of the week by its number, 0 = Sunday to 6 = Saturday.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "noRoleTitle": "لا يوجد دور لهذا الحساب",
+  "@noRoleTitle": {
+    "description": "Title of the screen for an account with no manager, teacher or parent role (provisional: not in the mockups)."
+  },
+  "noRoleBody": "لم يعد لهذا الحساب مسجد أو حلقة أو أبناء في سنبلة. تواصل مع مدير المسجد.",
+  "@noRoleBody": {
+    "description": "Body of the no-role screen (provisional: not in the mockups)."
+  },
+  "listSeparator": "، ",
+  "@listSeparator": {
+    "description": "Separator between names in a list, such as children on a role card."
+  },
+  "accountSwitchRole": "تبديل الدور",
+  "@accountSwitchRole": {
+    "description": "Account action: back to the role chooser."
+  },
+  "accountCurrentRole": "{role}، {title}",
+  "@accountCurrentRole": {
+    "description": "The current role beside the switch action, such as \"أستاذ، حلقة الفجر\".",
+    "placeholders": {
+      "role": {
+        "type": "String"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "accountSignOut": "تسجيل الخروج",
+  "@accountSignOut": {
+    "description": "Account action: sign out."
+  },
+  "accountSignOutBlocked": "بعد إرسال السجلات",
+  "@accountSignOutBlocked": {
+    "description": "Beside sign-out when it was refused because records are unsent: sign out after they are sent."
+  },
+  "offlinePillOffline": "بلا إنترنت، كل شيء محفوظ على الهاتف",
+  "@offlinePillOffline": {
+    "description": "Header pill while the device is offline: the work is saved on the phone."
+  },
+  "offlinePillUnsent": "بانتظار الإرسال، كل شيء محفوظ على الهاتف",
+  "@offlinePillUnsent": {
+    "description": "Header pill while online with records not yet sent: the work is saved on the phone."
+  },
+  "signInBusy": "جارٍ الدخول",
+  "@signInBusy": {
+    "description": "The arch veil while signing in or creating the account from an invite (approved m-feedback.html, L3)."
+  },
+  "feedbackNoConnectionTitle": "لا يوجد اتصال بالإنترنت",
+  "@feedbackNoConnectionTitle": {
+    "description": "Title of the no-connection snackbar, failure screen and stale-data card (approved m-feedback.html F2, m-noconn.html)."
+  },
+  "feedbackNoConnectionDetail": "تحقق من الاتصال ثم حاول مجددًا",
+  "@feedbackNoConnectionDetail": {
+    "description": "Detail line of the no-connection snackbar and failure screen (approved m-feedback.html F2)."
+  },
+  "feedbackRetry": "إعادة المحاولة",
+  "@feedbackRetry": {
+    "description": "The failure screen's retry button (approved m-noconn.html A)."
+  },
+  "feedbackRefresh": "تحديث",
+  "@feedbackRefresh": {
+    "description": "The stale-data card's refresh button (approved m-noconn.html C)."
+  },
+  "feedbackStaleDetail": "تعرض آخر بيانات محفوظة",
+  "@feedbackStaleDetail": {
+    "description": "Detail line of the stale-data card: the screen shows the last saved data (approved m-noconn.html C)."
+  },
+  "feedbackLastUpdated": "آخر تحديث: {when}",
+  "@feedbackLastUpdated": {
+    "description": "Below cached content: when it was last loaded, such as اليوم ٨:١٥ صباحًا (approved m-noconn.html C).",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "feedbackClose": "إغلاق",
+  "@feedbackClose": {
+    "description": "Screen-reader label of the snackbar's close (✕) button. Approved by the owner on 2026-11-12 (no mockup)."
+  },
+  "feedbackLoadFailedTitle": "تعذّر تحميل البيانات",
+  "@feedbackLoadFailedTitle": {
+    "description": "Title of the failure screen when the cause is not the connection. Approved by the owner on 2026-11-12 (no mockup)."
+  },
+  "feedbackLoading": "جارٍ التحميل",
+  "@feedbackLoading": {
+    "description": "The arch veil while a failed screen retries or cached data refreshes. Approved by the owner on 2026-11-12 (no mockup)."
+  },
+  "validationRequired": "هذا الحقل مطلوب.",
+  "@validationRequired": {
+    "description": "Under an empty required field after submitting. Approved by the owner on 2026-11-12 (no mockup)."
+  },
+  "validationPasswordTooLong": "كلمة المرور ١٢٨ حرفًا على الأكثر.",
+  "@validationPasswordTooLong": {
+    "description": "Under a password over 128 characters. Approved by the owner on 2026-11-12 (no mockup)."
+  },
+  "error_ACCOUNT_ALREADY_ACTIVE": "لهذا الحساب كلمة مرور من قبل. سجّل الدخول بها، أو اطلب من مدير المنصة إعادة تعيينها.",
+  "@error_ACCOUNT_ALREADY_ACTIVE": {
+    "description": "API error ACCOUNT_ALREADY_ACTIVE."
+  },
+  "error_ACCOUNT_NOT_FOUND": "الحساب غير موجود.",
+  "@error_ACCOUNT_NOT_FOUND": {
+    "description": "API error ACCOUNT_NOT_FOUND."
+  },
+  "error_CIRCLE_ARCHIVED": "هذه الحلقة مؤرشفة.",
+  "@error_CIRCLE_ARCHIVED": {
+    "description": "API error CIRCLE_ARCHIVED."
+  },
+  "error_CIRCLE_HAS_STUDENTS": "انقل طلاب الحلقة أو أوقفهم قبل أرشفتها.",
+  "@error_CIRCLE_HAS_STUDENTS": {
+    "description": "API error CIRCLE_HAS_STUDENTS."
+  },
+  "error_CIRCLE_NOT_FOUND": "الحلقة غير موجودة.",
+  "@error_CIRCLE_NOT_FOUND": {
+    "description": "API error CIRCLE_NOT_FOUND."
+  },
+  "error_CIRCLE_NOT_IN_MOSQUE": "هذه الحلقة ليست في هذا المسجد.",
+  "@error_CIRCLE_NOT_IN_MOSQUE": {
+    "description": "API error CIRCLE_NOT_IN_MOSQUE."
+  },
+  "error_DUPLICATE_MISTAKE": "على هذه الكلمة خطأ مسجّل من قبل.",
+  "@error_DUPLICATE_MISTAKE": {
+    "description": "API error DUPLICATE_MISTAKE."
+  },
+  "error_EDIT_WINDOW_CLOSED": "يُعدَّل السجل خلال ٢٤ ساعة من تسجيله فقط.",
+  "@error_EDIT_WINDOW_CLOSED": {
+    "description": "API error EDIT_WINDOW_CLOSED."
+  },
+  "error_GUARDIAN_NOT_FOUND": "وليّ الأمر غير موجود.",
+  "@error_GUARDIAN_NOT_FOUND": {
+    "description": "API error GUARDIAN_NOT_FOUND."
+  },
+  "error_GUARDIAN_REQUIRED": "أدخل رقم هاتف وليّ أمر واحد على الأقل.",
+  "@error_GUARDIAN_REQUIRED": {
+    "description": "API error GUARDIAN_REQUIRED."
+  },
+  "error_IDEMPOTENCY_KEY_REUSED": "تعارض هذا السجل مع سجل أُرسل من قبل، فلم يُحفظ.",
+  "@error_IDEMPOTENCY_KEY_REUSED": {
+    "description": "API error IDEMPOTENCY_KEY_REUSED."
+  },
+  "error_INTERNAL_ERROR": "حدث خطأ في الخادم. حاول لاحقًا.",
+  "@error_INTERNAL_ERROR": {
+    "description": "API error INTERNAL_ERROR."
+  },
+  "error_INVALID_AYAH": "رقم الآية غير صحيح.",
+  "@error_INVALID_AYAH": {
+    "description": "API error INVALID_AYAH."
+  },
+  "error_INVALID_CIRCLE_NAME": "اسم الحلقة من حرف إلى ١٢٠ حرفًا.",
+  "@error_INVALID_CIRCLE_NAME": {
+    "description": "API error INVALID_CIRCLE_NAME."
+  },
+  "error_INVALID_CREDENTIALS": "رقم الهاتف أو كلمة المرور غير صحيح.",
+  "@error_INVALID_CREDENTIALS": {
+    "description": "API error INVALID_CREDENTIALS."
+  },
+  "error_INVALID_CURSOR": "تعذّر تحميل المزيد. حدّث الصفحة.",
+  "@error_INVALID_CURSOR": {
+    "description": "API error INVALID_CURSOR."
+  },
+  "error_INVALID_DATE": "التاريخ غير صحيح.",
+  "@error_INVALID_DATE": {
+    "description": "API error INVALID_DATE."
+  },
+  "error_INVALID_DATE_RANGE": "فترة التاريخ غير صحيحة.",
+  "@error_INVALID_DATE_RANGE": {
+    "description": "API error INVALID_DATE_RANGE."
+  },
+  "error_INVALID_INVITE": "الرمز غير صحيح. تأكد منه أو اطلب رمزًا جديدًا",
+  "@error_INVALID_INVITE": {
+    "description": "API error INVALID_INVITE: a wrong invite code (or phone). Approved copy from m-auth.html."
+  },
+  "error_INVALID_JUZ": "رقم الجزء غير صحيح.",
+  "@error_INVALID_JUZ": {
+    "description": "API error INVALID_JUZ."
+  },
+  "error_INVALID_MOSQUE_NAME": "اسم المسجد من حرف إلى ١٢٠ حرفًا.",
+  "@error_INVALID_MOSQUE_NAME": {
+    "description": "API error INVALID_MOSQUE_NAME."
+  },
+  "error_INVALID_NAME": "الاسم من حرف إلى ١٢٠ حرفًا.",
+  "@error_INVALID_NAME": {
+    "description": "API error INVALID_NAME."
+  },
+  "error_INVALID_PHONE": "رقم الهاتف غير صحيح.",
+  "@error_INVALID_PHONE": {
+    "description": "API error INVALID_PHONE."
+  },
+  "error_INVALID_RANGE": "نطاق الصفحات أو الآيات غير صحيح.",
+  "@error_INVALID_RANGE": {
+    "description": "API error INVALID_RANGE."
+  },
+  "error_INVALID_REFRESH_TOKEN": "انتهت الجلسة. سجّل الدخول من جديد.",
+  "@error_INVALID_REFRESH_TOKEN": {
+    "description": "API error INVALID_REFRESH_TOKEN."
+  },
+  "error_INVALID_SCHEDULE_DAYS": "اختر يومًا واحدًا على الأقل لمواعيد الحلقة.",
+  "@error_INVALID_SCHEDULE_DAYS": {
+    "description": "API error INVALID_SCHEDULE_DAYS."
+  },
+  "error_INVALID_STUDENT_NAME": "اسم الطالب من حرف إلى ١٢٠ حرفًا.",
+  "@error_INVALID_STUDENT_NAME": {
+    "description": "API error INVALID_STUDENT_NAME."
+  },
+  "error_INVALID_SURAH": "رقم السورة غير صحيح.",
+  "@error_INVALID_SURAH": {
+    "description": "API error INVALID_SURAH."
+  },
+  "error_INVALID_TRANSFER_CODE": "رمز النقل غير صحيح.",
+  "@error_INVALID_TRANSFER_CODE": {
+    "description": "API error INVALID_TRANSFER_CODE."
+  },
+  "error_INVALID_WORD": "الكلمة غير موجودة في الآية.",
+  "@error_INVALID_WORD": {
+    "description": "API error INVALID_WORD."
+  },
+  "error_INVITE_CODE_MISMATCH": "رمز الدعوة غير صحيح.",
+  "@error_INVITE_CODE_MISMATCH": {
+    "description": "API error INVITE_CODE_MISMATCH."
+  },
+  "error_INVITE_EXPIRED": "انتهت صلاحية الدعوة. اطلب دعوة جديدة.",
+  "@error_INVITE_EXPIRED": {
+    "description": "API error INVITE_EXPIRED."
+  },
+  "error_INVITE_LOCKED": "محاولات خاطئة كثيرة. اطلب دعوة جديدة.",
+  "@error_INVITE_LOCKED": {
+    "description": "API error INVITE_LOCKED."
+  },
+  "error_INVITE_REVOKED": "أُلغيت هذه الدعوة. اطلب دعوة جديدة.",
+  "@error_INVITE_REVOKED": {
+    "description": "API error INVITE_REVOKED."
+  },
+  "error_INVITE_USED": "استُخدمت هذه الدعوة من قبل. سجّل الدخول بكلمة المرور.",
+  "@error_INVITE_USED": {
+    "description": "API error INVITE_USED."
+  },
+  "error_LAST_GUARDIAN": "لا يمكن حذف وليّ الأمر الوحيد للطالب.",
+  "@error_LAST_GUARDIAN": {
+    "description": "API error LAST_GUARDIAN."
+  },
+  "error_MALFORMED_REQUEST": "تعذّر إرسال الطلب. حدّث التطبيق ثم حاول.",
+  "@error_MALFORMED_REQUEST": {
+    "description": "API error MALFORMED_REQUEST."
+  },
+  "error_METHOD_NOT_ALLOWED": "تعذّر إرسال الطلب. حدّث التطبيق ثم حاول.",
+  "@error_METHOD_NOT_ALLOWED": {
+    "description": "API error METHOD_NOT_ALLOWED."
+  },
+  "error_MISTAKE_OUTSIDE_RANGE": "أحد الأخطاء خارج نطاق التسميع.",
+  "@error_MISTAKE_OUTSIDE_RANGE": {
+    "description": "API error MISTAKE_OUTSIDE_RANGE."
+  },
+  "error_MOSQUE_ACTIVE": "المسجد مفعّل، ومديره هو من يصدر رمز النقل.",
+  "@error_MOSQUE_ACTIVE": {
+    "description": "API error MOSQUE_ACTIVE."
+  },
+  "error_MOSQUE_DEACTIVATED": "هذا المسجد موقوف. لنقل طالب منه اطلب رمز النقل من مدير المنصة.",
+  "@error_MOSQUE_DEACTIVATED": {
+    "description": "API error MOSQUE_DEACTIVATED."
+  },
+  "error_MOSQUE_NOT_FOUND": "المسجد غير موجود.",
+  "@error_MOSQUE_NOT_FOUND": {
+    "description": "API error MOSQUE_NOT_FOUND."
+  },
+  "error_NOTE_TOO_LONG": "الملاحظة أطول من ١٠٠٠ حرف.",
+  "@error_NOTE_TOO_LONG": {
+    "description": "API error NOTE_TOO_LONG."
+  },
+  "error_NOT_ALLOWED": "لا تملك صلاحية هذا الإجراء.",
+  "@error_NOT_ALLOWED": {
+    "description": "API error NOT_ALLOWED."
+  },
+  "error_PAPER_HISTORY_ENTRY_NOT_FOUND": "السجل غير موجود.",
+  "@error_PAPER_HISTORY_ENTRY_NOT_FOUND": {
+    "description": "API error PAPER_HISTORY_ENTRY_NOT_FOUND."
+  },
+  "error_PASSWORD_TOO_SHORT": "كلمة المرور ٨ أحرف على الأقل.",
+  "@error_PASSWORD_TOO_SHORT": {
+    "description": "API error PASSWORD_TOO_SHORT."
+  },
+  "error_PAYLOAD_TOO_LARGE": "البيانات المرسلة كبيرة جدًا.",
+  "@error_PAYLOAD_TOO_LARGE": {
+    "description": "API error PAYLOAD_TOO_LARGE."
+  },
+  "error_RECITATION_NOT_FOUND": "التسميع غير موجود.",
+  "@error_RECITATION_NOT_FOUND": {
+    "description": "API error RECITATION_NOT_FOUND."
+  },
+  "error_RECORDED_AT_BEFORE_DATE": "وقت التسجيل قبل تاريخ الجلسة. تحقّق من ساعة الهاتف.",
+  "@error_RECORDED_AT_BEFORE_DATE": {
+    "description": "API error RECORDED_AT_BEFORE_DATE."
+  },
+  "error_RECORDED_AT_IN_FUTURE": "وقت التسجيل في المستقبل. صحّح ساعة الهاتف ثم أعد الإرسال.",
+  "@error_RECORDED_AT_IN_FUTURE": {
+    "description": "API error RECORDED_AT_IN_FUTURE."
+  },
+  "error_REFRESH_REUSED": "انتهت الجلسة. سجّل الدخول من جديد.",
+  "@error_REFRESH_REUSED": {
+    "description": "API error REFRESH_REUSED."
+  },
+  "error_REQUEST_FAILED": "تعذّر إتمام الطلب. حاول مرة أخرى.",
+  "@error_REQUEST_FAILED": {
+    "description": "API error REQUEST_FAILED."
+  },
+  "error_ROUTE_NOT_FOUND": "تعذّر إتمام الطلب. حدّث التطبيق.",
+  "@error_ROUTE_NOT_FOUND": {
+    "description": "API error ROUTE_NOT_FOUND."
+  },
+  "error_SAME_MOSQUE": "الطالب في هذا المسجد من قبل. انقله أو أعد تفعيله.",
+  "@error_SAME_MOSQUE": {
+    "description": "API error SAME_MOSQUE."
+  },
+  "error_SESSION_DATE_IN_FUTURE": "تاريخ الجلسة بعد اليوم. تحقّق من تاريخ الهاتف.",
+  "@error_SESSION_DATE_IN_FUTURE": {
+    "description": "API error SESSION_DATE_IN_FUTURE."
+  },
+  "error_SESSION_DATE_OUT_OF_RANGE": "تُفتح الجلسة لليوم أو للأيام السبعة الماضية فقط.",
+  "@error_SESSION_DATE_OUT_OF_RANGE": {
+    "description": "API error SESSION_DATE_OUT_OF_RANGE."
+  },
+  "error_SESSION_NOT_FOUND": "الجلسة غير موجودة.",
+  "@error_SESSION_NOT_FOUND": {
+    "description": "API error SESSION_NOT_FOUND."
+  },
+  "error_SESSION_NOT_IN_CIRCLE": "هذه الجلسة ليست من حلقة الطالب.",
+  "@error_SESSION_NOT_IN_CIRCLE": {
+    "description": "API error SESSION_NOT_IN_CIRCLE."
+  },
+  "error_SESSION_REF_CONFLICT": "تعذّر ربط التسميع بالجلسة. حدّث التطبيق.",
+  "@error_SESSION_REF_CONFLICT": {
+    "description": "API error SESSION_REF_CONFLICT."
+  },
+  "error_STUDENT_ALREADY_ACTIVE": "الطالب مفعّل من قبل.",
+  "@error_STUDENT_ALREADY_ACTIVE": {
+    "description": "API error STUDENT_ALREADY_ACTIVE."
+  },
+  "error_STUDENT_INACTIVE": "هذا الطالب موقوف.",
+  "@error_STUDENT_INACTIVE": {
+    "description": "API error STUDENT_INACTIVE."
+  },
+  "error_STUDENT_NOT_FOUND": "الطالب غير موجود.",
+  "@error_STUDENT_NOT_FOUND": {
+    "description": "API error STUDENT_NOT_FOUND."
+  },
+  "error_STUDENT_NOT_IN_CIRCLE": "لم يكن الطالب في هذه الحلقة في ذلك اليوم.",
+  "@error_STUDENT_NOT_IN_CIRCLE": {
+    "description": "API error STUDENT_NOT_IN_CIRCLE."
+  },
+  "error_TOO_MANY_GUARDIANS": "للطالب ٤ أولياء أمور على الأكثر.",
+  "@error_TOO_MANY_GUARDIANS": {
+    "description": "API error TOO_MANY_GUARDIANS."
+  },
+  "error_TOO_MANY_MISTAKES": "عدد الأخطاء أكثر من المسموح.",
+  "@error_TOO_MANY_MISTAKES": {
+    "description": "API error TOO_MANY_MISTAKES."
+  },
+  "error_TOO_MANY_REQUESTS": "محاولات كثيرة. انتظر دقيقة ثم حاول.",
+  "@error_TOO_MANY_REQUESTS": {
+    "description": "API error TOO_MANY_REQUESTS."
+  },
+  "error_TRANSFER_CODE_EXPIRED": "انتهت صلاحية رمز النقل. اطلب رمزًا جديدًا.",
+  "@error_TRANSFER_CODE_EXPIRED": {
+    "description": "API error TRANSFER_CODE_EXPIRED."
+  },
+  "error_TRANSFER_CODE_REVOKED": "استُبدل رمز النقل. اطلب الرمز الجديد.",
+  "@error_TRANSFER_CODE_REVOKED": {
+    "description": "API error TRANSFER_CODE_REVOKED."
+  },
+  "error_TRANSFER_CODE_USED": "استُخدم رمز النقل من قبل.",
+  "@error_TRANSFER_CODE_USED": {
+    "description": "API error TRANSFER_CODE_USED."
+  },
+  "error_TRY_AGAIN": "الخادم مشغول. حاول بعد قليل.",
+  "@error_TRY_AGAIN": {
+    "description": "API error TRY_AGAIN."
+  },
+  "error_UNAUTHENTICATED": "انتهت الجلسة. سجّل الدخول من جديد.",
+  "@error_UNAUTHENTICATED": {
+    "description": "API error UNAUTHENTICATED."
+  },
+  "error_UNSUPPORTED_MEDIA_TYPE": "تعذّر إرسال الطلب. حدّث التطبيق ثم حاول.",
+  "@error_UNSUPPORTED_MEDIA_TYPE": {
+    "description": "API error UNSUPPORTED_MEDIA_TYPE."
+  },
+  "error_VALIDATION_FAILED": "بعض البيانات غير صحيحة. راجعها ثم حاول.",
+  "@error_VALIDATION_FAILED": {
+    "description": "API error VALIDATION_FAILED."
+  },
+  "error_NETWORK": "تعذّر الاتصال بالخادم. تحقّق من الإنترنت.",
+  "@error_NETWORK": {
+    "description": "Shown when a request could not reach the server (offline, timeout)."
+  },
+  "error_UNKNOWN": "حدث خطأ غير متوقع. حاول مرة أخرى.",
+  "@error_UNKNOWN": {
+    "description": "Shown for an error code the app does not know, or an unexpected failure."
+  },
+  "classStepAttendance": "الحضور",
+  "@classStepAttendance": {
+    "description": "Class header step 1 label."
+  },
+  "classStepRecitation": "التسميع",
+  "@classStepRecitation": {
+    "description": "Class header step 2 label."
+  },
+  "classStepNotStarted": "لم يبدأ",
+  "@classStepNotStarted": {
+    "description": "Recitation step value before any student is ready."
+  },
+  "classMarkedOf": "{marked} من {total}",
+  "@classMarkedOf": {
+    "description": "Attendance step value: students marked out of all.",
+    "placeholders": {
+      "marked": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "classPresentCount": "{count, plural, =1{حاضر واحد} =2{حاضران} few{{number} حاضرين} many{{number} حاضرًا} other{{number} حاضر}}",
+  "@classPresentCount": {
+    "description": "Students present (present or late). [number] is [count] in Eastern Arabic digits.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "classAbsentCount": "{count, plural, =1{غائب واحد} =2{غائبان} few{{number} غائبين} many{{number} غائبًا} other{{number} غائب}}",
+  "@classAbsentCount": {
+    "description": "Students absent (absent or excused). [number] is [count] in Eastern Arabic digits.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "classPresentAbsent": "{present}، {absent}",
+  "@classPresentAbsent": {
+    "description": "Present and absent counts joined, e.g. ٩ حاضرين، ٣ غائبين.",
+    "placeholders": {
+      "present": {
+        "type": "String"
+      },
+      "absent": {
+        "type": "String"
+      }
+    }
+  },
+  "classStudentsLeft": "{count, plural, =1{بقي طالب واحد} =2{بقي طالبان} few{بقي {number} طلاب} many{بقي {number} طالبًا} other{بقي {number} طالب}}",
+  "@classStudentsLeft": {
+    "description": "How many students are still left (to mark, or to recite). [number] is [count] in Eastern Arabic digits.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "classMarkEachStudent": "حدّد الحضور لكل طالب",
+  "@classMarkEachStudent": {
+    "description": "Prompt under the header while attendance is incomplete."
+  },
+  "classAllPresent": "الكل حاضر",
+  "@classAllPresent": {
+    "description": "Shortcut button: mark every unmarked student present."
+  },
+  "classStudentsSection": "الطلاب",
+  "@classStudentsSection": {
+    "description": "Section title above the attendance list."
+  },
+  "classUnmarked": "لم يُحدَّد",
+  "@classUnmarked": {
+    "description": "A student whose attendance is not marked yet."
+  },
+  "attendancePresent": "حاضر",
+  "@attendancePresent": {
+    "description": "Attendance status: present."
+  },
+  "attendanceAbsent": "غائب",
+  "@attendanceAbsent": {
+    "description": "Attendance status: absent."
+  },
+  "attendanceLate": "متأخر",
+  "@attendanceLate": {
+    "description": "Attendance status: late."
+  },
+  "attendanceExcused": "غائب بعذر",
+  "@attendanceExcused": {
+    "description": "Attendance status: excused absence."
+  },
+  "classMoreStatuses": "حالات أخرى",
+  "@classMoreStatuses": {
+    "description": "Accessibility label of the … button that opens late and excused."
+  },
+  "classAttendanceComplete": "اكتمل الحضور",
+  "@classAttendanceComplete": {
+    "description": "Shown when every student is marked."
+  },
+  "classReadyToRecite": "جاهزون للتسميع",
+  "@classReadyToRecite": {
+    "description": "Title of the card that moves the class to recitation."
+  },
+  "classQueueCount": "{count, plural, =0{لا أحد في قائمة التسميع} =1{طالب واحد في قائمة التسميع} =2{طالبان في قائمة التسميع} few{{number} طلاب في قائمة التسميع} many{{number} طالبًا في قائمة التسميع} other{{number} طالب في قائمة التسميع}}",
+  "@classQueueCount": {
+    "description": "How many students are in the recitation queue. [number] is [count] in Eastern Arabic digits.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "classStartRecitationStep": "بدء التسميع",
+  "@classStartRecitationStep": {
+    "description": "Button: move the class from attendance to recitation."
+  },
+  "classNext": "التالي",
+  "@classNext": {
+    "description": "Label on the lifted card: the next student to recite."
+  },
+  "classStartStudentRecitation": "ابدأ التسميع",
+  "@classStartStudentRecitation": {
+    "description": "Button on the next-student card."
+  },
+  "classRecite": "تسميع",
+  "@classRecite": {
+    "description": "Compact button on a queue row: record this student's recitation."
+  },
+  "classNotRecitedYet": "لم يسمّعوا بعد",
+  "@classNotRecitedYet": {
+    "description": "Section: present students who have not recited yet."
+  },
+  "classRecitedToday": "سمّعوا اليوم",
+  "@classRecitedToday": {
+    "description": "Section: students who recited today."
+  },
+  "classLastTime": "آخر مرة: {portion}",
+  "@classLastTime": {
+    "description": "The student's last recitation, e.g. آخر مرة: عبس، صفحة ٥٨٥.",
+    "placeholders": {
+      "portion": {
+        "type": "String"
+      }
+    }
+  },
+  "classPortionPage": "{surah}، صفحة {page}",
+  "@classPortionPage": {
+    "description": "A recited portion on one page.",
+    "placeholders": {
+      "surah": {
+        "type": "String"
+      },
+      "page": {
+        "type": "String"
+      }
+    }
+  },
+  "classPortionPages": "{surah}، صفحة {from}–{to}",
+  "@classPortionPages": {
+    "description": "Owner-approved 2026-11-10: A recited portion over several pages.",
+    "placeholders": {
+      "surah": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "gradeExcellent": "ممتاز",
+  "@gradeExcellent": {
+    "description": "Recitation grade."
+  },
+  "gradeVeryGood": "جيد جدًا",
+  "@gradeVeryGood": {
+    "description": "Recitation grade."
+  },
+  "gradeGood": "جيد",
+  "@gradeGood": {
+    "description": "Recitation grade."
+  },
+  "gradeRepeat": "يُعاد",
+  "@gradeRepeat": {
+    "description": "Recitation grade: to be repeated."
+  },
+  "classEndCardHint": "{count, plural, =1{يمكنك إنهاء الجلسة الآن أو بعد تسميعه} =2{يمكنك إنهاء الجلسة الآن أو بعد تسميعهما} other{يمكنك إنهاء الجلسة الآن أو بعد تسميعهم}}",
+  "@classEndCardHint": {
+    "description": "End-session card hint while students are left.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "classAllRecited": "سمّع الجميع",
+  "@classAllRecited": {
+    "description": "Owner-approved 2026-11-10: End-session card title when every present student has recited."
+  },
+  "classEndSession": "إنهاء الجلسة",
+  "@classEndSession": {
+    "description": "Button: end the session and open the summary."
+  },
+  "classNoRoster": "لم تُحمَّل بيانات الحلقة بعد. اتصل بالإنترنت مرة لتحميلها.",
+  "@classNoRoster": {
+    "description": "Owner-approved 2026-11-10: Class screen when the circle was never downloaded to the phone."
+  },
+  "classNoStudents": "لا طلاب في الحلقة",
+  "@classNoStudents": {
+    "description": "Owner-approved 2026-11-10: Class screen when the circle has no students."
+  },
+  "summaryTitle": "ختام الجلسة",
+  "@summaryTitle": {
+    "description": "Session summary title."
+  },
+  "summarySubtitle": "{circle}، {date}",
+  "@summarySubtitle": {
+    "description": "Summary subtitle: circle name and the day.",
+    "placeholders": {
+      "circle": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "summaryPresent": "حضروا",
+  "@summaryPresent": {
+    "description": "Summary tile: students present."
+  },
+  "summaryRecited": "سمّعوا",
+  "@summaryRecited": {
+    "description": "Summary tile: students who recited."
+  },
+  "summaryAbsent": "غابوا",
+  "@summaryAbsent": {
+    "description": "Summary tile and list title: students absent."
+  },
+  "summaryNotRecited": "لم يسمّعوا",
+  "@summaryNotRecited": {
+    "description": "Summary list title: present students who did not recite."
+  },
+  "summaryNobody": "لا أحد",
+  "@summaryNobody": {
+    "description": "Owner-approved 2026-11-10: Summary list when it has no names."
+  },
+  "summaryPagesToday": "صفحات اليوم",
+  "@summaryPagesToday": {
+    "description": "Summary line title: pages recited today."
+  },
+  "summaryPages": "{count, plural, =0{لا صفحات} =1{صفحة واحدة} =2{صفحتان} few{{number} صفحات} many{{number} صفحة} other{{number} صفحة}}",
+  "@summaryPages": {
+    "description": "Pages recited today. [number] is [count] in Eastern Arabic digits.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "summaryUnsent": "محفوظ على الهاتف، يُرسل للأهل عند الاتصال بالإنترنت",
+  "@summaryUnsent": {
+    "description": "Summary sent state while records wait on the phone."
+  },
+  "summarySent": "أُرسل للأهل",
+  "@summarySent": {
+    "description": "Owner-approved 2026-11-10: Summary sent state once everything is sent."
+  },
+  "summaryDone": "تم",
+  "@summaryDone": {
+    "description": "Summary button: close it."
+  },
+  "summaryBackToRecitation": "العودة إلى التسميع",
+  "@summaryBackToRecitation": {
+    "description": "Summary button: back to the recitation queue."
+  },
+  "mushafSurahName": "سورة {name}",
+  "@mushafSurahName": {
+    "description": "Mushaf page: the surah name, on the page header and on a surah-name line. [name] is the surah's name without the word surah.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "mushafPageNumber": "صفحة {page}",
+  "@mushafPageNumber": {
+    "description": "Mushaf page header: the page number. [page] is the page number in Eastern Arabic digits.",
+    "placeholders": {
+      "page": {
+        "type": "String"
+      }
+    }
+  },
+  "recitationNow": "يسمّع الآن",
+  "@recitationNow": {
+    "description": "Approved mockup m-class.html: Recitation header subtitle under the student name."
+  },
+  "recitationPreviousChip": "الأخطاء السابقة",
+  "@recitationPreviousChip": {
+    "description": "Owner decision 2026-11-10: Header chip that shows or hides last time's mistakes on the page on screen."
+  },
+  "recitationPreviousLegend": "أخطاء التسميع السابق لهذه الصفحة",
+  "@recitationPreviousLegend": {
+    "description": "Approved mockup m-class.html: Legend under the page while last time's mistakes are shown."
+  },
+  "recitationNextPage": "الصفحة التالية",
+  "@recitationNextPage": {
+    "description": "Approved mockup m-class.html: Recitation button: turn to the next mushaf page."
+  },
+  "recitationFinish": "إنهاء التسميع",
+  "@recitationFinish": {
+    "description": "Approved mockup m-class.html: Recitation button: open the summary."
+  },
+  "mistakeForgot": "نسيان",
+  "@mistakeForgot": {
+    "description": "Approved mockup m-class.html: Mistake type: forgot the word."
+  },
+  "mistakeDiacritics": "تشكيل",
+  "@mistakeDiacritics": {
+    "description": "Approved mockup m-class.html: Mistake type: wrong diacritics."
+  },
+  "mistakePronunciation": "لفظ",
+  "@mistakePronunciation": {
+    "description": "Approved mockup m-class.html: Mistake type: wrong pronunciation."
+  },
+  "mistakeHesitation": "تردّد",
+  "@mistakeHesitation": {
+    "description": "Approved mockup m-class.html: Mistake type: hesitation."
+  },
+  "mistakeTajweed": "تجويد",
+  "@mistakeTajweed": {
+    "description": "Approved mockup m-class.html: Mistake type: tajweed."
+  },
+  "mistakePrompted": "تلقين",
+  "@mistakePrompted": {
+    "description": "Approved mockup m-class.html: Mistake type: the teacher prompted the word."
+  },
+  "recitationTypeCount": "{type} {number}",
+  "@recitationTypeCount": {
+    "description": "Approved mockup m-class.html: A mistake type with how many were marked, e.g. نسيان ١. [number] is the count in Eastern Arabic digits.",
+    "placeholders": {
+      "type": {
+        "type": "String"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "recitationWordWhere": "{surah}، الآية {ayah}",
+  "@recitationWordWhere": {
+    "description": "Approved mockup m-class.html: Mistake sheet: where the tapped word is, e.g. النبأ، الآية ٦. [ayah] is in Eastern Arabic digits.",
+    "placeholders": {
+      "surah": {
+        "type": "String"
+      },
+      "ayah": {
+        "type": "String"
+      }
+    }
+  },
+  "recitationRemoveMark": "إلغاء التعليم",
+  "@recitationRemoveMark": {
+    "description": "Approved mockup m-class.html: Mistake sheet: remove the mark of a marked word."
+  },
+  "recitationSummaryTitle": "ختام التسميع",
+  "@recitationSummaryTitle": {
+    "description": "Approved mockup m-class.html: Title of the recitation summary."
+  },
+  "recitationRangeLine": "من {fromSurah} {fromAyah} إلى {toSurah} {toAyah}",
+  "@recitationRangeLine": {
+    "description": "Approved mockup m-class.html: The recited range in the summary. Ayah numbers are in Eastern Arabic digits.",
+    "placeholders": {
+      "fromSurah": {
+        "type": "String"
+      },
+      "fromAyah": {
+        "type": "String"
+      },
+      "toSurah": {
+        "type": "String"
+      },
+      "toAyah": {
+        "type": "String"
+      }
+    }
+  },
+  "recitationEditRange": "تعديل",
+  "@recitationEditRange": {
+    "description": "Owner-approved 2026-11-10: Summary: button next to the recited range that opens the range sheet."
+  },
+  "recitationStatPages": "{count, plural, =1{صفحة} =2{صفحتان} few{صفحات} other{صفحة}}",
+  "@recitationStatPages": {
+    "description": "Owner-approved 2026-11-10: Summary tile label under the number of pages recited (the mockup shows صفحتان).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recitationStatMistakes": "{count, plural, =1{خطأ} =2{خطآن} few{أخطاء} many{خطأً} other{خطأ}}",
+  "@recitationStatMistakes": {
+    "description": "Owner-approved 2026-11-10: Summary tile label under the number of mistakes (the mockup shows أخطاء).",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recitationGradeTitle": "التقدير",
+  "@recitationGradeTitle": {
+    "description": "Approved mockup m-class.html: Summary: label above the grade control."
+  },
+  "recitationNoteLabel": "ملاحظة للأهل (اختياري)",
+  "@recitationNoteLabel": {
+    "description": "Approved mockup m-class.html: Summary: label of the note field."
+  },
+  "recitationNoteCounter": "{count} / {max}",
+  "@recitationNoteCounter": {
+    "description": "Owner-approved 2026-11-10: Summary: characters typed of the longest note. Both numbers are in Eastern Arabic digits.",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "recitationNoteTooLong": "الملاحظة أطول من المسموح",
+  "@recitationNoteTooLong": {
+    "description": "Owner-approved 2026-11-10: Summary: error under the note field when it is over the limit; saving is disabled."
+  },
+  "recitationTooManyMistakes": "عدد الأخطاء أكثر من المسموح",
+  "@recitationTooManyMistakes": {
+    "description": "Owner-approved 2026-11-10: Summary: error when the recitation has more mistakes than the server accepts; saving is disabled."
+  },
+  "recitationSave": "حفظ وإرسال للأهل",
+  "@recitationSave": {
+    "description": "Approved mockup m-class.html: Summary: the save button."
+  },
+  "recitationSaveNote": "إن لم يكن هناك إنترنت يُحفظ على الهاتف ويُرسل تلقائيًا عند الاتصال",
+  "@recitationSaveNote": {
+    "description": "Approved mockup m-class.html: Summary: note under the save button."
+  },
+  "recitationSaving": "جارٍ الحفظ",
+  "@recitationSaving": {
+    "description": "Owner-approved 2026-11-10: The arch veil while the recitation is being saved."
+  },
+  "recitationSaved": "حُفظ التسميع",
+  "@recitationSaved": {
+    "description": "Owner-approved 2026-11-10: Success snackbar after a recitation is saved."
+  },
+  "recitationDiscardTitle": "تجاهل هذا التسميع؟",
+  "@recitationDiscardTitle": {
+    "description": "Owner decision 2026-11-10: Title of the confirmation when leaving a recitation that has progress."
+  },
+  "recitationKeepGoing": "متابعة التسميع",
+  "@recitationKeepGoing": {
+    "description": "Owner decision 2026-11-10: Leave confirmation: keep recording."
+  },
+  "recitationDiscard": "تجاهل",
+  "@recitationDiscard": {
+    "description": "Owner decision 2026-11-10: Leave confirmation: throw the recitation away."
+  },
+  "recitationStartTitle": "من أين يبدأ؟",
+  "@recitationStartTitle": {
+    "description": "Owner decision 2026-11-10: Title of the sheet where the teacher picks the page to start from."
+  },
+  "recitationSearchLabel": "اسم السورة أو رقم الصفحة",
+  "@recitationSearchLabel": {
+    "description": "Owner decision 2026-11-10: Label of the search field of the start-page sheet."
+  },
+  "recitationSurahStartPage": "ص {page}",
+  "@recitationSurahStartPage": {
+    "description": "Owner decision 2026-11-10: Start-page sheet: the page a surah starts on. [page] is in Eastern Arabic digits.",
+    "placeholders": {
+      "page": {
+        "type": "String"
+      }
+    }
+  },
+  "recitationNoMatches": "لا توجد نتيجة مطابقة",
+  "@recitationNoMatches": {
+    "description": "Owner-approved 2026-11-10: Start-page sheet: nothing matches the search."
+  },
+  "recitationRangeSheetTitle": "تحديد المقطع",
+  "@recitationRangeSheetTitle": {
+    "description": "Owner-approved 2026-11-10: Title of the sheet that edits the recited range."
+  },
+  "recitationRangeFrom": "من",
+  "@recitationRangeFrom": {
+    "description": "Owner decision 2026-11-10: Range sheet: row for the first ayah."
+  },
+  "recitationRangeTo": "إلى",
+  "@recitationRangeTo": {
+    "description": "Owner decision 2026-11-10: Range sheet: row for the last ayah."
+  },
+  "recitationRangeInvalid": "بداية المقطع بعد نهايته",
+  "@recitationRangeInvalid": {
+    "description": "Owner-approved 2026-11-10: Range sheet: error when the first ayah comes after the last."
+  },
+  "recitationAyahNext": "الآية التالية",
+  "@recitationAyahNext": {
+    "description": "Owner-approved 2026-11-10: Screen reader label of the + button of the ayah stepper."
+  },
+  "recitationAyahPrevious": "الآية السابقة",
+  "@recitationAyahPrevious": {
+    "description": "Owner-approved 2026-11-10: Screen reader label of the - button of the ayah stepper."
+  },
+  "recitationDroppedNotice": "{count, plural, =1{أُزيل خطأ واحد خارج المقطع} =2{أُزيل خطآن خارج المقطع} few{أُزيلت {number} أخطاء خارج المقطع} many{أُزيل {number} خطأً خارج المقطع} other{أُزيل {number} خطأ خارج المقطع}}",
+  "@recitationDroppedNotice": {
+    "description": "Owner-approved 2026-11-10: Notice after the range was edited and marks outside it were removed. [number] is [count] in Eastern Arabic digits.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "recordJoin": "{first}، {second}",
+  "@recordJoin": {
+    "description": "Joins two parts of a detail line, such as the date and the pages.",
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      }
+    }
+  },
+  "recordPagesOf": "صفحة من {total}",
+  "@recordPagesOf": {
+    "description": "Approved mockup m-record.html: Under the big page count of the progress card. [total] is 604 in Eastern Arabic digits.",
+    "placeholders": {
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "recordMemorizationDetails": "تفاصيل الحفظ",
+  "@recordMemorizationDetails": {
+    "description": "Approved mockup m-record.html: Progress card link to the memorization screen."
+  },
+  "recordLegendApp": "سمّعها في التطبيق",
+  "@recordLegendApp": {
+    "description": "Approved mockup m-record.html: Progress bar key: memorized by reciting in the app."
+  },
+  "recordLegendPaper": "من الورقة",
+  "@recordLegendPaper": {
+    "description": "Approved mockup m-record.html: Progress bar key and juz/surah label: memorized before the app, from the paper sheet."
+  },
+  "recordSurahCount": "{count, plural, =0{لا سور} =1{سورة واحدة} =2{سورتان} few{{number} سور} many{{number} سورة} other{{number} سورة}}",
+  "@recordSurahCount": {
+    "description": "Approved mockup m-record.html: Surahs memorized completely (the mockup shows ٥٠ سورة). [number] is [count] in Eastern Arabic digits. The other forms are provisional.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "recordJuzFull": "{count, plural, =0{لا أجزاء كاملة} =1{جزء كامل} =2{جزءان كاملان} few{{number} أجزاء كاملة} many{{number} جزءًا كاملًا} other{{number} جزء كامل}}",
+  "@recordJuzFull": {
+    "description": "Approved mockup m-record.html: Whole juz memorized (the mockup shows جزءان كاملان). [number] is [count] in Eastern Arabic digits. The other forms are provisional.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "recordJuzPartialOne": "بعض الجزء {juz}",
+  "@recordJuzPartialOne": {
+    "description": "Approved mockup m-record.html: The one juz that is only partly memorized (the mockup shows بعض الجزء ٢٨). [juz] is in Eastern Arabic digits.",
+    "placeholders": {
+      "juz": {
+        "type": "String"
+      }
+    }
+  },
+  "recordJuzPartialMany": "{count, plural, =2{بعض جزأين} few{بعض {number} أجزاء} many{بعض {number} جزءًا} other{بعض {number} جزء}}",
+  "@recordJuzPartialMany": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup). Several juz that are only partly memorized. [number] is [count] in Eastern Arabic digits.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "recordJuzJoin": "{first} و{second}",
+  "@recordJuzJoin": {
+    "description": "Approved mockup m-record.html: Joins the whole-juz part and the partial-juz part of the progress summary.",
+    "placeholders": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
+        "type": "String"
+      }
+    }
+  },
+  "recordNothingMemorized": "لم يُسجَّل حفظ بعد",
+  "@recordNothingMemorized": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup). Progress summary when nothing is memorized yet."
+  },
+  "recordLatestRecitations": "آخر التسميعات",
+  "@recordLatestRecitations": {
+    "description": "Approved mockup m-record.html: Section title above the latest recitations."
+  },
+  "recordAll": "الكل",
+  "@recordAll": {
+    "description": "Approved mockup m-record.html: Link to the list of every recitation."
+  },
+  "recordAttendanceTitle": "الحضور هذا الشهر",
+  "@recordAttendanceTitle": {
+    "description": "Approved mockup m-record.html: Section title above the month's attendance squares."
+  },
+  "recordAttendedOf": "{attended} من {total}",
+  "@recordAttendedOf": {
+    "description": "Approved mockup m-record.html: Classes attended of the month's classes, in Eastern Arabic digits, such as ٧ من ٨.",
+    "placeholders": {
+      "attended": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "recordSince": "منذ {month}",
+  "@recordSince": {
+    "description": "Approved mockup m-record.html: Header subtitle: since the month the student was added. [month] is the month name.",
+    "placeholders": {
+      "month": {
+        "type": "String"
+      }
+    }
+  },
+  "recordRangeSameSurah": "{surah} {from} إلى {to}",
+  "@recordRangeSameSurah": {
+    "description": "Approved mockup m-record.html: A recited range inside one surah, such as النبإ ١ إلى ٤٠. Ayah numbers are in Eastern Arabic digits.",
+    "placeholders": {
+      "surah": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "recordRangeOneAyah": "{surah} {ayah}",
+  "@recordRangeOneAyah": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup). A recited range of one ayah.",
+    "placeholders": {
+      "surah": {
+        "type": "String"
+      },
+      "ayah": {
+        "type": "String"
+      }
+    }
+  },
+  "recordRangeCrossSurah": "{fromSurah} {fromAyah} إلى {toSurah} {toAyah}",
+  "@recordRangeCrossSurah": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup). A recited range that crosses surahs. Ayah numbers are in Eastern Arabic digits.",
+    "placeholders": {
+      "fromSurah": {
+        "type": "String"
+      },
+      "fromAyah": {
+        "type": "String"
+      },
+      "toSurah": {
+        "type": "String"
+      },
+      "toAyah": {
+        "type": "String"
+      }
+    }
+  },
+  "recordPagesCount": "{count, plural, =0{لا صفحات} =1{صفحة} =2{صفحتان} few{{number} صفحات} many{{number} صفحة} other{{number} صفحة}}",
+  "@recordPagesCount": {
+    "description": "Approved mockup m-record.html: Pages a recitation covers (the mockup shows صفحة and صفحتان). [number] is [count] in Eastern Arabic digits. The zero form is provisional.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "recordMistakesCount": "{count, plural, =0{بلا أخطاء} =1{خطأ واحد} =2{خطآن} few{{number} أخطاء} many{{number} خطأً} other{{number} خطأ}}",
+  "@recordMistakesCount": {
+    "description": "Approved mockup m-record.html: Mistakes of a recitation (the mockup shows ٣ أخطاء and خطأ واحد). [number] is [count] in Eastern Arabic digits. The zero and two forms are provisional.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "recordUnsent": "بانتظار الإرسال",
+  "@recordUnsent": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup). Marks a recitation still on the phone, in a record row."
+  },
+  "recordNoRecitations": "لا تسميعات بعد",
+  "@recordNoRecitations": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup). Where the recitations would be, when there are none."
+  },
+  "recordHistoryActive": "ما زال مسجّلًا في سنبلة",
+  "@recordHistoryActive": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup). Status line of a student who attended this mosque before and is still enrolled somewhere."
+  },
+  "recordHistoryInactive": "غير مسجّل حاليًا",
+  "@recordHistoryInactive": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup). Status line of a student who attended this mosque before and is not enrolled now."
+  },
+  "recordBack": "رجوع",
+  "@recordBack": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup). Screen reader label of the header back button."
+  },
+  "feedbackWhenToday": "اليوم {time}",
+  "@feedbackWhenToday": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup). The time of the saved copy, when it is from today, for آخر تحديث. [time] is the time in Eastern Arabic digits.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "feedbackWhenOn": "{date} {time}",
+  "@feedbackWhenOn": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup). The day and time of the saved copy, when it is not from today, for آخر تحديث.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "memorizationTitle": "الحفظ",
+  "@memorizationTitle": {
+    "description": "Approved mockup m-record.html: Title of the memorization detail screen."
+  },
+  "memorizationSubtitle": "{name}، {pages} صفحة",
+  "@memorizationSubtitle": {
+    "description": "Approved mockup m-record.html: Memorization header subtitle: the student and how many pages. [pages] is in Eastern Arabic digits.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "pages": {
+        "type": "String"
+      }
+    }
+  },
+  "memorizationJuzTitle": "الأجزاء",
+  "@memorizationJuzTitle": {
+    "description": "Approved mockup m-record.html: Section title above the thirty juz."
+  },
+  "memorizationJuzHint": "اضغط على جزء لترى سوره",
+  "@memorizationJuzHint": {
+    "description": "Approved mockup m-record.html: Hint beside the juz title."
+  },
+  "memorizationJuzHeading": "الجزء {juz}",
+  "@memorizationJuzHeading": {
+    "description": "Approved mockup m-record.html: Title of the card listing a juz's surahs. [juz] is in Eastern Arabic digits.",
+    "placeholders": {
+      "juz": {
+        "type": "String"
+      }
+    }
+  },
+  "memorizationJuzPages": "{full} من {total} صفحة",
+  "@memorizationJuzPages": {
+    "description": "Approved mockup m-record.html: Pages memorized of a juz's pages, in Eastern Arabic digits, such as ٨ من ٢٠ صفحة.",
+    "placeholders": {
+      "full": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "memorizationSurahFull": "محفوظة",
+  "@memorizationSurahFull": {
+    "description": "Approved mockup m-record.html: A surah memorized completely."
+  },
+  "memorizationSurahRepeat": "يُعاد التسميع",
+  "@memorizationSurahRepeat": {
+    "description": "Approved mockup m-record.html: A surah not complete whose newest recitation was graded repeat."
+  },
+  "memorizationSurahPartial": "بعضها محفوظ",
+  "@memorizationSurahPartial": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup). A surah memorized in part (the mockup shows نصفها, which is not always true)."
+  },
+  "memorizationSurahNone": "لم تُحفظ بعد",
+  "@memorizationSurahNone": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup). A surah with nothing memorized."
+  },
+  "allRecitationsTitle": "كل التسميعات",
+  "@allRecitationsTitle": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup). Title of the list of every recitation of a student."
+  },
+  "recitationDetailTitle": "تسميع {name}",
+  "@recitationDetailTitle": {
+    "description": "Approved mockup m-parent.html: Title of the page with the mistakes. [name] is the student's first name.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "recitationDetailTitleNoName": "تسميع",
+  "@recitationDetailTitleNoName": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup). Title of the page with the mistakes while the student's name is unknown."
+  },
+  "recitationDetailPrevious": "السابقة",
+  "@recitationDetailPrevious": {
+    "description": "Approved mockup m-parent.html: Button: the recitation's previous page."
+  },
+  "recitationDetailNext": "التالية",
+  "@recitationDetailNext": {
+    "description": "Approved mockup m-parent.html: Button: the recitation's next page."
+  },
+  "recitationDetailPageOf": "صفحة {n} من {total}",
+  "@recitationDetailPageOf": {
+    "description": "Approved mockup m-parent.html: Position among the recitation's pages, in Eastern Arabic digits.",
+    "placeholders": {
+      "n": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "recitationDetailNoMistakes": "لا أخطاء في هذه الصفحة",
+  "@recitationDetailNoMistakes": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup). Key under the page when it has no marked mistakes."
+  },
+  "childTodayTitle": "تسميع اليوم",
+  "@childTodayTitle": {
+    "description": "Approved mockup m-parent.html: Label of the lifted card with today's recitation."
+  },
+  "childTeacherNote": "ملاحظة الأستاذ",
+  "@childTeacherNote": {
+    "description": "Approved mockup m-parent.html: Label above the teacher's note on today's recitation."
+  },
+  "childViewPage": "عرض الصفحة والأخطاء",
+  "@childViewPage": {
+    "description": "Approved mockup m-parent.html: Button: open the page with the mistakes."
+  },
+  "childPagesLabel": "صفحة محفوظة",
+  "@childPagesLabel": {
+    "description": "Approved mockup m-parent.html: Label under the child's memorized page count."
+  },
+  "childAttendanceLabel": "حضور هذا الشهر",
+  "@childAttendanceLabel": {
+    "description": "Approved mockup m-parent.html: Label under the child's attended-of-classes count."
+  },
+  "childEarlierRecitations": "تسميعات سابقة",
+  "@childEarlierRecitations": {
+    "description": "Approved mockup m-parent.html: Section title above the earlier recitations."
+  },
+  "childrenRecitedMale": "سمّع اليوم",
+  "@childrenRecitedMale": {
+    "description": "Approved mockup m-parent.html: Today line of a boy who recited today."
+  },
+  "childrenRecitedFemale": "سمّعت اليوم",
+  "@childrenRecitedFemale": {
+    "description": "Approved mockup m-parent.html: Today line of a girl who recited today."
+  },
+  "childrenRecitedNeutral": "تسميع اليوم",
+  "@childrenRecitedNeutral": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup). Today line of a child whose gender is unknown who recited today."
+  },
+  "childrenAbsentMale": "غاب اليوم",
+  "@childrenAbsentMale": {
+    "description": "Approved mockup m-parent.html: Today line of a boy who was absent today."
+  },
+  "childrenAbsentFemale": "غابت اليوم",
+  "@childrenAbsentFemale": {
+    "description": "Approved mockup m-parent.html: Today line of a girl who was absent today."
+  },
+  "childrenAbsentNeutral": "غياب اليوم",
+  "@childrenAbsentNeutral": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup). Today line of a child whose gender is unknown who was absent today."
+  },
+  "childrenLastRecitation": "آخر تسميع: {range}",
+  "@childrenLastRecitation": {
+    "description": "Approved mockup m-parent.html: Today line of a child with no class today: the last recitation.",
+    "placeholders": {
+      "range": {
+        "type": "String"
+      }
+    }
+  },
+  "childrenNoRecitation": "لا تسميع بعد",
+  "@childrenNoRecitation": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup). Today line of a child with no recitation yet."
+  },
+  "accountUnsentCount": "{count, plural, =1{سجل واحد لم يُرسل} =2{سجلان لم يُرسلا} few{{number} سجلات لم تُرسل} many{{number} سجلًا لم يُرسل} other{{number} سجل لم يُرسل}}",
+  "@accountUnsentCount": {
+    "description": "Approved mockup m-last.html: The gold card on the account screen (the mockup shows ٣ سجلات لم تُرسل). [number] is [count] in Eastern Arabic digits. The one, two, many and other forms are provisional.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "accountSendNow": "إرسال الآن",
+  "@accountSendNow": {
+    "description": "Approved mockup m-last.html: Button on the unsent card that sends the records at once."
+  },
+  "accountSendsAutomatically": "تُرسل تلقائيًا عند الاتصال بالإنترنت",
+  "@accountSendsAutomatically": {
+    "description": "Approved mockup m-last.html: Line under the unsent count."
+  },
+  "accountRefusedTitle": "سجل لم يُقبل: {what}",
+  "@accountRefusedTitle": {
+    "description": "Approved mockup m-last.html: A record the server refused; [what] names it.",
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "accountRefusedRecitation": "تسميع {name}",
+  "@accountRefusedRecitation": {
+    "description": "Approved mockup m-last.html: What a refused recitation is, with the student name.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "accountRefusedRecitationUnnamed": "تسميع",
+  "@accountRefusedRecitationUnnamed": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup). A refused recitation whose student the phone cannot name."
+  },
+  "accountRefusedAttendance": "حضور {date}",
+  "@accountRefusedAttendance": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup). A refused attendance sheet, with its class day.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "accountRefusedAttendanceUndated": "حضور",
+  "@accountRefusedAttendanceUndated": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup). A refused attendance sheet without a readable day."
+  },
+  "accountRetry": "أعد المحاولة",
+  "@accountRetry": {
+    "description": "Approved mockup m-last.html: Retry of a refused record."
+  },
+  "accountSending": "جارٍ الإرسال",
+  "@accountSending": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup). The arch veil while unsent records are sent."
+  },
+  "accountChangePassword": "تغيير كلمة المرور",
+  "@accountChangePassword": {
+    "description": "Approved mockup m-last.html: Account row, and the title of its screen."
+  },
+  "accountMosque": "المسجد",
+  "@accountMosque": {
+    "description": "Approved mockup m-last.html: Account row naming the mosque of the role in use."
+  },
+  "accountName": "الاسم",
+  "@accountName": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup). Account row that opens the name screen, and that screen's field."
+  },
+  "accountNameUnset": "أضف اسمك",
+  "@accountNameUnset": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup). Value of the name row while the account has no name."
+  },
+  "accountSave": "حفظ",
+  "@accountSave": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup). Save button of the name and password screens."
+  },
+  "accountSaving": "جارٍ الحفظ",
+  "@accountSaving": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup). The arch veil while the name or password is saved."
+  },
+  "accountNameSaved": "تم حفظ الاسم",
+  "@accountNameSaved": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup). Success snackbar after a rename."
+  },
+  "accountCurrentPassword": "كلمة المرور الحالية",
+  "@accountCurrentPassword": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup). Field of the change-password screen."
+  },
+  "accountNewPassword": "كلمة المرور الجديدة",
+  "@accountNewPassword": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup). Field of the change-password screen."
+  },
+  "accountPasswordChanged": "تم تغيير كلمة المرور",
+  "@accountPasswordChanged": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup). Success snackbar after the password changed."
+  },
+  "accountCurrentPasswordWrong": "كلمة المرور الحالية غير صحيحة.",
+  "@accountCurrentPasswordWrong": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup). Snackbar when the current password given to change it is wrong."
+  },
+  "validationRepeatedPhone": "هذا الرقم مكتوب من قبل.",
+  "@validationRepeatedPhone": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup). Under a guardian phone that repeats another in the add-student form."
+  },
+  "managerCirclesThisMonth": "الحلقات هذا الشهر",
+  "@managerCirclesThisMonth": {
+    "description": "From m-manager1.html / manager-home.html."
+  },
+  "managerTeacherLine": "الأستاذ {teacher}، {students}",
+  "@managerTeacherLine": {
+    "description": "From m-manager1.html / manager-home.html. A circle row: its teacher and student count.",
+    "placeholders": {
+      "teacher": {},
+      "students": {}
+    }
+  },
+  "managerAttendance": "حضور {percent}",
+  "@managerAttendance": {
+    "description": "From m-manager1.html / manager-home.html. This month's attendance of a circle, such as حضور ٩٢٪.",
+    "placeholders": {
+      "percent": {}
+    }
+  },
+  "managerNoAttendance": "لا حضور بعد",
+  "@managerNoAttendance": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup). A circle without any class recorded this month."
+  },
+  "managerAttentionCount": "{count, plural, =1{أمر واحد بحاجة لمتابعة} =2{أمران بحاجة لمتابعة} few{{number} أمور بحاجة لمتابعة} many{{number} أمرًا بحاجة لمتابعة} other{{number} أمر بحاجة لمتابعة}}",
+  "@managerAttentionCount": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup). The mockup's \"٣ طلاب بحاجة لمتابعة\" counts students; the list also holds missed classes.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {}
+    }
+  },
+  "managerAttentionShow": "عرض",
+  "@managerAttentionShow": {
+    "description": "From m-manager1.html / manager-home.html."
+  },
+  "managerAddCircle": "إضافة حلقة",
+  "@managerAddCircle": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup). Label of the home header's + button."
+  },
+  "managerNoCircles": "لا حلقات بعد",
+  "@managerNoCircles": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
+  },
+  "managerNoCirclesBody": "أضف أول حلقة للمسجد واختر أستاذها.",
+  "@managerNoCirclesBody": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
+  },
+  "managerLoadFailed": "لم نتمكن من تحميل حلقات المسجد.",
+  "@managerLoadFailed": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
+  },
+  "attentionTitle": "بحاجة لمتابعة",
+  "@attentionTitle": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
+  },
+  "attentionSilent": "لم يسمّعوا منذ مدة",
+  "@attentionSilent": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
+  },
+  "attentionAbsences": "غياب متكرر",
+  "@attentionAbsences": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
+  },
+  "attentionMissed": "جلسات بلا حضور",
+  "@attentionMissed": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
+  },
+  "attentionLastRecited": "آخر تسميع {date}",
+  "@attentionLastRecited": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup).",
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "attentionNeverRecited": "لم يسمّع بعد",
+  "@attentionNeverRecited": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
+  },
+  "attentionAbsentTimes": "{count, plural, =1{غاب مرة واحدة} =2{غاب مرتين} few{غاب {number} مرات} many{غاب {number} مرة} other{غاب {number} مرة}}",
+  "@attentionAbsentTimes": {
+    "description": "From manager-home.html B (غاب ٤ مرات); other forms provisional.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {}
+    }
+  },
+  "attentionNone": "لا شيء بحاجة لمتابعة",
+  "@attentionNone": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
+  },
+  "circleTeacher": "الأستاذ {teacher}",
+  "@circleTeacher": {
+    "description": "From m-manager1.html / manager-home.html.",
+    "placeholders": {
+      "teacher": {}
+    }
+  },
+  "circleMonthAttendance": "حضور الشهر {percent}",
+  "@circleMonthAttendance": {
+    "description": "From m-manager1.html / manager-home.html.",
+    "placeholders": {
+      "percent": {}
+    }
+  },
+  "circleTodayTitle": "جلسة اليوم",
+  "@circleTodayTitle": {
+    "description": "From m-manager1.html / manager-home.html."
+  },
+  "circleTodayNotStarted": "لم تبدأ",
+  "@circleTodayNotStarted": {
+    "description": "From m-manager1.html / manager-home.html."
+  },
+  "circleTodayNoAttendance": "الأستاذ لم يسجّل الحضور بعد",
+  "@circleTodayNoAttendance": {
+    "description": "From m-manager1.html / manager-home.html."
+  },
+  "circleTodayStarted": "بدأت",
+  "@circleTodayStarted": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
+  },
+  "circleNotToday": "ليس اليوم من أيام الحلقة",
+  "@circleNotToday": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
+  },
+  "circleOpen": "فتح الحلقة",
+  "@circleOpen": {
+    "description": "From m-manager1.html / manager-home.html."
+  },
+  "circleAddStudent": "إضافة طالب",
+  "@circleAddStudent": {
+    "description": "From m-manager1.html / manager-home.html."
+  },
+  "circleChangeTeacher": "تغيير الأستاذ",
+  "@circleChangeTeacher": {
+    "description": "From m-manager1.html / manager-home.html."
+  },
+  "circleEdit": "تعديل الحلقة",
+  "@circleEdit": {
+    "description": "From m-manager1.html / manager-home.html."
+  },
+  "circleSilentDays": "{count, plural, =1{لم يسمّع منذ يوم} =2{لم يسمّع منذ يومين} few{لم يسمّع منذ {number} أيام} many{لم يسمّع منذ {number} يومًا} other{لم يسمّع منذ {number} يوم}}",
+  "@circleSilentDays": {
+    "description": "From m-manager1.html (لم يسمّع منذ ١٦ يومًا); other forms provisional.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {}
+    }
+  },
+  "circleNeverRecited": "لم يسمّع بعد",
+  "@circleNeverRecited": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
+  },
+  "circleLoadFailed": "لم نتمكن من تحميل طلاب الحلقة.",
+  "@circleLoadFailed": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
+  },
+  "circleNewTitle": "حلقة جديدة",
+  "@circleNewTitle": {
+    "description": "From m-manager1.html / manager-home.html."
+  },
+  "circleNameField": "اسم الحلقة",
+  "@circleNameField": {
+    "description": "From m-manager1.html / manager-home.html."
+  },
+  "circleDaysField": "أيام الحلقة",
+  "@circleDaysField": {
+    "description": "From m-manager1.html / manager-home.html."
+  },
+  "circleDayShort": "{day, select, 0{أحد} 1{اثنين} 2{ثلاثاء} 3{أربعاء} 4{خميس} 5{جمعة} 6{سبت} other{}}",
+  "@circleDayShort": {
+    "description": "From m-manager1.html / manager-home.html. A day chip, 0 = Sunday.",
+    "placeholders": {
+      "day": {}
+    }
+  },
+  "circleTeacherGroup": "الأستاذ",
+  "@circleTeacherGroup": {
+    "description": "From m-manager1.html / manager-home.html."
+  },
+  "circleTeacherGroupHint": "يصله رمز دعوة إن كان جديدًا",
+  "@circleTeacherGroupHint": {
+    "description": "From m-manager1.html / manager-home.html."
+  },
+  "circleTeacherNameHint": "اسم الأستاذ",
+  "@circleTeacherNameHint": {
+    "description": "From m-manager1.html / manager-home.html."
+  },
+  "phoneHint": "09xx xxx xxx",
+  "@phoneHint": {
+    "description": "From m-manager1.html / manager-home.html."
+  },
+  "circleCreate": "إنشاء الحلقة",
+  "@circleCreate": {
+    "description": "From m-manager1.html / manager-home.html."
+  },
+  "circleCreated": "أُنشئت الحلقة",
+  "@circleCreated": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
+  },
+  "circleSaved": "تم حفظ الحلقة",
+  "@circleSaved": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
+  },
+  "teacherChanged": "تم تغيير الأستاذ",
+  "@teacherChanged": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
+  },
+  "studentNewTitle": "طالب جديد",
+  "@studentNewTitle": {
+    "description": "From m-manager1.html / manager-home.html."
+  },
+  "studentNameField": "اسم الطالب",
+  "@studentNameField": {
+    "description": "From m-manager1.html / manager-home.html."
+  },
+  "studentBoy": "ولد",
+  "@studentBoy": {
+    "description": "From m-manager1.html / manager-home.html."
+  },
+  "studentGirl": "بنت",
+  "@studentGirl": {
+    "description": "From m-manager1.html / manager-home.html."
+  },
+  "guardianNumbered": "ولي الأمر {number}",
+  "@guardianNumbered": {
+    "description": "From m-manager1.html / manager-home.html.",
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "guardianAddMore": "إضافة ولي أمر آخر",
+  "@guardianAddMore": {
+    "description": "From m-manager1.html / manager-home.html."
+  },
+  "guardianRemove": "حذف ولي الأمر {number}",
+  "@guardianRemove": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup). Accessibility label of the remove button.",
+    "placeholders": {
+      "number": {}
+    }
+  },
+  "guardianNameHint": "اسم ولي الأمر",
+  "@guardianNameHint": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
+  },
+  "studentAdd": "إضافة الطالب",
+  "@studentAdd": {
+    "description": "From m-manager1.html / manager-home.html."
+  },
+  "studentAdding": "جارٍ الإضافة",
+  "@studentAdding": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
+  },
+  "inviteAddedTitle": "أُضيف {name}",
+  "@inviteAddedTitle": {
+    "description": "From m-manager1.html / manager-home.html.",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "inviteToGuardian": "أرسل رمز الدعوة إلى ولي أمره",
+  "@inviteToGuardian": {
+    "description": "From m-manager1.html / manager-home.html."
+  },
+  "inviteToTeacher": "أرسل رمز الدعوة إلى الأستاذ",
+  "@inviteToTeacher": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
+  },
+  "inviteStep": "{current} من {total}",
+  "@inviteStep": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup). Which of the new people's invites is shown.",
+    "placeholders": {
+      "current": {},
+      "total": {}
+    }
+  },
+  "inviteValidDays": "{count, plural, =1{صالح ليوم واحد} =2{صالح ليومين} few{صالح لمدة {number} أيام} many{صالح لمدة {number} يومًا} other{صالح لمدة {number} يوم}}",
+  "@inviteValidDays": {
+    "description": "From m-manager1.html (صالح لمدة ٧ أيام); other forms provisional.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {}
+    }
+  },
+  "inviteWhatsApp": "إرسال عبر واتساب",
+  "@inviteWhatsApp": {
+    "description": "From m-manager1.html / manager-home.html."
+  },
+  "inviteCopy": "نسخ الرسالة",
+  "@inviteCopy": {
+    "description": "From m-manager1.html / manager-home.html."
+  },
+  "inviteCopied": "نُسخت الرسالة",
+  "@inviteCopied": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
+  },
+  "inviteOnce": "لن يظهر هذا الرمز مرة أخرى. إن ضاع، أنشئ رمزًا جديدًا من صفحة ولي الأمر.",
+  "@inviteOnce": {
+    "description": "From m-manager1.html / manager-home.html."
+  },
+  "inviteOnceTeacher": "لن يظهر هذا الرمز مرة أخرى. إن ضاع، أنشئ رمزًا جديدًا من صفحة الحلقة.",
+  "@inviteOnceTeacher": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
+  },
+  "inviteWithheld": "{name} لديه حساب في سنبلة، فيدخل بكلمة مروره دون رمز.",
+  "@inviteWithheld": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup).",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "inviteNext": "التالي",
+  "@inviteNext": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
+  },
+  "inviteDone": "تم",
+  "@inviteDone": {
+    "description": "From m-manager1.html / manager-home.html."
+  },
+  "inviteNoWhatsApp": "تعذّر فتح واتساب. انسخ الرسالة وأرسلها بنفسك.",
+  "@inviteNoWhatsApp": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
+  },
+  "inviteNewCode": "رمز دعوة جديد",
+  "@inviteNewCode": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
+  },
+  "inviteNewTeacherCode": "رمز دعوة جديد للأستاذ",
+  "@inviteNewTeacherCode": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
+  },
+  "studentReplayed": "أُضيف {name} من قبل",
+  "@studentReplayed": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup).",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "studentReplayedBody": "حُفظ الطالب في محاولة سابقة. أنشئ رمز دعوة جديدًا لولي الأمر من صفحة الطلاب إن احتاجه.",
+  "@studentReplayedBody": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
+  },
+  "mosqueStudentsTitle": "طلاب المسجد",
+  "@mosqueStudentsTitle": {
+    "description": "From m-manager1.html / manager-home.html."
+  },
+  "mosqueStudentsSubtitle": "{mosque}، {students}",
+  "@mosqueStudentsSubtitle": {
+    "description": "From manager-home.html B.",
+    "placeholders": {
+      "mosque": {},
+      "students": {}
+    }
+  },
+  "studentsSearchHint": "ابحث باسم الطالب",
+  "@studentsSearchHint": {
+    "description": "From manager-home.html B."
+  },
+  "studentsAll": "الكل",
+  "@studentsAll": {
+    "description": "From manager-home.html B."
+  },
+  "studentsNoMatch": "لا طالب بهذا الاسم",
+  "@studentsNoMatch": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
+  },
+  "studentInactive": "موقوف",
+  "@studentInactive": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
+  },
+  "studentNoCircle": "بلا حلقة",
+  "@studentNoCircle": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
+  },
+  "studentsLoadFailed": "لم نتمكن من تحميل طلاب المسجد.",
+  "@studentsLoadFailed": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
+  },
+  "studentActionRecord": "سجل الطالب",
+  "@studentActionRecord": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
+  },
+  "studentActionInvite": "رمز دعوة لولي الأمر",
+  "@studentActionInvite": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
+  },
+  "studentActionTransfer": "رمز نقل إلى مسجد آخر",
+  "@studentActionTransfer": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
+  },
+  "transferTitle": "رمز النقل",
+  "@transferTitle": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
+  },
+  "transferFor": "انقل {name} إلى مسجد آخر",
+  "@transferFor": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup).",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "transferHint": "أعطِ هذا الرمز لمدير المسجد الآخر ليستقبل الطالب.",
+  "@transferHint": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
+  },
+  "transferValidUntil": "صالح حتى {date}",
+  "@transferValidUntil": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup).",
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "transferOnce": "لن يظهر هذا الرمز مرة أخرى. إن ضاع، أنشئ رمزًا جديدًا، فيبطل القديم.",
+  "@transferOnce": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
+  },
+  "transferCopy": "نسخ الرمز",
+  "@transferCopy": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
+  },
+  "transferCopied": "نُسخ الرمز",
+  "@transferCopied": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
+  },
+  "receiveTitle": "استقبال طالب",
+  "@receiveTitle": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
+  },
+  "receiveHint": "اكتب رمز النقل الذي أعطاك إياه مدير المسجد الآخر، واختر حلقة الطالب.",
+  "@receiveHint": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
+  },
+  "receiveCodeField": "رمز النقل",
+  "@receiveCodeField": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
+  },
+  "receiveCircleField": "الحلقة",
+  "@receiveCircleField": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
+  },
+  "receiveCircleRequired": "اختر حلقة الطالب",
+  "@receiveCircleRequired": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
+  },
+  "receiveSubmit": "استقبال الطالب",
+  "@receiveSubmit": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
+  },
+  "receiveDone": "انضم {name} إلى المسجد",
+  "@receiveDone": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup).",
+    "placeholders": {
+      "name": {}
+    }
+  },
+  "guardianPickTitle": "لمن الرمز؟",
+  "@guardianPickTitle": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
+  },
+  "loadingLabel": "جارٍ التحميل",
+  "@loadingLabel": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
+  }
+}

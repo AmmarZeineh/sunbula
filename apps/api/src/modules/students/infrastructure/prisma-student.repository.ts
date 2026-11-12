@@ -21,6 +21,7 @@ function toDomain(row: StudentWithOpenEnrollment): Student {
     {
       id: row.id,
       fullName: row.fullName,
+      gender: row.gender,
       status: row.status,
       currentCircleId: row.currentCircleId,
       currentMosqueId: row.currentMosqueId,
@@ -85,6 +86,7 @@ export class PrismaStudentRepository implements StudentRepository {
       create: { id, ...data },
       update: {
         fullName: data.fullName,
+        gender: data.gender,
         status: data.status,
         currentCircleId: data.currentCircleId,
         currentMosqueId: data.currentMosqueId,

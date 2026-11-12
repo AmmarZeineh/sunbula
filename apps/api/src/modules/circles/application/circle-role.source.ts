@@ -15,6 +15,7 @@ export class CircleRoleSource implements RoleSource {
       circleName: c.circleName,
       mosqueId: c.mosqueId,
       mosqueName: c.mosqueName,
+      scheduleDays: c.scheduleDays,
     }));
   }
 }

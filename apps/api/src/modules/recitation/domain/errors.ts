@@ -56,3 +56,21 @@ export function sessionNotInCircle(): DomainError {
     'validation',
   );
 }
+
+/** A submission names its session both by id and by date. */
+export function sessionRefConflict(): DomainError {
+  return new DomainError(
+    'SESSION_REF_CONFLICT',
+    'Name the session by sessionId or by sessionDate, not both',
+    'validation',
+  );
+}
+
+/** A late recitation's student was in no circle at its recordedAt. */
+export function studentNotInCircle(): DomainError {
+  return new DomainError(
+    'STUDENT_NOT_IN_CIRCLE',
+    'The student was not in a circle when the recitation was recorded',
+    'validation',
+  );
+}

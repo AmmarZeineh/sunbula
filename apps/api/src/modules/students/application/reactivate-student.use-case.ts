@@ -42,10 +42,11 @@ export class ReactivateStudentUseCase {
 
   @Transactional()
   async execute(actor: Actor, studentId: string, circleId: string): Promise<StudentDetail> {
+    // Lock order Circle → Student. The circle is locked so an archive of it running at the same
+    // time cannot miss this student; an unknown one is answered after the student's checks.
+    const circle = await this.circles.findByIdForUpdate(circleId);
     const student = await loadStudentForManagerWrite(this.access, this.students, actor, studentId);
     student.assertInactive();
-    // Locked so an archive of the circle running at the same time cannot miss this student.
-    const circle = await this.circles.findByIdForUpdate(circleId);
     if (!circle) throw circleNotFound();
 
     const before = placementOf(student);

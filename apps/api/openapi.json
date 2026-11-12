@@ -91,12 +91,24 @@
                     },
                     "mosqueName": {
                       "type": "string"
+                    },
+                    "activeCircleCount": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
+                    "activeStudentCount": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
                     }
                   },
                   "required": [
                     "role",
                     "mosqueId",
-                    "mosqueName"
+                    "mosqueName",
+                    "activeCircleCount",
+                    "activeStudentCount"
                   ],
                   "type": "object"
                 },
@@ -119,6 +131,14 @@
                     },
                     "mosqueName": {
                       "type": "string"
+                    },
+                    "scheduleDays": {
+                      "items": {
+                        "maximum": 9007199254740991,
+                        "minimum": -9007199254740991,
+                        "type": "integer"
+                      },
+                      "type": "array"
                     }
                   },
                   "required": [
@@ -126,7 +146,8 @@
                     "circleId",
                     "circleName",
                     "mosqueId",
-                    "mosqueName"
+                    "mosqueName",
+                    "scheduleDays"
                   ],
                   "type": "object"
                 },
@@ -168,6 +189,29 @@
           "fullName",
           "hasPassword",
           "roles"
+        ],
+        "type": "object"
+      },
+      "AdminMosqueStudentDto": {
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "ACTIVE",
+              "INACTIVE"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "fullName",
+          "status"
         ],
         "type": "object"
       },
@@ -521,6 +565,13 @@
             "minLength": 1,
             "type": "string"
           },
+          "gender": {
+            "enum": [
+              "MALE",
+              "FEMALE"
+            ],
+            "type": "string"
+          },
           "guardians": {
             "items": {
               "$ref": "#/components/schemas/AddGuardianDto"
@@ -537,6 +588,7 @@
         },
         "required": [
           "fullName",
+          "gender",
           "guardians"
         ],
         "type": "object"
@@ -730,12 +782,24 @@
                     },
                     "mosqueName": {
                       "type": "string"
+                    },
+                    "activeCircleCount": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
+                    },
+                    "activeStudentCount": {
+                      "maximum": 9007199254740991,
+                      "minimum": -9007199254740991,
+                      "type": "integer"
                     }
                   },
                   "required": [
                     "role",
                     "mosqueId",
-                    "mosqueName"
+                    "mosqueName",
+                    "activeCircleCount",
+                    "activeStudentCount"
                   ],
                   "type": "object"
                 },
@@ -758,6 +822,14 @@
                     },
                     "mosqueName": {
                       "type": "string"
+                    },
+                    "scheduleDays": {
+                      "items": {
+                        "maximum": 9007199254740991,
+                        "minimum": -9007199254740991,
+                        "type": "integer"
+                      },
+                      "type": "array"
                     }
                   },
                   "required": [
@@ -765,7 +837,8 @@
                     "circleId",
                     "circleName",
                     "mosqueId",
-                    "mosqueName"
+                    "mosqueName",
+                    "scheduleDays"
                   ],
                   "type": "object"
                 },
@@ -1372,19 +1445,6 @@
         ],
         "type": "object"
       },
-      "RenameStudentDto": {
-        "properties": {
-          "fullName": {
-            "maxLength": 120,
-            "minLength": 1,
-            "type": "string"
-          }
-        },
-        "required": [
-          "fullName"
-        ],
-        "type": "object"
-      },
       "ReplayedStudentResponseDto": {
         "properties": {
           "replayed": {
@@ -1618,6 +1678,14 @@
           "fullName": {
             "type": "string"
           },
+          "gender": {
+            "enum": [
+              "MALE",
+              "FEMALE"
+            ],
+            "nullable": true,
+            "type": "string"
+          },
           "status": {
             "enum": [
               "ACTIVE",
@@ -1672,6 +1740,7 @@
         "required": [
           "id",
           "fullName",
+          "gender",
           "status",
           "currentCircleId",
           "currentMosqueId",
@@ -1687,6 +1756,14 @@
             "type": "string"
           },
           "fullName": {
+            "type": "string"
+          },
+          "gender": {
+            "enum": [
+              "MALE",
+              "FEMALE"
+            ],
+            "nullable": true,
             "type": "string"
           },
           "status": {
@@ -1710,6 +1787,7 @@
         "required": [
           "id",
           "fullName",
+          "gender",
           "status",
           "currentCircleId",
           "currentMosqueId",
@@ -1935,6 +2013,15 @@
             "format": "uuid",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
             "type": "string"
+          },
+          "sessionDate": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "type": "string"
+          },
+          "recordedAt": {
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+            "type": "string"
           }
         },
         "required": [
@@ -1943,6 +2030,133 @@
           "grade",
           "mistakes",
           "idempotencyKey"
+        ],
+        "type": "object"
+      },
+      "SyncAttendanceDto": {
+        "properties": {
+          "records": {
+            "items": {
+              "properties": {
+                "clientRecordId": {
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                  "type": "string"
+                },
+                "studentId": {
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+                  "type": "string"
+                },
+                "status": {
+                  "enum": [
+                    "PRESENT",
+                    "ABSENT",
+                    "LATE",
+                    "EXCUSED"
+                  ],
+                  "type": "string"
+                },
+                "recordedAt": {
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "clientRecordId",
+                "studentId",
+                "status",
+                "recordedAt"
+              ],
+              "type": "object"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "records"
+        ],
+        "type": "object"
+      },
+      "SyncAttendanceResponseDto": {
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "scheduled": {
+            "type": "boolean"
+          },
+          "session": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SessionDto"
+              }
+            ],
+            "nullable": true
+          },
+          "students": {
+            "items": {
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "fullName": {
+                  "type": "string"
+                },
+                "status": {
+                  "enum": [
+                    "PRESENT",
+                    "ABSENT",
+                    "LATE",
+                    "EXCUSED"
+                  ],
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "fullName"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "results": {
+            "items": {
+              "properties": {
+                "clientRecordId": {
+                  "type": "string"
+                },
+                "outcome": {
+                  "enum": [
+                    "applied",
+                    "unchanged",
+                    "rejected"
+                  ],
+                  "type": "string"
+                },
+                "code": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "clientRecordId",
+                "outcome"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "date",
+          "scheduled",
+          "session",
+          "students",
+          "results"
         ],
         "type": "object"
       },
@@ -2059,6 +2273,23 @@
         "required": [
           "fullName"
         ],
+        "type": "object"
+      },
+      "UpdateStudentDto": {
+        "properties": {
+          "fullName": {
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "gender": {
+            "enum": [
+              "MALE",
+              "FEMALE"
+            ],
+            "type": "string"
+          }
+        },
         "type": "object"
       }
     },
@@ -3186,7 +3417,7 @@
         ]
       },
       "patch": {
-        "operationId": "StudentsController_rename",
+        "operationId": "StudentsController_update",
         "parameters": [
           {
             "in": "path",
@@ -3203,7 +3434,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/RenameStudentDto"
+                "$ref": "#/components/schemas/UpdateStudentDto"
               }
             }
           },
@@ -3614,6 +3845,89 @@
         ]
       }
     },
+    "/api/v1/admin/mosques/{id}/students": {
+      "get": {
+        "operationId": "AdminStudentsController_listInMosque",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AdminMosqueStudentDto"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "admin-students"
+        ]
+      }
+    },
+    "/api/v1/admin/students/{id}/transfer-codes": {
+      "post": {
+        "operationId": "AdminStudentsController_createCode",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransferCodeDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "admin-students"
+        ]
+      }
+    },
     "/api/v1/students/{id}/paper-history": {
       "get": {
         "operationId": "PaperHistoryController_list",
@@ -3815,6 +4129,65 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TodaySessionResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "attendance"
+        ]
+      }
+    },
+    "/api/v1/circles/{id}/sessions/{date}/attendance": {
+      "put": {
+        "operationId": "AttendanceController_sync",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "date",
+            "required": true,
+            "schema": {
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SyncAttendanceDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncAttendanceResponseDto"
                 }
               }
             },

@@ -6,6 +6,8 @@ export interface TaughtCircle {
   circleName: string;
   mosqueId: string;
   mosqueName: string;
+  /** The circle's current weekdays, 0=Sunday..6=Saturday, ascending. */
+  scheduleDays: number[];
 }
 
 export interface CircleRepository {
@@ -19,7 +21,10 @@ export interface CircleRepository {
   findByIdForUpdate(id: string): Promise<Circle | null>;
   /** The mosque's circles, oldest first; archived ones only when asked for. */
   listByMosque(mosqueId: string, options: { includeArchived: boolean }): Promise<Circle[]>;
-  /** Active circles in active mosques whose current teacher is the account, oldest first. */
+  /**
+   * Active circles in active mosques whose current teacher is the account, oldest first, read
+   * without a query per circle.
+   */
   listActiveTaughtBy(accountId: string): Promise<TaughtCircle[]>;
   /** Whether any ACTIVE student is currently placed in the circle. */
   hasActiveStudents(circleId: string): Promise<boolean>;

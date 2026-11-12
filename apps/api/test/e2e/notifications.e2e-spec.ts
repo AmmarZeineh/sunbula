@@ -122,6 +122,11 @@ describe('notifications', () => {
           .put(`/api/v1${path}`)
           .set(await auth())
           .send(body),
+      patch: async (path: string, body: object): Promise<request.Response> =>
+        http()
+          .patch(`/api/v1${path}`)
+          .set(await auth())
+          .send(body),
       delete: async (path: string): Promise<request.Response> =>
         http()
           .delete(`/api/v1${path}`)
@@ -148,6 +153,7 @@ describe('notifications', () => {
     const student = expectStatus(
       await as(teacherA).post(`/circles/${circle.circle.id}/students`, {
         fullName: 'عمر',
+        gender: 'MALE',
         guardians: [
           { phone: motherPhone, name: 'Mother' },
           { phone: fatherPhone, name: 'Father' },
@@ -296,6 +302,7 @@ describe('notifications', () => {
             from: NABA.from,
             to: NABA.to,
             grade: 'VERY_GOOD',
+            date: '2026-11-04',
           },
           createdAt: WEDNESDAY,
           sentAt: null,
@@ -354,16 +361,16 @@ describe('notifications', () => {
         {
           tokens: ['mother-phone'],
           message: {
-            title: 'تسميع جديد لـ عمر',
-            body: 'النبإ 1 إلى النبإ 40، التقييم: ممتاز',
+            title: 'عمر',
+            body: 'سمّع عمر اليوم النبإ ١ إلى ٤٠، التقدير: ممتاز',
             data: { type: 'RECITATION_RECORDED', studentId, recitationId: recitation.id },
           },
         },
         {
           tokens: ['mother-phone'],
           message: {
-            title: 'غياب عمر',
-            body: 'سُجّل غياب عمر عن حلقة الفجر بتاريخ 2026-11-04',
+            title: 'عمر',
+            body: 'غاب عمر اليوم عن الفجر',
             data: { type: 'ABSENCE_RECORDED', studentId, sessionId },
           },
         },
@@ -382,6 +389,52 @@ describe('notifications', () => {
       sender.sent.length = 0;
       await dispatcher().tick();
       expect(sender.sent).toEqual([]);
+    });
+
+    it("names the session's date when it is not today, with the gender read at send time", async () => {
+      const { studentId, mother } = await family();
+      await registerDevice(mother, 'mother-phone');
+      clock.set(new Date('2026-11-05T08:00:00Z'));
+      expectStatus(
+        await submitRecitation(studentId, {
+          idempotencyKey: newId(),
+          ...NABA,
+          grade: 'GOOD',
+          mistakes: [],
+          sessionDate: '2026-11-04',
+          recordedAt: WEDNESDAY.toISOString(),
+        }),
+        201,
+      );
+      const [row] = await outboxRows(studentId);
+      expect(row?.payload).toMatchObject({ date: '2026-11-04' });
+      expectStatus(await as(teacherA).patch(`/students/${studentId}`, { gender: 'FEMALE' }), 200);
+
+      await dispatcher().tick();
+
+      expect(sender.sent.map(({ message: { title, body } }) => ({ title, body }))).toEqual([
+        { title: 'عمر', body: 'سمّعت عمر يوم ٤ نوفمبر النبإ ١ إلى ٤٠، التقدير: جيد' },
+      ]);
+    });
+
+    it('a recitation event stored without a date is named by the day it was enqueued', async () => {
+      const { studentId, circleId, mother } = await family();
+      await registerDevice(mother, 'mother-phone');
+      await t.prisma.outboxEvent.create({
+        data: {
+          id: newId(),
+          type: 'RECITATION_RECORDED',
+          payload: { recitationId: newId(), studentId, circleId, ...NABA, grade: 'EXCELLENT' },
+          createdAt: WEDNESDAY,
+        },
+      });
+      clock.set(new Date('2026-11-05T08:00:00Z'));
+
+      await dispatcher().tick();
+
+      expect(sender.sent.map((m) => m.message.body)).toEqual([
+        'سمّع عمر يوم ٤ نوفمبر النبإ ١ إلى ٤٠، التقدير: ممتاز',
+      ]);
     });
 
     it('a failed send increments attempts and is retried after 10 s; unregistered tokens are deleted', async () => {

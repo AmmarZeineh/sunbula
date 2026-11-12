@@ -10,6 +10,7 @@ export interface QulLayoutLine {
   pageNumber: number;
   lineNumber: number;
   lineType: string;
+  isCentered: boolean;
   firstWordId: number | null;
   lastWordId: number | null;
   surahNumber: number | null;
@@ -24,9 +25,24 @@ export interface QulWord {
   text: string;
 }
 
+/**
+ * An ayah-end marker (the ornament holding the ayah's number) where the print puts it: after the
+ * ayah's last word, on the same line or opening the next one.
+ */
+export interface QulAyahEnd {
+  surah: number;
+  ayah: number;
+  page: number;
+  line: number;
+  /** Its code point in the QPC V1 font of its page; only with a glyph source. */
+  glyph?: string;
+}
+
 export interface QulMapped {
   words: MushafWord[];
   pages: MushafPage[];
+  /** One per ayah, in mushaf order. */
+  ayahEnds: QulAyahEnd[];
 }
 
 const LINE_TYPES = new Set(['ayah', 'surah_name', 'basmallah']);
@@ -64,6 +80,12 @@ function intOrNull(row: Row, column: string): number | null {
   return v === null || v === '' ? null : int(row, column);
 }
 
+function bool(row: Row, column: string): boolean {
+  const n = int(row, column);
+  if (n !== 0 && n !== 1) throw new Error(`Expected 0 or 1 in column ${column}, got ${n}`);
+  return n === 1;
+}
+
 function str(row: Row, column: string): string {
   const v = row[column];
   if (typeof v !== 'string') throw new Error(`Expected text in column ${column}, got ${String(v)}`);
@@ -75,6 +97,7 @@ export function readQulLayout(path: string): QulLayoutLine[] {
     'page_number',
     'line_number',
     'line_type',
+    'is_centered',
     'first_word_id',
     'last_word_id',
     'surah_number',
@@ -83,6 +106,7 @@ export function readQulLayout(path: string): QulLayoutLine[] {
     pageNumber: int(r, 'page_number'),
     lineNumber: int(r, 'line_number'),
     lineType: str(r, 'line_type'),
+    isCentered: bool(r, 'is_centered'),
     firstWordId: intOrNull(r, 'first_word_id'),
     lastWordId: intOrNull(r, 'last_word_id'),
     surahNumber: intOrNull(r, 'surah_number'),
@@ -161,8 +185,9 @@ function markerNumber(text: string): number | null {
 const loc = (w: QulWord) => `${w.surah}:${w.ayah} (word id ${w.wordIndex})`;
 
 /**
- * Places every QUL word on its page and line, numbers words 1..n inside each ayah, and drops
- * ayah-end markers. Throws on any inconsistency rather than guessing.
+ * Places every QUL word on its page and line, numbers words 1..n inside each ayah, and keeps
+ * ayah-end markers apart from the words (see [QulAyahEnd]). Throws on any inconsistency rather
+ * than guessing.
  */
 export function mapQulWords(
   layout: QulLayoutLine[],
@@ -196,6 +221,7 @@ export function mapQulWords(
 
   const sorted = [...textWords].sort((a, b) => a.wordIndex - b.wordIndex);
   const words: MushafWord[] = [];
+  const ayahEnds: QulAyahEnd[] = [];
   let position = 0;
   for (const [i, w] of sorted.entries()) {
     const where = placement.get(w.wordIndex);
@@ -216,6 +242,15 @@ export function mapQulWords(
       if (marker !== w.ayah) {
         throw new Error(`Ayah ${w.surah}:${w.ayah} does not end with its ayah-end marker`);
       }
+      const end: QulAyahEnd = { surah: w.surah, ayah: w.ayah, page: where.page, line: where.line };
+      if (glyphById) {
+        const g = glyphById.get(w.wordIndex);
+        if (!g || g.surah !== w.surah || g.ayah !== w.ayah || g.wordKey !== w.wordKey) {
+          throw new Error(`The glyph source disagrees on the ayah-end marker of ${loc(w)}`);
+        }
+        end.glyph = g.text;
+      }
+      ayahEnds.push(end);
       position = 0;
       continue;
     }
@@ -241,5 +276,5 @@ export function mapQulWords(
   const pages = [...linesPerPage.entries()]
     .sort(([a], [b]) => a - b)
     .map(([page, lines]) => ({ page, lineCount: lines.size }));
-  return { words, pages };
+  return { words, pages, ayahEnds };
 }
