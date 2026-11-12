@@ -11,12 +11,14 @@ import {
 import { Navigate, Outlet, useLocation } from 'react-router';
 import { api } from '../api/client';
 import { ApiError } from '../api/errors';
+import { FailureView } from '../design/FailureView';
 import { Shimmer } from '../design/Shimmer';
 import { ar } from '../i18n/ar';
 import type { Session, SignOutReason } from './session';
 
 type AuthState =
   | { status: 'checking' }
+  | { status: 'offline' }
   | { status: 'signedOut'; notice: string | null }
   | { status: 'signedIn'; me: MeResponse };
 
@@ -25,6 +27,8 @@ export interface Auth {
   /** After login or redeem: keeps the tokens only if the account is a platform admin. */
   establish(pair: TokenPairResponse): Promise<void>;
   signOut(): void;
+  /** Tries again to restore the tab's session after a reload found no connection. */
+  retry(): void;
 }
 
 const AuthContext = createContext<Auth | null>(null);
@@ -65,24 +69,35 @@ export function AuthProvider({ session, children }: { session: Session; children
     setState({ status: 'signedIn', me });
   }, [session]);
 
+  // A reload restores the tab's session. Offline keeps the stored token and offers a retry;
+  // only a refused token ends the session.
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (!session.hasStoredSession()) return;
     let live = true;
+    const offline = () => live && setState({ status: 'offline' });
     void (async () => {
-      if (!(await session.refresh())) {
+      const outcome = await session.restore();
+      if (outcome === 'offline') return offline();
+      if (outcome === 'refused') {
         if (live) session.signOut('expired');
         return;
       }
       await admit().catch((error: unknown) => {
-        if (live && !(error instanceof ApiError && error.code === 'SESSION_EXPIRED')) {
-          session.signOut('user');
-        }
+        if (!live || !(error instanceof ApiError)) return;
+        if (error.code === 'OFFLINE') offline();
+        else if (error.code !== 'SESSION_EXPIRED') session.signOut('user');
       });
     })();
     return () => {
       live = false;
     };
-  }, [session, admit]);
+  }, [session, admit, attempt]);
+
+  const retry = useCallback(() => {
+    setState({ status: 'checking' });
+    setAttempt((n) => n + 1);
+  }, []);
 
   const establish = useCallback(
     async (pair: TokenPairResponse) => {
@@ -98,8 +113,8 @@ export function AuthProvider({ session, children }: { session: Session; children
   );
 
   const auth = useMemo<Auth>(
-    () => ({ state, establish, signOut: () => session.signOut('user') }),
-    [state, establish, session],
+    () => ({ state, establish, retry, signOut: () => session.signOut('user') }),
+    [state, establish, retry, session],
   );
   return <AuthContext.Provider value={auth}>{children}</AuthContext.Provider>;
 }
@@ -119,11 +134,14 @@ export function useMe(): MeResponse {
 
 /** Pages behind it need a signed-in platform admin; anyone else goes to sign-in. */
 export function RequireAdmin() {
-  const { state } = useAuth();
+  const { state, retry } = useAuth();
   const location = useLocation();
   if (state.status === 'checking') return <Shimmer rows={4} label={ar.auth.checking} />;
+  if (state.status === 'offline') {
+    return <FailureView message={ar.errors.OFFLINE} onRetry={retry} />;
+  }
   if (state.status === 'signedOut') {
-    return <Navigate to="/sign-in" replace state={{ from: location.pathname }} />;
+    return <Navigate to="/sign-in" replace state={{ from: location.pathname + location.search }} />;
   }
   return <Outlet />;
 }

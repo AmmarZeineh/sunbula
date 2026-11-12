@@ -1,5 +1,6 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useSearchParams } from 'react-router';
 import { delay, http, HttpResponse } from 'msw';
 import { apiError, signedInHandlers, teacherMe } from '../../test/fixtures';
 import { renderApp } from '../../test/render';
@@ -98,4 +99,58 @@ describe('SignInPage', () => {
     expect(screen.getByLabelText('رقم الهاتف')).toHaveAttribute('aria-invalid', 'true');
     expect(screen.getByLabelText('كلمة المرور')).toHaveAttribute('aria-invalid', 'true');
   });
+
+  it('a double click signs in once', async () => {
+    let logins = 0;
+    server.use(
+      http.post(`${API}/auth/login`, async () => {
+        logins += 1;
+        await delay(50);
+        return HttpResponse.json({ accessToken: 'access', refreshToken: 'refresh' });
+      }),
+      ...signedInHandlers(),
+    );
+    const user = userEvent.setup();
+    renderApp('/sign-in', { extraRoutes: [landing] });
+    await user.type(await screen.findByLabelText('رقم الهاتف'), '0944000001');
+    await user.type(screen.getByLabelText('كلمة المرور'), 'secret-pass');
+    await user.dblClick(screen.getByRole('button', { name: 'دخول' }));
+    expect(await screen.findByText('صفحة المساجد')).toBeInTheDocument();
+    expect(logins).toBe(1);
+  });
+
+  it('after sign-in the admin lands on the page they asked for, query included', async () => {
+    server.use(...signedInHandlers());
+    const asked = { path: '/asked', element: <SearchEcho /> };
+    renderApp('/asked?phone=%2B963933222111', { extraRoutes: [asked] });
+    await signIn();
+    expect(await screen.findByText('phone=+963933222111')).toBeInTheDocument();
+  });
+
+  it('a reload while offline keeps the session and offers a retry', async () => {
+    let refreshes = 0;
+    server.use(
+      http.post(`${API}/auth/refresh`, () => {
+        refreshes += 1;
+        return refreshes === 1
+          ? HttpResponse.error()
+          : HttpResponse.json({ accessToken: 'access', refreshToken: 'refresh' });
+      }),
+      ...signedInHandlers(),
+    );
+    sessionStorage.setItem('sunbula.admin.refresh', 'refresh');
+    const user = userEvent.setup();
+    renderApp('/mosques', { extraRoutes: [landing] });
+    expect(
+      await screen.findByText('لا يوجد اتصال بالإنترنت. تحقّق منه ثم حاول مرة أخرى.'),
+    ).toBeInTheDocument();
+    expect(sessionStorage.getItem('sunbula.admin.refresh')).toBe('refresh');
+    await user.click(screen.getByRole('button', { name: 'إعادة المحاولة' }));
+    expect(await screen.findByText('صفحة المساجد')).toBeInTheDocument();
+  });
 });
+
+function SearchEcho() {
+  const [params] = useSearchParams();
+  return <p>{`phone=${params.get('phone') ?? ''}`}</p>;
+}

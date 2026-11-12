@@ -94,16 +94,29 @@ test('the dashboard, from sign-in to a new admin', async ({ page, request }) => 
   await add.getByLabel('رقم هاتف المدير').fill(local(managerPhone));
   await add.getByRole('button', { name: 'إضافة المسجد' }).click();
   await expect(page.getByRole('dialog', { name: `أُضيف ${mosqueName}` })).toBeVisible();
+  await page.waitForTimeout(300);
+  await expect(page.getByText('أغلقت الرمز؟ لن يظهر مرة أخرى')).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'إرسال عبر واتساب' })).toHaveAttribute(
     'href',
     /^https:\/\/wa\.me\//,
   );
   const managerCode = await codeIn(page);
+  // Browser Back asks first and keeps the code on screen.
+  await page.goBack();
+  await expect(page.getByText('أغلقت الرمز؟ لن يظهر مرة أخرى')).toBeVisible();
+  await page.getByRole('dialog').getByRole('button', { name: 'رجوع' }).click();
+  expect(await codeIn(page)).toBe(managerCode);
+  await expect(page).toHaveURL(/\/mosques$/);
   await closeCodeSheet(page);
   await expect(
     page.getByRole('link', { name: new RegExp(`بانتظار المدير`) }).first(),
   ).toBeVisible();
   await noSidewaysScroll(page, 'mosques');
+
+  // Closing the sheet removed its history entry: Back from the mosque page returns here.
+  await page.getByRole('link', { name: new RegExp(run) }).click();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/mosques$/);
 
   // Its page; the manager joins and adds a student.
   await page.getByRole('link', { name: new RegExp(run) }).click();

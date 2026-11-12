@@ -1,7 +1,9 @@
 import { tokenPairResponseSchema, type TokenPairResponse } from 'contracts';
 import { z } from 'zod';
 import { api, connectSession, type SessionPort } from '../api/client';
+import { ApiError } from '../api/errors';
 
+export type RefreshOutcome = 'ok' | 'offline' | 'refused';
 export type SignOutReason = 'expired' | 'idle' | 'user' | 'not_admin';
 type Listener = (reason: SignOutReason) => void;
 
@@ -34,7 +36,7 @@ function writeRefresh(token: string | null): void {
 export class Session implements SessionPort {
   private accessToken: string | null = null;
   private idleTimer: ReturnType<typeof setTimeout> | null = null;
-  private refreshing: Promise<boolean> | null = null;
+  private refreshing: Promise<RefreshOutcome> | null = null;
   private readonly listeners = new Set<Listener>();
   private readonly onActivity = () => this.resetIdle();
 
@@ -57,7 +59,15 @@ export class Session implements SessionPort {
   }
 
   /** One refresh at a time: refresh tokens rotate, and reusing one revokes the whole family. */
-  refresh(): Promise<boolean> {
+  async refresh(): Promise<boolean> {
+    return (await this.restore()) === 'ok';
+  }
+
+  /**
+   * A refresh that says why it failed: `offline` keeps the stored token, so the session can be
+   * restored once the connection is back; `refused` means it is over.
+   */
+  restore(): Promise<RefreshOutcome> {
     this.refreshing ??= this.rotate().finally(() => {
       this.refreshing = null;
     });
@@ -91,9 +101,9 @@ export class Session implements SessionPort {
     if (this.idleTimer !== null) this.resetIdle();
   }
 
-  private async rotate(): Promise<boolean> {
+  private async rotate(): Promise<RefreshOutcome> {
     const refreshToken = readRefresh();
-    if (refreshToken === null) return false;
+    if (refreshToken === null) return 'refused';
     try {
       const pair = await api('/auth/refresh', {
         method: 'POST',
@@ -102,9 +112,9 @@ export class Session implements SessionPort {
         anonymous: true,
       });
       this.signIn(pair);
-      return true;
-    } catch {
-      return false;
+      return 'ok';
+    } catch (error) {
+      return error instanceof ApiError && error.code === 'OFFLINE' ? 'offline' : 'refused';
     }
   }
 

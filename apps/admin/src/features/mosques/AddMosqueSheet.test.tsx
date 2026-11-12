@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { delay, http, HttpResponse } from 'msw';
 import { apiError, invite, mosque, signedInHandlers } from '../../test/fixtures';
@@ -127,5 +127,27 @@ describe('AddMosqueSheet', () => {
       await screen.findByText('أُضيف مسجد التقوى. للمدير حساب من قبل، فيدخل بكلمة مروره.'),
     ).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('browser Back while the code is shown asks first and keeps it', async () => {
+    signedIn(() => HttpResponse.json({ mosque: added, invite: invite() }, { status: 201 }));
+    renderApp('/mosques');
+    const user = await fillAndAdd();
+    const sheet = await screen.findByRole('dialog', { name: 'أُضيف مسجد التقوى' });
+    act(() => window.history.back());
+    expect(await within(sheet).findByText('أغلقت الرمز؟ لن يظهر مرة أخرى')).toBeInTheDocument();
+    expect(within(sheet).getByText('K7M-42Q')).toBeInTheDocument();
+    await user.click(within(sheet).getByRole('button', { name: 'إغلاق' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('leaving the page while the code is shown asks the browser to confirm', async () => {
+    signedIn(() => HttpResponse.json({ mosque: added, invite: invite() }, { status: 201 }));
+    renderApp('/mosques');
+    await fillAndAdd();
+    await screen.findByRole('dialog', { name: 'أُضيف مسجد التقوى' });
+    const leaving = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(leaving);
+    expect(leaving.defaultPrevented).toBe(true);
   });
 });
