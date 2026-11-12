@@ -4,9 +4,10 @@ import { AuthProvider, RequireAdmin } from '../core/session/auth';
 import type { Session } from '../core/session/session';
 import { RedeemPage } from '../features/auth/RedeemPage';
 import { SignInPage } from '../features/auth/SignInPage';
+import { mosqueRoutes } from '../features/mosques/routes';
 
 /** Each feature's pages, all behind RequireAdmin (Tasks 6–8 add theirs). */
-const featureRoutes: RouteObject[] = [];
+const featureRoutes: RouteObject[] = [...mosqueRoutes];
 
 /**
  * The dashboard's pages. Declarative routing: the dashboard has no loaders or actions, and the
@@ -27,8 +28,9 @@ export function appRoutes(session: Session, extra: RouteObject[] = []): RouteObj
           element: <RequireAdmin />,
           children: [
             { path: '/', element: <Navigate to="/mosques" replace /> },
-            ...featureRoutes,
+            // Test stand-ins first: on equal paths the first route wins.
             ...extra,
+            ...featureRoutes,
           ],
         },
         { path: '*', element: <Navigate to="/" replace /> },

@@ -1,0 +1,15 @@
+.signOut {
+  background: none;
+  border: 1px solid var(--gold-pale);
+  border-radius: 10px;
+  color: var(--gold-pale);
+  padding: 4px 12px;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.body {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 0 var(--gutter) 48px;
+}

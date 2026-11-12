@@ -18,6 +18,98 @@ export const ar = {
     close: 'إغلاق',
   },
 
+  nav: {
+    mosques: 'المساجد',
+    accounts: 'الحسابات',
+    admins: 'المشرفون',
+    // Provisional: not in a mockup.
+    back: 'رجوع',
+  },
+
+  feedback: {
+    retry: 'إعادة المحاولة',
+    loading: 'جارٍ التحميل',
+  },
+
+  invite: {
+    sendTo: (name: string, phone: string) => `أرسل رمز الدعوة إلى ${name} (${phone})`,
+    // Provisional: not in a mockup.
+    sendToPhone: (phone: string) => `أرسل رمز الدعوة إلى ${phone}`,
+    until: (date: string) => `حتى ${date}`,
+    whatsapp: 'إرسال عبر واتساب',
+    copy: 'نسخ الرسالة',
+    copied: 'نُسخت الرسالة',
+    // Provisional: not in a mockup.
+    copyFailed: 'تعذّر النسخ. أرسل الرمز عبر واتساب.',
+    once: 'لن يظهر الرمز مرة أخرى.',
+  },
+
+  mosques: {
+    title: 'المساجد',
+    hint: (count: string, active: string) => `${count}، ${active} مفعّلة`,
+    all: 'كل المساجد',
+    add: '+ إضافة مسجد',
+    search: 'ابحث باسم المسجد أو رقم المدير',
+    // Provisional: not in a mockup.
+    empty: 'لا توجد مساجد بعد. أضف أول مسجد.',
+    // Provisional: not in a mockup.
+    noResults: 'لا نتائج لهذا البحث.',
+    manager: (who: string) => `المدير: ${who}`,
+    notJoined: 'لم يدخل بعد',
+    active: 'مفعّل',
+    waiting: 'بانتظار المدير',
+    deactivated: 'موقوف',
+    addTitle: 'إضافة مسجد',
+    addSub: 'سيصل المدير رمز دعوة ليدخل إلى التطبيق',
+    name: 'اسم المسجد',
+    managerName: 'اسم المدير',
+    managerPhone: 'رقم هاتف المدير',
+    addButton: 'إضافة المسجد',
+    added: (name: string) => `أُضيف ${name}`,
+    // Provisional: not in a mockup.
+    addedNoCode: (name: string) => `أُضيف ${name}. للمدير حساب من قبل، فيدخل بكلمة مروره.`,
+    reissueHint: 'يمكنك إصدار رمز جديد من صفحة المسجد.',
+    addedOn: (date: string) => `أُضيف في ${date}`,
+    since: (date: string) => `منذ ${date}`,
+    rename: 'تعديل اسم المسجد',
+    // Provisional: not in a mockup.
+    save: 'حفظ',
+    newCode: 'إرسال رمز جديد للمدير',
+    // Provisional: not in a mockup.
+    newCodeTitle: 'إرسال رمز جديد للمدير؟',
+    // Provisional: not in a mockup.
+    newCodeBody: 'يتوقف أي رمز سابق لم يُستخدم.',
+    // Provisional: not in a mockup.
+    newCodeConfirm: 'إرسال رمز جديد',
+    // Provisional: not in a mockup.
+    newCodeShown: (mosque: string) => `رمز جديد لمدير ${mosque}`,
+    // Provisional: not in a mockup.
+    openAccounts: 'فتح الحسابات',
+    changeManager: 'تغيير المدير',
+    // Provisional: not in a mockup.
+    changeManagerBody: 'يفقد المدير الحالي إدارة المسجد، وتبقى سجلات المسجد كما هي.',
+    // Provisional: not in a mockup.
+    newManagerName: 'اسم المدير الجديد',
+    // Provisional: not in a mockup.
+    newManagerPhone: 'رقم هاتف المدير الجديد',
+    // Provisional: not in a mockup.
+    managerChanged: (mosque: string) => `تغيّر مدير ${mosque}`,
+    // Provisional: not in a mockup.
+    managerChangedNoCode: 'تغيّر المدير. له حساب من قبل، فيدخل بكلمة مروره.',
+    deactivate: 'إيقاف المسجد',
+    // Provisional: not in a mockup.
+    deactivateTitle: (mosque: string) => `إيقاف ${mosque}؟`,
+    deactivateNote: 'إيقاف المسجد لا يحذف أي سجل، ويمكن إعادة تفعيله.',
+    // Provisional: not in a mockup.
+    reactivate: 'إعادة تفعيل المسجد',
+    // Provisional: not in a mockup.
+    reactivateTitle: (mosque: string) => `إعادة تفعيل ${mosque}؟`,
+    // Provisional: not in a mockup.
+    reactivateBody: 'يعود المدير والمعلمون إلى العمل فيه كما كانوا.',
+    // Provisional: not in a mockup.
+    reactivateConfirm: 'إعادة التفعيل',
+  },
+
   auth: {
     // Provisional: not in a mockup.
     signInTitle: 'تسجيل الدخول',

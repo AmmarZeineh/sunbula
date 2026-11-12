@@ -56,6 +56,11 @@ export function Sheet({ open, onClose, title, children, guardClose = false }: Sh
           {title}
         </h2>
         {children}
+        {!asking && (
+          <Button tone="outline" wide className={styles.sheetClose} onClick={requestClose}>
+            {ar.sheet.close}
+          </Button>
+        )}
         {asking && (
           <div role="alert" className={styles.guard}>
             <p>{ar.sheet.guardTitle}</p>
