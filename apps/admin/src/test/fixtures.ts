@@ -1,3 +1,4 @@
+import type { IssuedInviteResponse, MosqueResponse } from 'contracts';
 import { http, HttpResponse } from 'msw';
 import { API } from './server';
 
@@ -38,3 +39,24 @@ export const signedInHandlers = (me: object = adminMe) => [
   ),
   http.post(`${API}/auth/logout`, () => new HttpResponse(null, { status: 204 })),
 ];
+
+export const mosque = (overrides: Partial<MosqueResponse> = {}): MosqueResponse => ({
+  id: '0198f000-0000-7000-8000-00000000a001',
+  name: 'مسجد الإيمان',
+  status: 'ACTIVE',
+  managerAccountId: '0198f000-0000-7000-8000-00000000b001',
+  managerPhone: '+963944123456',
+  managerName: 'أحمد خالد',
+  managerJoined: true,
+  createdAt: '2026-09-03T08:00:00.000Z',
+  deactivatedAt: null,
+  ...overrides,
+});
+
+export const invite = (overrides: Partial<IssuedInviteResponse> = {}): IssuedInviteResponse => ({
+  code: 'K7M42Q',
+  expiresAt: '2026-11-19T10:00:00.000Z',
+  whatsappUrl: 'https://wa.me/963944555777?text=hello',
+  message: 'السلام عليكم، رمز الدعوة: K7M42Q',
+  ...overrides,
+});

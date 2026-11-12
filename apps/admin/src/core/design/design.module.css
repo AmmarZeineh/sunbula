@@ -281,3 +281,52 @@
     animation: none;
   }
 }
+
+.sheetClose {
+  margin-top: var(--space-sm);
+}
+.link {
+  text-align: center;
+  text-decoration: none;
+}
+.sheetSub {
+  color: var(--mute);
+  font-size: 14px;
+  margin: 0 0 var(--space-lg);
+}
+.small {
+  color: var(--mute);
+  font-size: 12px;
+  margin: var(--space-sm) 0 0;
+}
+.code {
+  font-family: var(--font-title);
+  font-size: 34px;
+  letter-spacing: 4px;
+  text-align: center;
+  color: var(--night);
+  background: var(--ivory);
+  border: 1px dashed var(--gold);
+  border-radius: var(--radius-card);
+  padding: var(--space-md);
+  margin: 0;
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  margin-top: var(--space-lg);
+}
+.sheetError {
+  color: var(--rose);
+  font-size: 14px;
+  margin: var(--space-md) 0 0;
+}
+.failure {
+  text-align: center;
+  padding: 40px var(--space-lg);
+  color: var(--mute);
+}
+.failure p {
+  margin: 0 0 var(--space-lg);
+}
