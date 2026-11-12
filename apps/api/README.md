@@ -118,7 +118,9 @@ throttled by its own address.
 point-in-time recovery), keep them off the database host, and test a restore.
 
 **Admin CLI.** In a running deployment: `node dist/src/cli/create-admin.js --phone ... --password
-... --name ...` inside the container (same environment as the API).
+... --name ...` inside the container (same environment as the API). It creates the **owner admin**,
+the platform admin nobody can remove; running it again for the same phone resets its password (the
+dashboard cannot). Other admins are added from the dashboard.
 
 ### Continuous integration
 
@@ -156,7 +158,7 @@ Run from the repository root with `pnpm --filter api <script>`:
 | ------------------ | -------------------------------------------------------------------------------------------- |
 | `build`            | Builds `packages/contracts`, then compiles the API to `dist/`.                               |
 | `start`            | Runs the compiled API (`dist/src/main.js`).                                                  |
-| `cli:create-admin` | Builds, then creates or promotes the platform admin (see above).                             |
+| `cli:create-admin` | Builds, then creates or resets the owner admin (see above).                                  |
 | `openapi`          | Builds, then writes `openapi.json`. Needs no database or environment variables.              |
 | `test`             | Unit tests (`src/**/*.spec.ts`).                                                             |
 | `test:e2e`         | End-to-end tests (`test/e2e/*.e2e-spec.ts`) against a Testcontainers Postgres. Needs Docker. |
