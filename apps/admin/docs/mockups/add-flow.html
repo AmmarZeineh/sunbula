@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Admin dashboard: add a mosque</title>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600&family=Reem+Kufi:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{--night:#0B3B2E;--emerald:#136B4C;--leaf:#E2EEE7;--ivory:#F5F7F2;--gold:#C29A4B;--goldPale:#EADBB8;--ink:#10231B;--mute:#5F6F67;--rule:#DCE4DF;--rose:#B23A36;--roseTint:#F6E3E0;--hint:#9AA79F}
+  body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#eef1ee;color:#1d2a24}
+  .wrap{max-width:1600px;margin:0 auto;padding:24px}
+  h1{font-size:22px;margin:0 0 4px}
+  .sub{color:#5f6f67;margin:0 0 20px;font-size:15px;max-width:1000px}
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+  @media (max-width:1200px){.steps{grid-template-columns:1fr}}
+  .step h2{font-size:16px;margin:0 0 4px}
+  .step p.note{margin:0 0 10px;color:#5f6f67;font-size:14px}
+  .screen{direction:rtl;font-family:'Readex Pro',sans-serif;border-radius:10px;overflow:hidden;border:1px solid #d6ddd8;height:560px;position:relative;background:var(--ivory)}
+  .top{background:var(--night);color:var(--goldPale);padding:16px 22px 40px;position:relative;
+    background-image:radial-gradient(circle at 20px 20px,rgba(234,219,184,.07) 2px,transparent 3px);background-size:28px 28px}
+  .top:after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:30px;background:var(--ivory);border-radius:50% 50% 0 0/100% 100% 0 0}
+  .brand{font-family:'Reem Kufi';font-size:13px;opacity:.85}
+  .title{font-family:'Reem Kufi';font-size:26px;margin-top:4px}
+  .hint{font-size:12px;opacity:.8}
+  .body{padding:0 22px}
+  .dim{position:absolute;inset:0;background:rgba(11,59,46,.35)}
+  .sheet{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:78%;background:#fff;border-radius:22px;padding:20px 22px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+  .sheet h3{font-family:'Reem Kufi';color:var(--night);font-size:20px;margin:0 0 4px;font-weight:500}
+  .sheet .s{color:var(--mute);font-size:13px;margin-bottom:14px}
+  .field{margin-bottom:12px}
+  .field label{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
+  .field .in{border:1px solid var(--rule);border-radius:14px;padding:10px 12px;font-size:15px;color:var(--ink);background:var(--ivory)}
+  .field .in.ph{color:var(--hint)}
+  .btn{display:block;text-align:center;border-radius:16px;padding:12px;font-size:15px;margin-top:8px}
+  .night{background:var(--night);color:var(--goldPale)}
+  .wa{background:#1F8F55;color:#fff}
+  .outline{border:1px solid var(--rule);color:var(--night);background:#fff}
+  .code{direction:ltr;text-align:center;font-family:'Readex Pro';font-size:34px;letter-spacing:6px;color:var(--night);background:var(--leaf);border-radius:16px;padding:14px;margin:6px 0 6px;font-weight:600}
+  .small{font-size:12px;color:var(--mute);text-align:center}
+  .card{background:#fff;border:1px solid var(--rule);border-radius:18px;padding:14px 16px;margin-bottom:12px}
+  .card .n{font-weight:600;color:var(--ink)}
+  .card .m{color:var(--mute);font-size:13px;margin-top:3px}
+  .row{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-top:1px solid var(--rule);font-size:14px;color:var(--ink)}
+  .row:first-child{border-top:none}
+  .row .go{color:var(--mute)}
+  .row.danger{color:var(--rose)}
+  .pill{display:inline-block;font-size:12px;border-radius:99px;padding:2px 10px;margin-top:8px}
+  .ok{background:var(--leaf);color:var(--emerald)}
+  .back{position:absolute;top:16px;left:22px;width:30px;height:30px;border:1px solid rgba(234,219,184,.5);border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--goldPale)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Adding a mosque, and managing it afterwards</h1>
+  <p class="sub">Style A. Left to right: (1) the add form over the mosques page, (2) what appears straight after adding, (3) a mosque's own page with what the admin can do to it. Made-up data. Answer in the terminal.</p>
+  <div class="steps">
+
+    <div class="step">
+      <h2>1 · Add a mosque</h2>
+      <p class="note">The API needs the mosque's name and the manager's name and phone number.</p>
+      <div class="screen">
+        <div class="top"><div class="brand">سنبلة · إدارة المنصة</div><div class="title">المساجد</div><div class="hint">٣ مساجد</div></div>
+        <div class="dim"></div>
+        <div class="sheet">
+          <h3>إضافة مسجد</h3>
+          <div class="s">سيصل المدير رمز دعوة ليدخل إلى التطبيق</div>
+          <div class="field"><label>اسم المسجد</label><div class="in">مسجد التقوى</div></div>
+          <div class="field"><label>اسم المدير</label><div class="in">يوسف العلي</div></div>
+          <div class="field"><label>رقم هاتف المدير</label><div class="in" style="direction:ltr;text-align:right">0944 555 777</div></div>
+          <div class="btn night">إضافة المسجد</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="step">
+      <h2>2 · Send the code</h2>
+      <p class="note">The WhatsApp button opens WhatsApp with the invite message already written to the manager's number. The code works for 7 days, once.</p>
+      <div class="screen">
+        <div class="top"><div class="brand">سنبلة · إدارة المنصة</div><div class="title">المساجد</div><div class="hint">٤ مساجد</div></div>
+        <div class="dim"></div>
+        <div class="sheet">
+          <h3>أُضيف مسجد التقوى</h3>
+          <div class="s">أرسل رمز الدعوة إلى يوسف العلي (٠٩٤٤ ٥٥٥ ٧٧٧)</div>
+          <div class="code">K7M-42Q</div>
+          <div class="small">صالح لمدة ٧ أيام، حتى ١٩ تشرين الثاني</div>
+          <div class="btn wa">إرسال عبر واتساب</div>
+          <div class="btn outline">نسخ الرسالة</div>
+          <div class="small" style="margin-top:10px">لن يظهر الرمز مرة أخرى. يمكنك إصدار رمز جديد من صفحة المسجد.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="step">
+      <h2>3 · A mosque's page</h2>
+      <p class="note">Opened by clicking a mosque in the list. Each action asks before it does anything.</p>
+      <div class="screen">
+        <div class="top"><div class="back">›</div><div class="brand">سنبلة · إدارة المنصة</div><div class="title">مسجد الإيمان</div><div class="hint">أُضيف في ٣ أيلول ٢٠٢٦</div></div>
+        <div class="body">
+          <div class="card"><div class="n">المدير: أحمد خالد</div><div class="m">٠٩٤٤ ١٢٣ ٤٥٦</div><span class="pill ok">مفعّل</span></div>
+          <div class="card">
+            <div class="row"><span>تعديل اسم المسجد</span><span class="go">‹</span></div>
+            <div class="row"><span>إرسال رمز جديد للمدير</span><span class="go">‹</span></div>
+            <div class="row"><span>تغيير المدير</span><span class="go">‹</span></div>
+            <div class="row danger"><span>إيقاف المسجد</span><span class="go">‹</span></div>
+          </div>
+          <div class="small">إيقاف المسجد لا يحذف أي سجل، ويمكن إعادة تفعيله.</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+</body>
+</html>

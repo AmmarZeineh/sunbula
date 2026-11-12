@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Admin dashboard: look</title>
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600&family=Reem+Kufi:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{--night:#0B3B2E;--emerald:#136B4C;--leaf:#E2EEE7;--ivory:#F5F7F2;--gold:#C29A4B;--goldPale:#EADBB8;--ink:#10231B;--mute:#5F6F67;--rule:#DCE4DF;--rose:#B23A36;--roseTint:#F6E3E0}
+  body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#eef1ee;color:#1d2a24}
+  .wrap{max-width:1500px;margin:0 auto;padding:24px}
+  h1{font-size:22px;margin:0 0 4px}
+  .sub{color:#5f6f67;margin:0 0 20px;font-size:15px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+  @media (max-width:1100px){.grid{grid-template-columns:1fr}}
+  .choice{background:#fff;border:2px solid transparent;border-radius:14px;padding:14px;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .choice.selected{border-color:var(--gold)}
+  .choice h2{font-size:17px;margin:2px 4px 4px}
+  .choice p.note{margin:0 4px 12px;color:#5f6f67;font-size:14px}
+  .screen{direction:rtl;font-family:'Readex Pro',sans-serif;border-radius:10px;overflow:hidden;border:1px solid #d6ddd8;height:520px;position:relative}
+
+  /* A: like the app */
+  .a{background:var(--ivory)}
+  .a .top{background:var(--night);color:var(--goldPale);padding:18px 26px 46px;position:relative;
+    background-image:radial-gradient(circle at 20px 20px,rgba(234,219,184,.07) 2px,transparent 3px);background-size:28px 28px}
+  .a .top:after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:34px;background:var(--ivory);border-radius:50% 50% 0 0/100% 100% 0 0}
+  .a .brand{font-family:'Reem Kufi';font-size:15px;opacity:.85}
+  .a .title{font-family:'Reem Kufi';font-size:30px;margin-top:6px}
+  .a .hint{font-size:13px;opacity:.8}
+  .a .body{padding:4px 26px}
+  .a .row1{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+  .a .h{font-weight:600;color:var(--night)}
+  .a .btn{background:var(--night);color:var(--goldPale);border-radius:14px;padding:9px 16px;font-size:14px}
+  .a .cards{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .a .card{background:#fff;border:1px solid var(--rule);border-radius:18px;padding:14px 16px}
+  .a .card .n{font-weight:600;color:var(--ink)}
+  .a .card .m{color:var(--mute);font-size:13px;margin-top:3px}
+  .a .pill{display:inline-block;font-size:12px;border-radius:99px;padding:2px 10px;margin-top:8px}
+  .ok{background:var(--leaf);color:var(--emerald)}
+  .wait{background:#F6ECD6;color:#9A6B12}
+  .off{background:var(--roseTint);color:var(--rose)}
+
+  /* B: plain admin */
+  .b{display:flex;background:#f7f8f7}
+  .b .side{width:170px;background:var(--night);color:#cfe0d7;padding:18px 14px;font-size:14px}
+  .b .side .logo{font-family:'Reem Kufi';color:var(--goldPale);font-size:22px;margin-bottom:22px}
+  .b .side div.item{padding:8px 10px;border-radius:8px;margin-bottom:4px}
+  .b .side div.on{background:rgba(255,255,255,.1);color:#fff}
+  .b .main{flex:1;padding:20px 22px}
+  .b .row1{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+  .b .t{font-size:20px;font-weight:600;color:var(--ink)}
+  .b .btn{background:var(--emerald);color:#fff;border-radius:8px;padding:8px 14px;font-size:14px}
+  .b .search{border:1px solid var(--rule);background:#fff;border-radius:8px;padding:8px 12px;color:#9aa79f;font-size:14px;margin-bottom:12px}
+  .b table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--rule);border-radius:8px;overflow:hidden;font-size:14px}
+  .b th{background:#f0f3f1;color:var(--mute);font-weight:500;text-align:right;padding:9px 12px}
+  .b td{padding:10px 12px;border-top:1px solid var(--rule);color:var(--ink)}
+  .b td.mu{color:var(--mute)}
+  .b .pill{display:inline-block;font-size:12px;border-radius:99px;padding:2px 10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Which look fits the admin dashboard?</h1>
+  <p class="sub">The same page, the list of mosques, in two styles. The data is made up. Click one to choose it, then answer in the terminal.</p>
+  <div class="grid">
+
+    <div class="choice" data-choice="a" onclick="toggleSelect(this)">
+      <h2>A: Like the phone app</h2>
+      <p class="note">The green arched header, Kufic titles and soft cards from the approved app, stretched to a laptop screen.</p>
+      <div class="screen a">
+        <div class="top">
+          <div class="brand">سنبلة · إدارة المنصة</div>
+          <div class="title">المساجد</div>
+          <div class="hint">٣ مساجد، ٢ مفعّلة</div>
+        </div>
+        <div class="body">
+          <div class="row1"><span class="h">كل المساجد</span><span class="btn">+ إضافة مسجد</span></div>
+          <div class="cards">
+            <div class="card"><div class="n">مسجد الإيمان</div><div class="m">المدير: أحمد خالد · ٠٩٤٤ ١٢٣ ٤٥٦</div><span class="pill ok">مفعّل</span></div>
+            <div class="card"><div class="n">مسجد النور</div><div class="m">المدير: ٠٩٣٣ ٢٢٢ ١١١ · لم يدخل بعد</div><span class="pill wait">بانتظار المدير</span></div>
+            <div class="card"><div class="n">مسجد الرحمن</div><div class="m">المدير: محمود سعيد · ٠٩٥٥ ٤٤٤ ٣٣٣</div><span class="pill off">موقوف</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="choice" data-choice="b" onclick="toggleSelect(this)">
+      <h2>B: Plain admin, app colours</h2>
+      <p class="note">A side menu and a table, like most admin tools. The app's green and gold, but no arches or decoration.</p>
+      <div class="screen b">
+        <div class="side">
+          <div class="logo">سنبلة</div>
+          <div class="item on">المساجد</div>
+          <div class="item">تسجيل الخروج</div>
+        </div>
+        <div class="main">
+          <div class="row1"><span class="t">المساجد</span><span class="btn">+ إضافة مسجد</span></div>
+          <div class="search">ابحث باسم المسجد أو رقم المدير</div>
+          <table>
+            <tr><th>المسجد</th><th>المدير</th><th>الرقم</th><th>الحالة</th></tr>
+            <tr><td>مسجد الإيمان</td><td>أحمد خالد</td><td class="mu">٠٩٤٤ ١٢٣ ٤٥٦</td><td><span class="pill ok">مفعّل</span></td></tr>
+            <tr><td>مسجد النور</td><td class="mu">لم يدخل بعد</td><td class="mu">٠٩٣٣ ٢٢٢ ١١١</td><td><span class="pill wait">بانتظار المدير</span></td></tr>
+            <tr><td>مسجد الرحمن</td><td>محمود سعيد</td><td class="mu">٠٩٥٥ ٤٤٤ ٣٣٣</td><td><span class="pill off">موقوف</span></td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+</body>
+</html>
