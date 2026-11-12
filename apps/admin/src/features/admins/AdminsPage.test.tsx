@@ -2,7 +2,7 @@ import type { AdminResponse } from 'contracts';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { delay, http, HttpResponse } from 'msw';
-import { adminMe, apiError, invite, signedInHandlers } from '../../test/fixtures';
+import { adminMe, apiError, invite, shownPhone, signedInHandlers } from '../../test/fixtures';
 import { renderApp } from '../../test/render';
 import { API, server } from '../../test/server';
 
@@ -60,7 +60,7 @@ describe('AdminsPage', () => {
     expect(names).toEqual(['المالك', 'أنا المشرف', 'سامي', 'ليلى']);
     expect(within(card('المالك')).getByText('المشرف المالك')).toBeInTheDocument();
     expect(within(card('أنا المشرف')).getByText('أنت')).toBeInTheDocument();
-    expect(within(card('ليلى')).getByText('٠٩٤٤ ٠٠٠ ١٠٤')).toBeInTheDocument();
+    expect(within(card('ليلى')).getByText(shownPhone('0944 000 104'))).toBeInTheDocument();
   });
 
   it('waiting for first sign-in shows for an admin without a password', async () => {

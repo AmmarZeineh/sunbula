@@ -2,7 +2,7 @@ import type { MosqueResponse } from 'contracts';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { delay, http, HttpResponse } from 'msw';
-import { mosque, signedInHandlers } from '../../test/fixtures';
+import { mosque, shownPhone, signedInHandlers } from '../../test/fixtures';
 import { renderApp } from '../../test/render';
 import { API, server } from '../../test/server';
 
@@ -42,9 +42,13 @@ describe('MosquesPage', () => {
     expect(await screen.findByText('مسجد الإيمان')).toBeInTheDocument();
     expect(screen.getByText('٣ مساجد، ٢ مفعّلة')).toBeInTheDocument();
     expect(within(card('مسجد الإيمان')).getByText('مفعّل')).toBeInTheDocument();
-    expect(card('مسجد الإيمان')).toHaveTextContent('المدير: أحمد خالد · ٠٩٤٤ ١٢٣ ٤٥٦');
+    expect(card('مسجد الإيمان')).toHaveTextContent(
+      `المدير: أحمد خالد · ${shownPhone('0944 123 456')}`,
+    );
     expect(within(card('مسجد النور')).getByText('بانتظار المدير')).toBeInTheDocument();
-    expect(card('مسجد النور')).toHaveTextContent('المدير: ٠٩٣٣ ٢٢٢ ١١١ · لم يدخل بعد');
+    expect(card('مسجد النور')).toHaveTextContent(
+      `المدير: ${shownPhone('0933 222 111')} · لم يدخل بعد`,
+    );
     expect(within(card('مسجد الرحمن')).getByText('موقوف')).toBeInTheDocument();
     expect(card('مسجد الرحمن')).toHaveAttribute(
       'href',
