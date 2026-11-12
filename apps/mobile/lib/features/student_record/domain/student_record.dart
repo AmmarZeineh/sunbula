@@ -87,13 +87,19 @@ enum PaperKind {
 
 /// A portion the student memorized before the app, from their paper sheet
 /// (shown as "من الورق", apart from the recitations).
+///
+/// Two portions are equal when they name the same juz or surah, whatever
+/// their [entryId].
 final class PaperPortion {
-  const PaperPortion(this.kind, this.number);
+  const PaperPortion(this.kind, this.number, {this.entryId});
 
   final PaperKind kind;
 
   /// The juz (1 to 30) or surah (1 to 114).
   final int number;
+
+  /// The server's entry for it, to withdraw it; null for one not saved yet.
+  final String? entryId;
 
   @override
   bool operator ==(Object other) =>

@@ -92,6 +92,26 @@ void main() {
       );
     }, tags: 'golden');
 
+    testWidgets('paper sheet at text scale $scale', (tester) async {
+      final h = RecordHarness(mushaf, repository: await mockupRepository());
+      await h.pump(tester, textScale: scale);
+      await tester.tap(find.text('تفاصيل الحفظ'));
+      await tester.pumpAndSettle();
+      final add = find.text('إضافة محفوظ من الورقة');
+      await tester.ensureVisible(add);
+      await tester.pumpAndSettle();
+      await tester.tap(add);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('paper-juz-27')));
+      await tester.tap(find.byKey(const ValueKey('paper-juz-26')));
+      await tester.pumpAndSettle();
+
+      await expectLater(
+        goldenApp,
+        matchesGoldenFile('$_goldens/student_paper_sheet_$tag.png'),
+      );
+    }, tags: 'golden');
+
     testWidgets('recitation detail at text scale $scale', (tester) async {
       final h = RecordHarness(mushaf, repository: await mockupRepository());
       await h.pump(tester, textScale: scale);

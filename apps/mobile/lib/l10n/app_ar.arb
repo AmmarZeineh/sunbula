@@ -2132,5 +2132,113 @@
   "loadingLabel": "جارٍ التحميل",
   "@loadingLabel": {
     "description": "Approved by the owner on 2026-11-12 (no mockup)."
+  },
+  "paperAdd": "إضافة محفوظ من الورقة",
+  "@paperAdd": {
+    "description": "Approved mockup m-record.html: Button under the juz arches, and title of the sheet it opens."
+  },
+  "paperHint": "ما حفظه الطالب قبل استخدام التطبيق، كما هو مكتوب في ورقته",
+  "@paperHint": {
+    "description": "Approved mockup m-record.html: Line under the sheet's title."
+  },
+  "paperByJuz": "بالجزء",
+  "@paperByJuz": {
+    "description": "Approved mockup m-record.html: Sheet switch: choose whole juz."
+  },
+  "paperBySurah": "بالسورة",
+  "@paperBySurah": {
+    "description": "Approved mockup m-record.html: Sheet switch: choose whole surahs."
+  },
+  "paperAddJuz": "إضافة الجزء {juz}",
+  "@paperAddJuz": {
+    "description": "Approved mockup m-record.html: Sheet button with one juz chosen. [juz] is in Eastern Arabic digits.",
+    "placeholders": {
+      "juz": {
+        "type": "String"
+      }
+    }
+  },
+  "paperAddJuzMany": "{count, plural, =2{إضافة جزأين} few{إضافة {number} أجزاء} many{إضافة {number} جزءًا} other{إضافة {number} جزء}}",
+  "@paperAddJuzMany": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup). Sheet button with several juz chosen. [number] is [count] in Eastern Arabic digits.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "paperAddSurah": "إضافة سورة {name}",
+  "@paperAddSurah": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup). Sheet button with one surah chosen.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "paperAddSurahMany": "{count, plural, =2{إضافة سورتين} few{إضافة {number} سور} many{إضافة {number} سورة} other{إضافة {number} سورة}}",
+  "@paperAddSurahMany": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup). Sheet button with several surahs chosen. [number] is [count] in Eastern Arabic digits.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "paperPickFirst": "اختر ما حفظه الطالب",
+  "@paperPickFirst": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup). Sheet button, disabled, while nothing is chosen."
+  },
+  "paperRemoveLater": "يمكنك حذفها لاحقًا من تفاصيل الحفظ",
+  "@paperRemoveLater": {
+    "description": "Approved mockup m-record.html: Fine print under the sheet's button."
+  },
+  "paperSurahSearch": "ابحث باسم السورة",
+  "@paperSurahSearch": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup). Search field of the sheet's surah list."
+  },
+  "paperAdded": "أُضيف إلى الحفظ",
+  "@paperAdded": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup). Success snackbar after adding from the paper sheet."
+  },
+  "paperSurah": "سورة {name}",
+  "@paperSurah": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup). A surah entered from paper, in the juz card's paper list and the removal question.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "paperRemove": "حذف",
+  "@paperRemove": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup). Button beside a paper entry in the juz card."
+  },
+  "paperRemoveTitle": "حذف {what} من الورقة؟",
+  "@paperRemoveTitle": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup). Question before withdrawing a paper entry. [what] is الجزء ٢٧ or سورة النبأ.",
+    "placeholders": {
+      "what": {
+        "type": "String"
+      }
+    }
+  },
+  "paperRemoveBody": "لن يُحسب في حفظ الطالب بعد الآن.",
+  "@paperRemoveBody": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup). Line under the removal question."
+  },
+  "paperKeep": "إلغاء",
+  "@paperKeep": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup). Keeps the paper entry."
+  },
+  "paperRemoved": "حُذف من الورقة",
+  "@paperRemoved": {
+    "description": "Approved by the owner on 2026-11-12 (no mockup). Success snackbar after withdrawing a paper entry."
   }
 }

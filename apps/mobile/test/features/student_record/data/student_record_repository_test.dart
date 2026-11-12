@@ -185,7 +185,10 @@ class FakeRecordServer {
 
   Future<FakeReply> handle(RequestOptions request) async {
     final path = request.uri.path;
+    final posting = request.method == 'POST';
     final route = switch (path) {
+      _ when posting && path.endsWith('/paper-history') => 'paperAdd',
+      _ when posting && path.endsWith('/revoke') => 'paperRevoke',
       _ when path.endsWith('/progress') => 'progress',
       _ when path.endsWith('/recitations') => 'recitations',
       _ when path.endsWith('/paper-history') => 'paper',
@@ -205,6 +208,14 @@ class FakeRecordServer {
       'paper' => paper,
       'attendance' => attendance,
       'recitation' => recitation,
+      'paperAdd' => {
+        'entries': [
+          for (final (i, e)
+              in ((request.data as Map)['entries'] as List).indexed)
+            paperJson('new-$i', e['kind'] as String, e['number'] as int),
+        ],
+      },
+      'paperRevoke' => paperJson('p-1', 'JUZ', 30, status: 'REVOKED'),
       _ => student,
     });
   }
@@ -569,5 +580,65 @@ void main() {
 
     expect(adapter.requests.single.uri.queryParameters['month'], '2026-03');
     expect(days, hasLength(3));
+  });
+
+  group('paper history', () {
+    test('saved entries keep their ids', () async {
+      final record = await loadCurrent();
+
+      expect(record.paper.map((p) => p.entryId), ['p-1', 'p-2']);
+    });
+
+    test('adding posts each portion', () async {
+      await repository.addPaper(studentId, const [
+        PaperPortion(PaperKind.juz, 27),
+        PaperPortion(PaperKind.surah, 36),
+      ]);
+
+      final sent = adapter.requests.single;
+      expect(sent.method, 'POST');
+      expect(sent.uri.path, '/api/v1/students/student-1/paper-history');
+      expect((sent.data as Map)['entries'], [
+        {'kind': 'JUZ', 'number': 27},
+        {'kind': 'SURAH', 'number': 36},
+      ]);
+    });
+
+    test('many portions go in batches the API accepts', () async {
+      await repository.addPaper(studentId, [
+        for (var n = 1; n <= 70; n++) PaperPortion(PaperKind.surah, n),
+      ]);
+
+      expect(
+        adapter.requests.map(
+          (r) => ((r.data as Map)['entries'] as List).length,
+        ),
+        [30, 30, 10],
+      );
+    });
+
+    test('removing revokes the entry', () async {
+      await repository.removePaper('p/1');
+
+      final sent = adapter.requests.single;
+      expect(sent.method, 'POST');
+      expect(sent.uri.path, '/api/v1/paper-history/p%2F1/revoke');
+    });
+
+    test('a refusal is its code', () async {
+      server.overrides['paperAdd'] = FakeReply.error(403, 'STUDENT_NOT_ACTIVE');
+      await expectLater(
+        repository.addPaper(studentId, const [PaperPortion(PaperKind.juz, 1)]),
+        throwsA(const RecordRefused('STUDENT_NOT_ACTIVE')),
+      );
+    });
+
+    test('offline is RecordOffline', () async {
+      server.overrides['paperRevoke'] = FakeRecordServer.offline;
+      await expectLater(
+        repository.removePaper('p-1'),
+        throwsA(const RecordOffline()),
+      );
+    });
   });
 }

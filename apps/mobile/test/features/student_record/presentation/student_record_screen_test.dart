@@ -115,6 +115,54 @@ void main() {
     expect(find.text('غير مسجّل حاليًا'), findsOneWidget);
   });
 
+  testWidgets('a juz added from the paper sheet shows once saved', (
+    tester,
+  ) async {
+    final h = RecordHarness(mushaf);
+    h.repository.records['student-1'] = omarRecord();
+    h.repository.afterPaperChange = () =>
+        h.repository.records['student-1'] = omarRecord(
+          paper: const [
+            PaperPortion(PaperKind.juz, 30, entryId: 'p-1'),
+            PaperPortion(PaperKind.juz, 27, entryId: 'p-2'),
+          ],
+        );
+    await h.pump(tester);
+    await tester.tap(find.text('تفاصيل الحفظ'));
+    await tester.pumpAndSettle();
+    expect(find.byType(Hatch), findsOneWidget);
+
+    final add = find.text('إضافة محفوظ من الورقة');
+    await tester.ensureVisible(add);
+    await tester.pumpAndSettle();
+    await tester.tap(add);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('paper-juz-27')));
+    await tester.pump();
+    await tester.tap(find.text('إضافة الجزء ٢٧'));
+    await tester.pumpAndSettle();
+
+    expect(h.repository.paperCalls, ['add student-1:JUZ 27']);
+    expect(find.text('أُضيف إلى الحفظ'), findsOneWidget);
+    // The reloaded record is on screen: juz 27 is striped too.
+    expect(find.byType(Hatch), findsNWidgets(2));
+  });
+
+  testWidgets('the phone\'s copy cannot be changed from the paper sheet', (
+    tester,
+  ) async {
+    final h = RecordHarness(mushaf);
+    h.repository.records['student-1'] = omarRecord(
+      cachedAt: DateTime.utc(2026, 11, 10, 6),
+    );
+    await h.pump(tester);
+    await tester.tap(find.text('تفاصيل الحفظ'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(MemorizationScreen), findsOneWidget);
+    expect(find.text('إضافة محفوظ من الورقة'), findsNothing);
+  });
+
   testWidgets('progress shows paper-history portions labeled من الورق', (
     tester,
   ) async {

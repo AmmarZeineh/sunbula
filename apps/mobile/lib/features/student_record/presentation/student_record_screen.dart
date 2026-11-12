@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -204,14 +206,7 @@ class _CurrentBody extends StatelessWidget {
                 progress: progress,
                 paper: record.paper,
                 mushaf: state.mushaf,
-                onDetails: () => Navigator.of(context).push<void>(
-                  MaterialPageRoute(
-                    builder: (_) => MemorizationScreen(
-                      record: record,
-                      mushaf: state.mushaf,
-                    ),
-                  ),
-                ),
+                onDetails: () => openMemorization(context, record, state),
               ),
             SectionLinkHeader(
               title: l10n.recordLatestRecitations,
@@ -298,4 +293,52 @@ class _CurrentBody extends StatelessWidget {
       _ => l10n.recordJoin(parts.first, parts.last),
     };
   }
+}
+
+/// Opens the memorization detail of [record], following the record as the
+/// [StudentRecordBloc] above [context] loads it again. The paper sheet can
+/// be changed while the student is active and the record came from the
+/// server (the phone's copy has no paper entries).
+void openMemorization(
+  BuildContext context,
+  CurrentStudentRecord record,
+  StudentRecordLoaded state,
+) {
+  final bloc = context.read<StudentRecordBloc>();
+  Future<RecordError?> send(
+    StudentRecordEvent Function(Completer<RecordError?>) event,
+  ) {
+    final done = Completer<RecordError?>();
+    bloc.add(event(done));
+    return done.future;
+  }
+
+  Navigator.of(context).push<void>(
+    MaterialPageRoute(
+      builder: (_) => BlocBuilder<StudentRecordBloc, StudentRecordState>(
+        bloc: bloc,
+        builder: (context, current) {
+          final latest = switch (current) {
+            StudentRecordLoaded(record: final CurrentStudentRecord r)
+                when r.progress != null =>
+              r,
+            _ => record,
+          };
+          final editable = latest.active && latest.cachedAt == null;
+          return MemorizationScreen(
+            record: latest,
+            mushaf: state.mushaf,
+            paper: editable
+                ? PaperActions(
+                    add: (portions) =>
+                        send((done) => PaperAdded(portions, done: done)),
+                    remove: (entryId) =>
+                        send((done) => PaperRemoved(entryId, done: done)),
+                  )
+                : null,
+          );
+        },
+      ),
+    ),
+  );
 }
