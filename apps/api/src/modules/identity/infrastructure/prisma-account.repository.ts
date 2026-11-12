@@ -15,6 +15,7 @@ function toDomain(row: AccountRow): Account {
     fullName: row.fullName,
     passwordHash: row.passwordHash,
     isPlatformAdmin: row.isPlatformAdmin,
+    isOwnerAdmin: row.isOwnerAdmin,
     createdAt: row.createdAt,
   });
 }
@@ -70,6 +71,11 @@ export class PrismaAccountRepository implements AccountRepository {
     return toDomain(await tx.account.findUniqueOrThrow({ where: { phone: phone.e164 } }));
   }
 
+  async listPlatformAdmins(): Promise<Account[]> {
+    const rows = await this.txHost.tx.account.findMany({ where: { isPlatformAdmin: true } });
+    return rows.map(toDomain);
+  }
+
   async save(account: Account): Promise<void> {
     await this.txHost.tx.account.update({
       where: { id: account.id },
@@ -77,6 +83,7 @@ export class PrismaAccountRepository implements AccountRepository {
         fullName: account.fullName,
         passwordHash: account.passwordHash,
         isPlatformAdmin: account.isPlatformAdmin,
+        isOwnerAdmin: account.isOwnerAdmin,
       },
     });
   }

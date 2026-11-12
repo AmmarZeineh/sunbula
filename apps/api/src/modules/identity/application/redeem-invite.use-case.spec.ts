@@ -26,7 +26,7 @@ function setup() {
     invites,
     refreshTokens,
     new FakeHasher(),
-    { invitePepper: PEPPER, appDownloadUrl: 'https://x.example' },
+    { invitePepper: PEPPER },
     clock,
     tokens,
   );

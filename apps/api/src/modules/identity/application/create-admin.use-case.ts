@@ -42,7 +42,7 @@ export class CreateAdminUseCase {
     if (!account) throw new Error(`Account for ${phone.e164} vanished after upsert`);
     if (account.fullName === null) account.rename(fullName);
     account.setPasswordHash(passwordHash);
-    account.promoteToPlatformAdmin();
+    account.makeOwnerAdmin();
     await this.accounts.save(account);
     return account.id;
   }

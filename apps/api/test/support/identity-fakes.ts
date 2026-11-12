@@ -46,6 +46,9 @@ export class InMemoryAccounts implements AccountRepository {
   async save(account: Account): Promise<void> {
     this.byId.set(account.id, account);
   }
+  async listPlatformAdmins(): Promise<Account[]> {
+    return [...this.byId.values()].filter((a) => a.isPlatformAdmin);
+  }
 }
 
 export class InMemoryInvites implements InviteRepository {

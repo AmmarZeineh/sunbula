@@ -13,6 +13,39 @@
       }
     },
     "schemas": {
+      "AddAdminDto": {
+        "properties": {
+          "phone": {
+            "maxLength": 32,
+            "minLength": 1,
+            "type": "string"
+          },
+          "fullName": {
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "phone",
+          "fullName"
+        ],
+        "type": "object"
+      },
+      "AddAdminResponseDto": {
+        "properties": {
+          "admin": {
+            "$ref": "#/components/schemas/AdminDto"
+          },
+          "invite": {
+            "$ref": "#/components/schemas/IssuedInviteDto"
+          }
+        },
+        "required": [
+          "admin"
+        ],
+        "type": "object"
+      },
       "AddGuardianDto": {
         "properties": {
           "phone": {
@@ -189,6 +222,34 @@
           "fullName",
           "hasPassword",
           "roles"
+        ],
+        "type": "object"
+      },
+      "AdminDto": {
+        "properties": {
+          "accountId": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "fullName": {
+            "nullable": true,
+            "type": "string"
+          },
+          "hasPassword": {
+            "type": "boolean"
+          },
+          "isOwner": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "accountId",
+          "phone",
+          "fullName",
+          "hasPassword",
+          "isOwner"
         ],
         "type": "object"
       },
@@ -907,6 +968,9 @@
             "nullable": true,
             "type": "string"
           },
+          "managerJoined": {
+            "type": "boolean"
+          },
           "createdAt": {
             "type": "string"
           },
@@ -922,6 +986,7 @@
           "managerAccountId",
           "managerPhone",
           "managerName",
+          "managerJoined",
           "createdAt",
           "deactivatedAt"
         ],
@@ -2637,6 +2702,148 @@
         ],
         "tags": [
           "admin-accounts"
+        ]
+      }
+    },
+    "/api/v1/admin/admins": {
+      "get": {
+        "operationId": "AdminAdminsController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AdminDto"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "admin-admins"
+        ]
+      },
+      "post": {
+        "operationId": "AdminAdminsController_add",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddAdminDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AddAdminResponseDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "admin-admins"
+        ]
+      }
+    },
+    "/api/v1/admin/admins/{accountId}/invite": {
+      "post": {
+        "operationId": "AdminAdminsController_invite",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "accountId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IssuedInviteDto"
+                }
+              }
+            },
+            "description": ""
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "admin-admins"
+        ]
+      }
+    },
+    "/api/v1/admin/admins/{accountId}/revoke": {
+      "post": {
+        "operationId": "AdminAdminsController_revoke",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "accountId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "admin-admins"
         ]
       }
     },

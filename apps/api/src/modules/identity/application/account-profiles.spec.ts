@@ -17,6 +17,7 @@ describe('AccountProfiles', () => {
       accountId: named.id,
       phone: '+963944000001',
       fullName: 'Ahmad',
+      hasPassword: false,
     });
     expect((await profiles.byId(unnamed.id)).fullName).toBeNull();
   });

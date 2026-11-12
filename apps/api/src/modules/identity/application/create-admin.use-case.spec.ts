@@ -5,6 +5,28 @@ import { PhoneNumber } from '../../../shared/domain/phone-number';
 import { CreateAdminUseCase } from './create-admin.use-case';
 
 describe('CreateAdminUseCase', () => {
+  it('create-admin makes the owner admin', async () => {
+    const accounts = new InMemoryAccounts();
+    const id = await new CreateAdminUseCase(accounts, new FakeHasher()).execute({
+      phone: '0944 000 001',
+      password: 'admin-password',
+      fullName: 'Owner',
+    });
+    const account = await accounts.findById(id);
+    expect(account?.isOwnerAdmin).toBe(true);
+    expect(account?.isPlatformAdmin).toBe(true);
+  });
+
+  it('create-admin on the owner resets its password', async () => {
+    const accounts = new InMemoryAccounts();
+    const useCase = new CreateAdminUseCase(accounts, new FakeHasher());
+    const command = { phone: '0944 000 001', password: 'first-password', fullName: 'Owner' };
+    const id = await useCase.execute(command);
+    await useCase.execute({ ...command, password: 'second-password' });
+    expect((await accounts.findById(id))?.passwordHash).toBe('hashed:second-password');
+    expect(accounts.byId.size).toBe(1);
+  });
+
   it('creates a platform admin with the given password', async () => {
     const accounts = new InMemoryAccounts();
     const id = await new CreateAdminUseCase(accounts, new FakeHasher()).execute({

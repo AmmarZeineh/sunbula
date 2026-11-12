@@ -22,7 +22,12 @@ describe('ReplaceManagerUseCase', () => {
     const result = await useCase.execute(ADMIN, mosque.id, by('0944 000 002'));
     expect(result).toEqual({
       mosque: expect.objectContaining({ managerAccountId: next.id }),
-      manager: { accountId: next.id, phone: '+963944000002', fullName: 'Ahmad Khalil' },
+      manager: {
+        accountId: next.id,
+        phone: '+963944000002',
+        fullName: 'Ahmad Khalil',
+        hasPassword: true,
+      },
     });
     expect((await mosques.findById(mosque.id))?.managerAccountId).toBe(next.id);
     // Mosque before account: the mosque row is locked first (see the lock order).

@@ -37,6 +37,7 @@ describe('CreateMosqueUseCase', () => {
       accountId: manager?.id,
       phone: '+963944123456',
       fullName: 'Ahmad Khalil',
+      hasPassword: false,
     });
     expect(result.invite?.whatsappUrl).toMatch(/^https:\/\/wa\.me\/963944123456\?/);
     expect((await invites.findActiveByAccount(manager?.id ?? ''))?.issuedBy).toBe(ADMIN.accountId);

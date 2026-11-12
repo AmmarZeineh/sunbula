@@ -8,6 +8,8 @@ part of 'serializers.dart';
 
 Serializers _$serializers =
     (Serializers().toBuilder()
+          ..add(AddAdminDto.serializer)
+          ..add(AddAdminResponseDto.serializer)
           ..add(AddGuardianDto.serializer)
           ..add(AddGuardianResponseDto.serializer)
           ..add(AdminAccountDto.serializer)
@@ -20,6 +22,7 @@ Serializers _$serializers =
           ..add(AdminAccountDtoRolesInnerOneOf3.serializer)
           ..add(AdminAccountDtoRolesInnerOneOf3RoleEnum.serializer)
           ..add(AdminAccountDtoRolesInnerOneOfRoleEnum.serializer)
+          ..add(AdminDto.serializer)
           ..add(AdminMosqueStudentDto.serializer)
           ..add(AdminMosqueStudentDtoStatusEnum.serializer)
           ..add(AssignManagerDto.serializer)

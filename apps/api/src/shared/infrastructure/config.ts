@@ -4,7 +4,6 @@ const schema = z.object({
   NODE_ENV: z.string().optional(),
   JWT_SECRET: z.string().min(32),
   INVITE_PEPPER: z.string().min(16),
-  APP_DOWNLOAD_URL: z.url(),
   AUTH_THROTTLE_LIMIT: z.coerce.number().int().positive().default(10),
   AUTH_PHONE_THROTTLE_LIMIT: z.coerce.number().int().positive().default(5),
   /** `true`, `false` or the number of proxy hops in front of the API (Express `trust proxy`). */
@@ -25,7 +24,6 @@ const schema = z.object({
 export interface AppConfig {
   readonly jwtSecret: string;
   readonly invitePepper: string;
-  readonly appDownloadUrl: string;
   /**
    * Requests per minute per client IP across POST /auth/login and /auth/redeem (refresh and
    * logout are not throttled); also the per-account budget of transfer code redeems.
@@ -71,7 +69,6 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
   return {
     jwtSecret: c.JWT_SECRET,
     invitePepper: c.INVITE_PEPPER,
-    appDownloadUrl: c.APP_DOWNLOAD_URL,
     authThrottleLimit: c.AUTH_THROTTLE_LIMIT,
     authPhoneThrottleLimit: c.AUTH_PHONE_THROTTLE_LIMIT,
     trustProxy: parseTrustProxy(c.TRUST_PROXY),

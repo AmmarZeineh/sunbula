@@ -11,6 +11,7 @@ export 'package:sunbula_api/src/serializers.dart';
 export 'package:sunbula_api/src/model/date.dart';
 
 export 'package:sunbula_api/src/api/admin_accounts_api.dart';
+export 'package:sunbula_api/src/api/admin_admins_api.dart';
 export 'package:sunbula_api/src/api/admin_mosques_api.dart';
 export 'package:sunbula_api/src/api/admin_students_api.dart';
 export 'package:sunbula_api/src/api/attendance_api.dart';
@@ -26,6 +27,8 @@ export 'package:sunbula_api/src/api/recitations_api.dart';
 export 'package:sunbula_api/src/api/students_api.dart';
 export 'package:sunbula_api/src/api/transfers_api.dart';
 
+export 'package:sunbula_api/src/model/add_admin_dto.dart';
+export 'package:sunbula_api/src/model/add_admin_response_dto.dart';
 export 'package:sunbula_api/src/model/add_guardian_dto.dart';
 export 'package:sunbula_api/src/model/add_guardian_response_dto.dart';
 export 'package:sunbula_api/src/model/admin_account_dto.dart';
@@ -34,6 +37,7 @@ export 'package:sunbula_api/src/model/admin_account_dto_roles_inner_one_of.dart'
 export 'package:sunbula_api/src/model/admin_account_dto_roles_inner_one_of1.dart';
 export 'package:sunbula_api/src/model/admin_account_dto_roles_inner_one_of2.dart';
 export 'package:sunbula_api/src/model/admin_account_dto_roles_inner_one_of3.dart';
+export 'package:sunbula_api/src/model/admin_dto.dart';
 export 'package:sunbula_api/src/model/admin_mosque_student_dto.dart';
 export 'package:sunbula_api/src/model/assign_manager_dto.dart';
 export 'package:sunbula_api/src/model/assign_teacher_dto.dart';

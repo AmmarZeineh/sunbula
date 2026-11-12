@@ -16,6 +16,8 @@ export interface AccountRepository {
    */
   upsertByPhone(phone: PhoneNumber): Promise<Account>;
   save(account: Account): Promise<void>;
+  /** Every platform admin, in no particular order. */
+  listPlatformAdmins(): Promise<Account[]>;
 }
 
 export const ACCOUNT_REPOSITORY = Symbol('ACCOUNT_REPOSITORY');

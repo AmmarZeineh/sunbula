@@ -8,6 +8,8 @@ export interface AccountProfile {
   phone: string;
   /** Null for an account nobody has named yet. */
   fullName: string | null;
+  /** False until the account's owner redeems an invite and sets a password. */
+  hasPassword: boolean;
 }
 
 /**
@@ -32,7 +34,15 @@ export class AccountProfiles {
     const ids = [...new Set(items.map(accountIdOf))];
     const accounts = await this.accounts.findByIds(ids);
     const byId = new Map(
-      accounts.map((a) => [a.id, { accountId: a.id, phone: a.phone, fullName: a.fullName }]),
+      accounts.map((a) => [
+        a.id,
+        {
+          accountId: a.id,
+          phone: a.phone,
+          fullName: a.fullName,
+          hasPassword: a.passwordHash !== null,
+        },
+      ]),
     );
     return items.map((item) => {
       const profile = byId.get(accountIdOf(item));

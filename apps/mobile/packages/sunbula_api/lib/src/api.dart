@@ -10,6 +10,7 @@ import 'package:sunbula_api/src/auth/basic_auth.dart';
 import 'package:sunbula_api/src/auth/bearer_auth.dart';
 import 'package:sunbula_api/src/auth/oauth.dart';
 import 'package:sunbula_api/src/api/admin_accounts_api.dart';
+import 'package:sunbula_api/src/api/admin_admins_api.dart';
 import 'package:sunbula_api/src/api/admin_mosques_api.dart';
 import 'package:sunbula_api/src/api/admin_students_api.dart';
 import 'package:sunbula_api/src/api/attendance_api.dart';
@@ -156,6 +157,12 @@ class SunbulaApi {
   /// by doing that all interceptors will not be executed
   AdminAccountsApi getAdminAccountsApi() {
     return AdminAccountsApi(dio, serializers);
+  }
+
+  /// Get AdminAdminsApi instance, base route and serializer can be overridden by a given but be careful,
+  /// by doing that all interceptors will not be executed
+  AdminAdminsApi getAdminAdminsApi() {
+    return AdminAdminsApi(dio, serializers);
   }
 
   /// Get AdminMosquesApi instance, base route and serializer can be overridden by a given but be careful,

@@ -21,7 +21,6 @@ to start when a required variable is missing or invalid.
 | `DATABASE_URL`                  | yes      | —       | PostgreSQL connection string, e.g. `postgresql://sunbula:sunbula@localhost:5432/sunbula`. Read by Prisma (migrations and the running app).      |
 | `JWT_SECRET`                    | yes      | —       | Secret that signs access tokens; at least 32 characters.                                                                                        |
 | `INVITE_PEPPER`                 | yes      | —       | Secret mixed into invite and transfer code hashes; at least 16 characters. Changing it invalidates every open invite and transfer code.         |
-| `APP_DOWNLOAD_URL`              | yes      | —       | URL of the app download page, placed in the WhatsApp invite message.                                                                            |
 | `AUTH_THROTTLE_LIMIT`           | no       | `10`    | Requests per minute per client IP across `POST /auth/login` and `/auth/redeem` (see [Rate limits](#rate-limits-and-proxies)).                   |
 | `AUTH_PHONE_THROTTLE_LIMIT`     | no       | `5`     | Requests per minute per phone number across `POST /auth/login` and `/auth/redeem`, and per account for `POST /me/password`.                     |
 | `TRUST_PROXY`                   | no       | `false` | `false`, `true` or the number of proxy hops in front of the API, passed to Express `trust proxy` (see [Rate limits](#rate-limits-and-proxies)). |
@@ -64,7 +63,6 @@ docker compose up -d postgres                  # from the repository root
 export DATABASE_URL=postgresql://sunbula:sunbula@localhost:5432/sunbula
 export JWT_SECRET=change-me-to-a-secret-of-32-characters-or-more
 export INVITE_PEPPER=change-me-16-chars
-export APP_DOWNLOAD_URL=https://example.com/app
 pnpm --filter api exec prisma migrate deploy   # apply the migrations
 pnpm --filter api build
 pnpm --filter api start                        # http://localhost:3000/api/v1/health
@@ -103,8 +101,8 @@ docker run --rm -e DATABASE_URL=... sunbula-api node_modules/.bin/prisma migrate
 
 Start the new API only once that exits 0. Migrations are forward-only; take a backup first.
 
-**Secrets.** `DATABASE_URL`, `JWT_SECRET` and `INVITE_PEPPER` are required and secret;
-`APP_DOWNLOAD_URL` is required. `FIREBASE_SERVICE_ACCOUNT_JSON` (secret) enables push
+**Secrets.** `DATABASE_URL`, `JWT_SECRET` and `INVITE_PEPPER` are required and secret.
+`FIREBASE_SERVICE_ACCOUNT_JSON` (secret) enables push
 notifications. Keep them in the platform's secret store, never in the image or the repository.
 
 **Single instance.** Run exactly one API instance: the auth rate-limit counters live in memory
@@ -120,7 +118,9 @@ throttled by its own address.
 point-in-time recovery), keep them off the database host, and test a restore.
 
 **Admin CLI.** In a running deployment: `node dist/src/cli/create-admin.js --phone ... --password
-... --name ...` inside the container (same environment as the API).
+... --name ...` inside the container (same environment as the API). It creates the **owner admin**,
+the platform admin nobody can remove; running it again for the same phone resets its password (the
+dashboard cannot). Other admins are added from the dashboard.
 
 ### Continuous integration
 
@@ -158,7 +158,7 @@ Run from the repository root with `pnpm --filter api <script>`:
 | ------------------ | -------------------------------------------------------------------------------------------- |
 | `build`            | Builds `packages/contracts`, then compiles the API to `dist/`.                               |
 | `start`            | Runs the compiled API (`dist/src/main.js`).                                                  |
-| `cli:create-admin` | Builds, then creates or promotes the platform admin (see above).                             |
+| `cli:create-admin` | Builds, then creates or resets the owner admin (see above).                                  |
 | `openapi`          | Builds, then writes `openapi.json`. Needs no database or environment variables.              |
 | `test`             | Unit tests (`src/**/*.spec.ts`).                                                             |
 | `test:e2e`         | End-to-end tests (`test/e2e/*.e2e-spec.ts`) against a Testcontainers Postgres. Needs Docker. |
