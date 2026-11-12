@@ -33,6 +33,23 @@ describe('Account', () => {
     a.promoteToPlatformAdmin();
     expect(a.isPlatformAdmin).toBe(true);
   });
+
+  it('an admin who is not the owner can be demoted', () => {
+    const a = Account.create(PhoneNumber.parse('0944123456'));
+    a.promoteToPlatformAdmin();
+    a.demoteFromPlatformAdmin();
+    expect(a.isPlatformAdmin).toBe(false);
+  });
+
+  it('the owner admin cannot be demoted', () => {
+    const a = Account.create(PhoneNumber.parse('0944123456'));
+    a.makeOwnerAdmin();
+    expect(a.isPlatformAdmin).toBe(true);
+    expect(() => a.demoteFromPlatformAdmin()).toThrow(
+      expect.objectContaining({ code: 'OWNER_ADMIN', kind: 'forbidden' }),
+    );
+    expect(a.isPlatformAdmin).toBe(true);
+  });
 });
 
 describe('Account name', () => {

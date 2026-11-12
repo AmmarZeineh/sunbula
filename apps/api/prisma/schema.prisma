@@ -14,6 +14,8 @@ model Account {
   fullName        String?
   passwordHash    String?
   isPlatformAdmin Boolean                   @default(false)
+  /// The admin the owner created on the server; never removed (Plan 3).
+  isOwnerAdmin    Boolean                   @default(false)
   createdAt       DateTime                  @default(now()) @db.Timestamptz(3)
   invites         Invite[]
   refreshTokens   RefreshToken[]

@@ -9,8 +9,9 @@ const USAGE =
   'Usage: pnpm --filter api cli:create-admin --phone <phone> --password <password> --name <name>';
 
 /**
- * Creates or promotes the platform admin for `--phone`, setting `--password`; `--name` names
- * the account unless it already has a name.
+ * Creates or resets the owner admin for `--phone` (the platform admin nobody can remove),
+ * setting `--password`; `--name` names the account unless it already has a name. Run again
+ * to reset the owner admin's password: the dashboard cannot.
  * Returns the account id. Kept separate from `main` so tests can run it on a test app.
  */
 export async function createAdmin(app: INestApplicationContext, argv: string[]): Promise<string> {

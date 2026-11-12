@@ -28,6 +28,15 @@ export function normalizePersonName(raw: string): string {
   return name;
 }
 
+/** The owner admin cannot be removed or given a code by another admin. */
+export function ownerAdmin(): DomainError {
+  return new DomainError(
+    'OWNER_ADMIN',
+    'The owner admin is managed on the server only',
+    'forbidden',
+  );
+}
+
 export interface AccountProps {
   id: string;
   phone: string;
@@ -35,6 +44,8 @@ export interface AccountProps {
   fullName: string | null;
   passwordHash: string | null;
   isPlatformAdmin: boolean;
+  /** The platform admin created on the server (cli:create-admin); it can never be removed. */
+  isOwnerAdmin: boolean;
   createdAt: Date;
 }
 
@@ -48,6 +59,7 @@ export class Account {
       fullName: null,
       passwordHash: null,
       isPlatformAdmin: false,
+      isOwnerAdmin: false,
       createdAt: new Date(),
     });
   }
@@ -71,6 +83,9 @@ export class Account {
   get isPlatformAdmin(): boolean {
     return this.props.isPlatformAdmin;
   }
+  get isOwnerAdmin(): boolean {
+    return this.props.isOwnerAdmin;
+  }
   get createdAt(): Date {
     return this.props.createdAt;
   }
@@ -86,5 +101,17 @@ export class Account {
 
   promoteToPlatformAdmin(): void {
     this.props.isPlatformAdmin = true;
+  }
+
+  /** Only cli:create-admin calls this: the owner chose this account on the server. */
+  makeOwnerAdmin(): void {
+    this.props.isPlatformAdmin = true;
+    this.props.isOwnerAdmin = true;
+  }
+
+  /** Removes the admin role; the account's other roles live elsewhere and are kept. */
+  demoteFromPlatformAdmin(): void {
+    if (this.props.isOwnerAdmin) throw ownerAdmin();
+    this.props.isPlatformAdmin = false;
   }
 }
