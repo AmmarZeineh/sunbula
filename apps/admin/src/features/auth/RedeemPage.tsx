@@ -9,16 +9,25 @@ import styles from './auth.module.css';
 import { AuthLayout, FormError } from './AuthLayout';
 import { useAuthForm } from './useAuthForm';
 
+/** The API's rule (PASSWORD_TOO_SHORT); checked here so a short one is not sent. */
+const MIN_PASSWORD = 8;
+
 /** First sign-in of an invited admin: phone, the code from WhatsApp, and a new password. */
 export function RedeemPage() {
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
   const [password, setPassword] = useState('');
-  const form = useAuthForm(() =>
-    redeemInvite({
-      phone: normalizePhone(phone),
-      code: normalizePhone(code).toUpperCase(),
-      password,
+  const form = useAuthForm(
+    () =>
+      redeemInvite({
+        phone: normalizePhone(phone),
+        code: normalizePhone(code).toUpperCase(),
+        password,
+      }),
+    () => ({
+      phone: normalizePhone(phone) ? undefined : ar.errors.INVALID_PHONE,
+      code: normalizePhone(code) ? undefined : ar.errors.INVITE_CODE_MISMATCH,
+      password: password.length >= MIN_PASSWORD ? undefined : ar.errors.PASSWORD_TOO_SHORT,
     }),
   );
 

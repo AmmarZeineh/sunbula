@@ -21,7 +21,10 @@ const fieldOf: Record<string, FieldName> = {
  * Submits a sign-in form and admits the account. The page itself leaves for the dashboard once
  * the session is signed in, so a refused (non-admin) account simply stays here with the notice.
  */
-export function useAuthForm(call: () => Promise<TokenPairResponse>) {
+export function useAuthForm(
+  call: () => Promise<TokenPairResponse>,
+  validate: () => Partial<Record<FieldName, string | undefined>>,
+) {
   const auth = useAuth();
   const [busy, setBusy] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<FieldName, string>>>({});
@@ -29,9 +32,12 @@ export function useAuthForm(call: () => Promise<TokenPairResponse>) {
 
   async function submit() {
     if (busy) return;
-    setBusy(true);
-    setFieldErrors({});
     setFormError(null);
+    const invalid = validate();
+    const messages = Object.fromEntries(Object.entries(invalid).filter(([, m]) => m));
+    setFieldErrors(messages);
+    if (Object.keys(messages).length > 0) return;
+    setBusy(true);
     try {
       await auth.establish(await call());
     } catch (error) {

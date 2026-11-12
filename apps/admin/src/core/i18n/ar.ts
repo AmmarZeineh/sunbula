@@ -162,6 +162,48 @@ export const ar = {
     openAdmins: 'فتح المشرفين',
   },
 
+  admins: {
+    title: 'المشرفون',
+    // Provisional: not in a mockup.
+    hint: 'من يدير المنصة',
+    // Provisional: not in a mockup.
+    all: 'كل المشرفين',
+    // Provisional: not in a mockup.
+    add: '+ إضافة مشرف',
+    // Provisional: not in a mockup.
+    owner: 'المشرف المالك',
+    // Provisional: not in a mockup.
+    you: 'أنت',
+    // Provisional: not in a mockup.
+    waiting: 'بانتظار أول دخول',
+    // Provisional: not in a mockup.
+    newCode: 'رمز جديد',
+    // Provisional: not in a mockup.
+    remove: 'إزالة',
+    // Provisional: not in a mockup.
+    addTitle: 'إضافة مشرف',
+    // Provisional: not in a mockup.
+    addSub: 'للمشرف كل صلاحيات لوحة الإدارة. يصله رمز دعوة ليدخل إليها.',
+    // Provisional: not in a mockup.
+    name: 'الاسم',
+    phone: 'رقم الهاتف',
+    // Provisional: not in a mockup.
+    addButton: 'إضافة المشرف',
+    added: (name: string) => `أُضيف ${name}`,
+    // Provisional: not in a mockup.
+    addedNoCode: (name: string) => `أُضيف ${name}. له حساب من قبل، فيدخل بكلمة مروره.`,
+    // Provisional: not in a mockup.
+    reissueHint: 'يمكنك إصدار رمز جديد من تبويب المشرفين.',
+    // Provisional: not in a mockup.
+    removeTitle: (who: string) => `إزالة ${who} من المشرفين؟`,
+    // Provisional: not in a mockup.
+    removeBody: 'يخرج من لوحة الإدارة فورًا، وتبقى أدواره الأخرى في المساجد كما هي.',
+    // Provisional: not in a mockup.
+    removed: (who: string) => `أُزيل ${who} من المشرفين.`,
+    // Provisional: not in a mockup.
+    empty: 'لا مشرفين.',
+  },
+
   auth: {
     // Provisional: not in a mockup.
     signInTitle: 'تسجيل الدخول',
@@ -169,6 +211,8 @@ export const ar = {
     signInHint: 'لوحة إدارة المنصة',
     phone: 'رقم الهاتف',
     password: 'كلمة المرور',
+    // Provisional: not in a mockup.
+    passwordMissing: 'اكتب كلمة المرور.',
     signIn: 'دخول',
     // Provisional: not in a mockup.
     haveCode: 'لدي رمز دعوة',

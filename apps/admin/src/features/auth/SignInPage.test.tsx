@@ -90,4 +90,12 @@ describe('SignInPage', () => {
     renderApp('/mosques', { extraRoutes: [landing] });
     expect(await screen.findByText('صفحة المساجد')).toBeInTheDocument();
   });
+
+  it('empty fields are caught before sending', async () => {
+    const user = userEvent.setup();
+    renderApp('/sign-in');
+    await user.click(await screen.findByRole('button', { name: 'دخول' }));
+    expect(screen.getByLabelText('رقم الهاتف')).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByLabelText('كلمة المرور')).toHaveAttribute('aria-invalid', 'true');
+  });
 });

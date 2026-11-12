@@ -21,7 +21,10 @@ function syrianLocal(e164: string): string | null {
   return e164.startsWith(SYRIA) ? `0${e164.slice(SYRIA.length)}` : null;
 }
 
-/** An E.164 number as the admin reads it: "٠٩٤٤ ١٢٣ ٤٥٦" in Syria, else international. */
+/**
+ * An E.164 number as the admin reads it: "٠٩٤٤ ١٢٣ ٤٥٦" in Syria, else international. In Arabic
+ * text the groups read right to left, ٠٩٤٤ first, like the approved mockups (measured in Chrome).
+ */
 export function formatPhone(e164: string): string {
   const local = syrianLocal(e164);
   if (local?.length === 10) {
