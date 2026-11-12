@@ -23,7 +23,7 @@ function setup() {
   const issuer = new IssueInviteService(
     accounts,
     invites,
-    { invitePepper: 'pepper', appDownloadUrl: 'https://sunbula.example/app' },
+    { invitePepper: 'pepper' },
     clock,
   );
   const useCase = new AdminIssueInviteUseCase(access, accounts, issuer);

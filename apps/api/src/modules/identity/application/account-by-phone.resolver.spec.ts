@@ -12,7 +12,7 @@ function setup() {
   const issue = new IssueInviteService(
     accounts,
     invites,
-    { invitePepper: 'pepper', appDownloadUrl: 'https://sunbula.example/app' },
+    { invitePepper: 'pepper' },
     new FixedClock(new Date('2026-11-07T10:00:00Z')),
   );
   return { accounts, invites, issue, resolver: new AccountByPhoneResolver(accounts, issue) };

@@ -21,7 +21,6 @@ to start when a required variable is missing or invalid.
 | `DATABASE_URL`                  | yes      | —       | PostgreSQL connection string, e.g. `postgresql://sunbula:sunbula@localhost:5432/sunbula`. Read by Prisma (migrations and the running app).      |
 | `JWT_SECRET`                    | yes      | —       | Secret that signs access tokens; at least 32 characters.                                                                                        |
 | `INVITE_PEPPER`                 | yes      | —       | Secret mixed into invite and transfer code hashes; at least 16 characters. Changing it invalidates every open invite and transfer code.         |
-| `APP_DOWNLOAD_URL`              | yes      | —       | URL of the app download page, placed in the WhatsApp invite message.                                                                            |
 | `AUTH_THROTTLE_LIMIT`           | no       | `10`    | Requests per minute per client IP across `POST /auth/login` and `/auth/redeem` (see [Rate limits](#rate-limits-and-proxies)).                   |
 | `AUTH_PHONE_THROTTLE_LIMIT`     | no       | `5`     | Requests per minute per phone number across `POST /auth/login` and `/auth/redeem`, and per account for `POST /me/password`.                     |
 | `TRUST_PROXY`                   | no       | `false` | `false`, `true` or the number of proxy hops in front of the API, passed to Express `trust proxy` (see [Rate limits](#rate-limits-and-proxies)). |
@@ -64,7 +63,6 @@ docker compose up -d postgres                  # from the repository root
 export DATABASE_URL=postgresql://sunbula:sunbula@localhost:5432/sunbula
 export JWT_SECRET=change-me-to-a-secret-of-32-characters-or-more
 export INVITE_PEPPER=change-me-16-chars
-export APP_DOWNLOAD_URL=https://example.com/app
 pnpm --filter api exec prisma migrate deploy   # apply the migrations
 pnpm --filter api build
 pnpm --filter api start                        # http://localhost:3000/api/v1/health
@@ -103,8 +101,8 @@ docker run --rm -e DATABASE_URL=... sunbula-api node_modules/.bin/prisma migrate
 
 Start the new API only once that exits 0. Migrations are forward-only; take a backup first.
 
-**Secrets.** `DATABASE_URL`, `JWT_SECRET` and `INVITE_PEPPER` are required and secret;
-`APP_DOWNLOAD_URL` is required. `FIREBASE_SERVICE_ACCOUNT_JSON` (secret) enables push
+**Secrets.** `DATABASE_URL`, `JWT_SECRET` and `INVITE_PEPPER` are required and secret.
+`FIREBASE_SERVICE_ACCOUNT_JSON` (secret) enables push
 notifications. Keep them in the platform's secret store, never in the image or the repository.
 
 **Single instance.** Run exactly one API instance: the auth rate-limit counters live in memory

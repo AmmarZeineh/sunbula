@@ -23,7 +23,7 @@ export function mosquesTestBed() {
   const issueInvite = new IssueInviteService(
     accounts,
     invites,
-    { invitePepper: 'pepper', appDownloadUrl: 'https://sunbula.example/app' },
+    { invitePepper: 'pepper' },
     clock,
   );
   const resolver = new AccountByPhoneResolver(accounts, issueInvite);

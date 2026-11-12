@@ -20,12 +20,16 @@ export interface WithheldInvite {
   inviteWithheld: true;
 }
 
-export function inviteMessage(code: string, appDownloadUrl: string): string {
+/** Who the invite is for: the phone app's users, or a platform admin (the web dashboard). */
+export type InviteAudience = 'APP' | 'ADMIN';
+
+/** The WhatsApp message carrying the code. No download link (owner, 2026-11-12). */
+export function inviteMessage(code: string, audience: InviteAudience = 'APP'): string {
+  const where = audience === 'ADMIN' ? 'لوحة إدارة سنبلة' : 'تطبيق سنبلة';
   return (
     'السلام عليكم، تمت دعوتك إلى تطبيق سنبلة لمتابعة حلقات تحفيظ القرآن الكريم.\n' +
     `رمز الدعوة: ${code}\n` +
-    `حمّل التطبيق من: ${appDownloadUrl}\n` +
-    'ثم افتح التطبيق وأدخل رقم هاتفك ورمز الدعوة.'
+    `افتح ${where} وأدخل رقم هاتفك ورمز الدعوة.`
   );
 }
 
@@ -43,7 +47,11 @@ export class IssueInviteService {
   ) {}
 
   @Transactional()
-  async issue(targetAccountId: string, issuedBy: string): Promise<IssuedInvite> {
+  async issue(
+    targetAccountId: string,
+    issuedBy: string,
+    audience: InviteAudience = 'APP',
+  ): Promise<IssuedInvite> {
     // Locked: a concurrent redeem or issue for this account waits for this one.
     const account = await this.accounts.findByIdForUpdate(targetAccountId);
     if (!account) throw accountNotFound();
@@ -57,7 +65,7 @@ export class IssueInviteService {
     );
     await this.invites.save(invite);
 
-    const message = inviteMessage(plainCode, this.settings.appDownloadUrl);
+    const message = inviteMessage(plainCode, audience);
     const digits = PhoneNumber.parse(account.phone).toWhatsAppDigits();
     return {
       code: plainCode,
