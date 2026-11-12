@@ -3,6 +3,7 @@ README.md
 analysis_options.yaml
 lib/src/api.dart
 lib/src/api/admin_accounts_api.dart
+lib/src/api/admin_admins_api.dart
 lib/src/api/admin_mosques_api.dart
 lib/src/api/admin_students_api.dart
 lib/src/api/attendance_api.dart
@@ -24,6 +25,8 @@ lib/src/auth/basic_auth.dart
 lib/src/auth/bearer_auth.dart
 lib/src/auth/oauth.dart
 lib/src/date_serializer.dart
+lib/src/model/add_admin_dto.dart
+lib/src/model/add_admin_response_dto.dart
 lib/src/model/add_guardian_dto.dart
 lib/src/model/add_guardian_response_dto.dart
 lib/src/model/admin_account_dto.dart
@@ -32,6 +35,7 @@ lib/src/model/admin_account_dto_roles_inner_one_of.dart
 lib/src/model/admin_account_dto_roles_inner_one_of1.dart
 lib/src/model/admin_account_dto_roles_inner_one_of2.dart
 lib/src/model/admin_account_dto_roles_inner_one_of3.dart
+lib/src/model/admin_dto.dart
 lib/src/model/admin_mosque_student_dto.dart
 lib/src/model/assign_manager_dto.dart
 lib/src/model/assign_teacher_dto.dart

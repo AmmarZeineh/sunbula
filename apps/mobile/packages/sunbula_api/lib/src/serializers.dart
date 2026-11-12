@@ -14,6 +14,8 @@ import 'package:built_value/iso_8601_date_time_serializer.dart';
 import 'package:sunbula_api/src/date_serializer.dart';
 import 'package:sunbula_api/src/model/date.dart';
 
+import 'package:sunbula_api/src/model/add_admin_dto.dart';
+import 'package:sunbula_api/src/model/add_admin_response_dto.dart';
 import 'package:sunbula_api/src/model/add_guardian_dto.dart';
 import 'package:sunbula_api/src/model/add_guardian_response_dto.dart';
 import 'package:sunbula_api/src/model/admin_account_dto.dart';
@@ -22,6 +24,7 @@ import 'package:sunbula_api/src/model/admin_account_dto_roles_inner_one_of.dart'
 import 'package:sunbula_api/src/model/admin_account_dto_roles_inner_one_of1.dart';
 import 'package:sunbula_api/src/model/admin_account_dto_roles_inner_one_of2.dart';
 import 'package:sunbula_api/src/model/admin_account_dto_roles_inner_one_of3.dart';
+import 'package:sunbula_api/src/model/admin_dto.dart';
 import 'package:sunbula_api/src/model/admin_mosque_student_dto.dart';
 import 'package:sunbula_api/src/model/assign_manager_dto.dart';
 import 'package:sunbula_api/src/model/assign_teacher_dto.dart';
@@ -100,6 +103,8 @@ import 'package:sunbula_api/src/model/update_student_dto.dart';
 part 'serializers.g.dart';
 
 @SerializersFor([
+  AddAdminDto,
+  AddAdminResponseDto,
   AddGuardianDto,
   AddGuardianResponseDto,
   AdminAccountDto,
@@ -108,6 +113,7 @@ part 'serializers.g.dart';
   AdminAccountDtoRolesInnerOneOf1,
   AdminAccountDtoRolesInnerOneOf2,
   AdminAccountDtoRolesInnerOneOf3,
+  AdminDto,
   AdminMosqueStudentDto,
   AssignManagerDto,
   AssignTeacherDto,
@@ -243,6 +249,10 @@ Serializers serializers =
           ..addBuilderFactory(
             const FullType(BuiltList, [FullType(StudentDto)]),
             () => ListBuilder<StudentDto>(),
+          )
+          ..addBuilderFactory(
+            const FullType(BuiltList, [FullType(AdminDto)]),
+            () => ListBuilder<AdminDto>(),
           )
           ..addBuilderFactory(
             const FullType(BuiltList, [FullType(AddGuardianDto)]),
