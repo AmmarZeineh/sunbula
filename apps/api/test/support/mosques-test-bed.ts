@@ -20,12 +20,7 @@ export function mosquesTestBed() {
   const invites = new InMemoryInvites();
   const mosques = new InMemoryMosques();
   const access = new AccessPolicy(new FakeAccessRead([ADMIN.accountId], mosques));
-  const issueInvite = new IssueInviteService(
-    accounts,
-    invites,
-    { invitePepper: 'pepper' },
-    clock,
-  );
+  const issueInvite = new IssueInviteService(accounts, invites, { invitePepper: 'pepper' }, clock);
   const resolver = new AccountByPhoneResolver(accounts, issueInvite);
   const profiles = new AccountProfiles(accounts);
 
