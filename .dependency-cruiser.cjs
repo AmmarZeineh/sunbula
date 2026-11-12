@@ -39,6 +39,34 @@ module.exports = {
         ],
       },
     },
+    {
+      name: 'admin-features-are-separate',
+      comment: 'A dashboard feature may not import another feature; shared code lives in core.',
+      severity: 'error',
+      from: { path: '^apps/admin/src/features/([^/]+)/' },
+      to: { path: '^apps/admin/src/features/([^/]+)/', pathNot: '^apps/admin/src/features/$1/' },
+    },
+    {
+      name: 'admin-api-client-behind-feature-api',
+      comment: "Pages never call the API client directly: only each feature's api.ts and core do.",
+      severity: 'error',
+      from: {
+        path: '^apps/admin/src/',
+        pathNot: [
+          '^apps/admin/src/core/',
+          '^apps/admin/src/features/[^/]+/api\\.ts$',
+          '\\.test\\.tsx?$',
+        ],
+      },
+      to: { path: '^apps/admin/src/core/api/client\\.ts$' },
+    },
+    {
+      name: 'admin-core-not-features',
+      comment: 'Core code does not depend on features.',
+      severity: 'error',
+      from: { path: '^apps/admin/src/core/' },
+      to: { path: '^apps/admin/src/features/' },
+    },
   ],
   options: {
     doNotFollow: { path: 'node_modules' },

@@ -6,3 +6,5 @@ packages/quran-data/HAFIZ-REVIEW.md
 apps/api/openapi.json
 # Dart and Flutter files are formatted by `dart format` (see the mobile CI job).
 apps/mobile
+apps/admin/test-results
+apps/admin/playwright-report

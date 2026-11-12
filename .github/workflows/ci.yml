@@ -24,6 +24,7 @@ jobs:
     outputs:
       api: ${{ steps.filter.outputs.api }}
       mobile: ${{ steps.filter.outputs.mobile }}
+      admin: ${{ steps.filter.outputs.admin }}
     steps:
       - uses: actions/checkout@v6
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
@@ -43,6 +44,18 @@ jobs:
               - '.prettierignore'
               - '.dockerignore'
               - 'docker-compose.yml'
+              - '.github/workflows/ci.yml'
+            admin:
+              - 'apps/admin/**'
+              # The dashboard reads the API's request and response schemas from contracts.
+              - 'packages/**'
+              - 'package.json'
+              - 'pnpm-lock.yaml'
+              - 'pnpm-workspace.yaml'
+              - 'eslint.config.mjs'
+              - '.dependency-cruiser.cjs'
+              - '.prettierrc'
+              - '.prettierignore'
               - '.github/workflows/ci.yml'
             mobile:
               - 'apps/mobile/**'
@@ -130,10 +143,33 @@ jobs:
       - run: flutter test
       - run: flutter build apk --debug
 
+  admin:
+    needs: changes
+    if: needs.changes.outputs.admin == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter admin typecheck
+      - run: pnpm --filter admin lint
+      - run: pnpm lint:arch
+      - run: pnpm exec prettier --check apps/admin
+      - run: pnpm --filter admin test
+      # The end-to-end run (Playwright against the Docker API) is local only: apps/admin/README.md.
+      - run: pnpm --filter admin build
+
   # The one check branch protection requires. A job skipped because nothing it covers changed
   # is fine; any failure or cancellation, including of `changes`, fails it.
   ci-ok:
-    needs: [changes, api, mobile]
+    needs: [changes, api, mobile, admin]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -143,13 +179,14 @@ jobs:
           CHANGES: ${{ needs.changes.result }}
           API: ${{ needs.api.result }}
           MOBILE: ${{ needs.mobile.result }}
+          ADMIN: ${{ needs.admin.result }}
         run: |
-          echo "changes=$CHANGES api=$API mobile=$MOBILE"
+          echo "changes=$CHANGES api=$API mobile=$MOBILE admin=$ADMIN"
           if [ "$CHANGES" != success ]; then
             echo "The changes job did not succeed."
             exit 1
           fi
-          for job in "api:$API" "mobile:$MOBILE"; do
+          for job in "api:$API" "mobile:$MOBILE" "admin:$ADMIN"; do
             case "${job#*:}" in
               success | skipped) ;;
               *)
@@ -158,5 +195,3 @@ jobs:
                 ;;
             esac
           done
-
-  # admin: admin web lint/test/build job, added with the admin app.
