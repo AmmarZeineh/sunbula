@@ -78,6 +78,8 @@ class _$MosqueDto extends MosqueDto {
   @override
   final String? managerName;
   @override
+  final bool managerJoined;
+  @override
   final String createdAt;
   @override
   final String? deactivatedAt;
@@ -92,6 +94,7 @@ class _$MosqueDto extends MosqueDto {
     required this.managerAccountId,
     required this.managerPhone,
     this.managerName,
+    required this.managerJoined,
     required this.createdAt,
     this.deactivatedAt,
   }) : super._();
@@ -112,6 +115,7 @@ class _$MosqueDto extends MosqueDto {
         managerAccountId == other.managerAccountId &&
         managerPhone == other.managerPhone &&
         managerName == other.managerName &&
+        managerJoined == other.managerJoined &&
         createdAt == other.createdAt &&
         deactivatedAt == other.deactivatedAt;
   }
@@ -125,6 +129,7 @@ class _$MosqueDto extends MosqueDto {
     _$hash = $jc(_$hash, managerAccountId.hashCode);
     _$hash = $jc(_$hash, managerPhone.hashCode);
     _$hash = $jc(_$hash, managerName.hashCode);
+    _$hash = $jc(_$hash, managerJoined.hashCode);
     _$hash = $jc(_$hash, createdAt.hashCode);
     _$hash = $jc(_$hash, deactivatedAt.hashCode);
     _$hash = $jf(_$hash);
@@ -140,6 +145,7 @@ class _$MosqueDto extends MosqueDto {
           ..add('managerAccountId', managerAccountId)
           ..add('managerPhone', managerPhone)
           ..add('managerName', managerName)
+          ..add('managerJoined', managerJoined)
           ..add('createdAt', createdAt)
           ..add('deactivatedAt', deactivatedAt))
         .toString();
@@ -174,6 +180,11 @@ class MosqueDtoBuilder implements Builder<MosqueDto, MosqueDtoBuilder> {
   String? get managerName => _$this._managerName;
   set managerName(String? managerName) => _$this._managerName = managerName;
 
+  bool? _managerJoined;
+  bool? get managerJoined => _$this._managerJoined;
+  set managerJoined(bool? managerJoined) =>
+      _$this._managerJoined = managerJoined;
+
   String? _createdAt;
   String? get createdAt => _$this._createdAt;
   set createdAt(String? createdAt) => _$this._createdAt = createdAt;
@@ -196,6 +207,7 @@ class MosqueDtoBuilder implements Builder<MosqueDto, MosqueDtoBuilder> {
       _managerAccountId = $v.managerAccountId;
       _managerPhone = $v.managerPhone;
       _managerName = $v.managerName;
+      _managerJoined = $v.managerJoined;
       _createdAt = $v.createdAt;
       _deactivatedAt = $v.deactivatedAt;
       _$v = null;
@@ -242,6 +254,11 @@ class MosqueDtoBuilder implements Builder<MosqueDto, MosqueDtoBuilder> {
             'managerPhone',
           ),
           managerName: managerName,
+          managerJoined: BuiltValueNullFieldError.checkNotNull(
+            managerJoined,
+            r'MosqueDto',
+            'managerJoined',
+          ),
           createdAt: BuiltValueNullFieldError.checkNotNull(
             createdAt,
             r'MosqueDto',
