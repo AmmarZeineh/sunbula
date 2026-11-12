@@ -120,4 +120,5 @@ and after changes to sync, sign-in or the class screen.
 
 ## Release
 
-iOS: [`docs/ios-release.md`](docs/ios-release.md).
+- Android: [`docs/android-release.md`](docs/android-release.md).
+- iOS: [`docs/ios-release.md`](docs/ios-release.md).
