@@ -68,7 +68,6 @@ import { MeController } from './presentation/me.controller';
       inject: [APP_CONFIG],
       useFactory: (config: AppConfig): IdentitySettings => ({
         invitePepper: config.invitePepper,
-        appDownloadUrl: config.appDownloadUrl,
       }),
     },
     TokenIssuer,

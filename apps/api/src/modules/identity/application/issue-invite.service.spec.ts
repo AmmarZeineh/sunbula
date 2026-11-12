@@ -4,9 +4,9 @@ import { FixedClock } from '../../../../test/support/fixed-clock';
 import { InMemoryAccounts, InMemoryInvites } from '../../../../test/support/identity-fakes';
 import { PhoneNumber } from '../../../shared/domain/phone-number';
 import { InviteCode } from '../domain/invite-code';
-import { IssueInviteService } from './issue-invite.service';
+import { inviteMessage, IssueInviteService } from './issue-invite.service';
 
-const settings = { invitePepper: 'pepper', appDownloadUrl: 'https://sunbula.example/app' };
+const settings = { invitePepper: 'pepper' };
 
 function setup() {
   const accounts = new InMemoryAccounts();
@@ -17,6 +17,16 @@ function setup() {
   return { accounts, invites, clock, service, target };
 }
 
+describe('inviteMessage', () => {
+  it('admin invites point to the dashboard', () => {
+    expect(inviteMessage('ABC', 'ADMIN')).toBe(
+      'السلام عليكم، تمت دعوتك إلى تطبيق سنبلة لمتابعة حلقات تحفيظ القرآن الكريم.\n' +
+        'رمز الدعوة: ABC\n' +
+        'افتح لوحة إدارة سنبلة وأدخل رقم هاتفك ورمز الدعوة.',
+    );
+  });
+});
+
 describe('IssueInviteService', () => {
   it('builds the exact Arabic message and a wa.me link to the target number', async () => {
     const { service, target, invites } = setup();
@@ -25,8 +35,7 @@ describe('IssueInviteService', () => {
     expect(issued.message).toBe(
       'السلام عليكم، تمت دعوتك إلى تطبيق سنبلة لمتابعة حلقات تحفيظ القرآن الكريم.\n' +
         `رمز الدعوة: ${issued.code}\n` +
-        'حمّل التطبيق من: https://sunbula.example/app\n' +
-        'ثم افتح التطبيق وأدخل رقم هاتفك ورمز الدعوة.',
+        'افتح تطبيق سنبلة وأدخل رقم هاتفك ورمز الدعوة.',
     );
     expect(issued.whatsappUrl).toBe(
       `https://wa.me/963944123456?text=${encodeURIComponent(issued.message)}`,

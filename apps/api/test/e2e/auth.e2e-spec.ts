@@ -4,7 +4,7 @@ import { newId } from '../../src/shared/domain/ids';
 import { createTestApp, type TestApp } from '../support/test-app';
 
 const MESSAGE_TEMPLATE =
-  'السلام عليكم، تمت دعوتك إلى تطبيق سنبلة لمتابعة حلقات تحفيظ القرآن الكريم.\nرمز الدعوة: {code}\nحمّل التطبيق من: {APP_DOWNLOAD_URL}\nثم افتح التطبيق وأدخل رقم هاتفك ورمز الدعوة.';
+  'السلام عليكم، تمت دعوتك إلى تطبيق سنبلة لمتابعة حلقات تحفيظ القرآن الكريم.\nرمز الدعوة: {code}\nافتح تطبيق سنبلة وأدخل رقم هاتفك ورمز الدعوة.';
 
 function jwtSub(token: string): string {
   const payload = token.split('.')[1] ?? '';
@@ -241,10 +241,7 @@ describe('auth', () => {
 
   it('whatsappUrl targets 963944123456 and contains the code', async () => {
     const invite = await seedInvite('+963944123456');
-    const expected = MESSAGE_TEMPLATE.replace('{code}', invite.code).replace(
-      '{APP_DOWNLOAD_URL}',
-      process.env['APP_DOWNLOAD_URL'] ?? '',
-    );
+    const expected = MESSAGE_TEMPLATE.replace('{code}', invite.code);
     expect(invite.message).toBe(expected);
     expect(invite.whatsappUrl).toBe(
       `https://wa.me/963944123456?text=${encodeURIComponent(expected)}`,
