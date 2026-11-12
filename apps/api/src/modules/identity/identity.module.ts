@@ -33,6 +33,11 @@ import { PrismaAccountRepository } from './infrastructure/prisma-account.reposit
 import { PrismaInviteRepository } from './infrastructure/prisma-invite.repository';
 import { PrismaRefreshTokenRepository } from './infrastructure/prisma-refresh-token.repository';
 import { AdminAccountsController } from './presentation/admin-accounts.controller';
+import { AdminAdminsController } from './presentation/admin-admins.controller';
+import { AddAdminUseCase } from './application/admins/add-admin.use-case';
+import { ListAdminsUseCase } from './application/admins/list-admins.use-case';
+import { ReissueAdminInviteUseCase } from './application/admins/reissue-admin-invite.use-case';
+import { RevokeAdminUseCase } from './application/admins/revoke-admin.use-case';
 import { AuthController } from './presentation/auth.controller';
 import { MeController } from './presentation/me.controller';
 
@@ -55,7 +60,7 @@ import { MeController } from './presentation/me.controller';
       ],
     }),
   ],
-  controllers: [AuthController, MeController, AdminAccountsController],
+  controllers: [AuthController, MeController, AdminAccountsController, AdminAdminsController],
   providers: [
     { provide: ACCOUNT_REPOSITORY, useClass: PrismaAccountRepository },
     { provide: INVITE_REPOSITORY, useClass: PrismaInviteRepository },
@@ -85,6 +90,10 @@ import { MeController } from './presentation/me.controller';
     CreateAdminUseCase,
     FindAccountByPhoneUseCase,
     AdminIssueInviteUseCase,
+    ListAdminsUseCase,
+    AddAdminUseCase,
+    ReissueAdminInviteUseCase,
+    RevokeAdminUseCase,
     AdminRoleSource,
   ],
   exports: [
