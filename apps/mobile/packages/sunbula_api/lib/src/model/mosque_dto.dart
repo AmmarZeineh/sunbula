@@ -18,6 +18,7 @@ part 'mosque_dto.g.dart';
 /// * [managerAccountId]
 /// * [managerPhone]
 /// * [managerName]
+/// * [managerJoined]
 /// * [createdAt]
 /// * [deactivatedAt]
 @BuiltValue()
@@ -40,6 +41,9 @@ abstract class MosqueDto implements Built<MosqueDto, MosqueDtoBuilder> {
 
   @BuiltValueField(wireName: r'managerName')
   String? get managerName;
+
+  @BuiltValueField(wireName: r'managerJoined')
+  bool get managerJoined;
 
   @BuiltValueField(wireName: r'createdAt')
   String get createdAt;
@@ -102,6 +106,11 @@ class _$MosqueDtoSerializer implements PrimitiveSerializer<MosqueDto> {
             object.managerName,
             specifiedType: const FullType.nullable(String),
           );
+    yield r'managerJoined';
+    yield serializers.serialize(
+      object.managerJoined,
+      specifiedType: const FullType(bool),
+    );
     yield r'createdAt';
     yield serializers.serialize(
       object.createdAt,
@@ -195,6 +204,15 @@ class _$MosqueDtoSerializer implements PrimitiveSerializer<MosqueDto> {
                   as String?;
           if (valueDes == null) continue;
           result.managerName = valueDes;
+          break;
+        case r'managerJoined':
+          final valueDes =
+              serializers.deserialize(
+                    value,
+                    specifiedType: const FullType(bool),
+                  )
+                  as bool;
+          result.managerJoined = valueDes;
           break;
         case r'createdAt':
           final valueDes =

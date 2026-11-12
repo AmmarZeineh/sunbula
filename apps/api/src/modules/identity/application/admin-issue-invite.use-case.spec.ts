@@ -20,12 +20,7 @@ function setup() {
   const otherAdmin = accounts.add(PhoneNumber.parse('+963944000009'), 'hashed:pw');
   otherAdmin.promoteToPlatformAdmin();
   const access = new AccessPolicy(new FakeAccessRead([admin.id, otherAdmin.id]));
-  const issuer = new IssueInviteService(
-    accounts,
-    invites,
-    { invitePepper: 'pepper', appDownloadUrl: 'https://sunbula.example/app' },
-    clock,
-  );
+  const issuer = new IssueInviteService(accounts, invites, { invitePepper: 'pepper' }, clock);
   const useCase = new AdminIssueInviteUseCase(access, accounts, issuer);
   return { accounts, invites, admin, otherAdmin, useCase };
 }

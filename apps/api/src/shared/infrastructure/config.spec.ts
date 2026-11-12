@@ -3,7 +3,6 @@ import { loadConfig } from './config';
 const valid = {
   JWT_SECRET: 'x'.repeat(32),
   INVITE_PEPPER: 'p'.repeat(16),
-  APP_DOWNLOAD_URL: 'https://sunbula.example/app',
 };
 
 describe('loadConfig', () => {
@@ -11,7 +10,6 @@ describe('loadConfig', () => {
     expect(loadConfig(valid)).toEqual({
       jwtSecret: valid.JWT_SECRET,
       invitePepper: valid.INVITE_PEPPER,
-      appDownloadUrl: valid.APP_DOWNLOAD_URL,
       authThrottleLimit: 10,
       authPhoneThrottleLimit: 5,
       trustProxy: false,
@@ -81,12 +79,15 @@ describe('loadConfig', () => {
     expect(() => loadConfig({ ...valid, TRUST_PROXY: raw })).toThrow(/TRUST_PROXY/);
   });
 
-  it.each(['JWT_SECRET', 'INVITE_PEPPER', 'APP_DOWNLOAD_URL'] as const)(
-    'fails when %s is missing',
-    (key) => {
-      expect(() => loadConfig({ ...valid, [key]: undefined })).toThrow(key);
-    },
-  );
+  it('needs no download link', () => {
+    expect(loadConfig({ ...valid, APP_DOWNLOAD_URL: undefined })).not.toHaveProperty(
+      'appDownloadUrl',
+    );
+  });
+
+  it.each(['JWT_SECRET', 'INVITE_PEPPER'] as const)('fails when %s is missing', (key) => {
+    expect(() => loadConfig({ ...valid, [key]: undefined })).toThrow(key);
+  });
 
   it('rejects a short JWT secret without echoing it', () => {
     expect(() => loadConfig({ ...valid, JWT_SECRET: 'short-secret' })).toThrow(/JWT_SECRET/);

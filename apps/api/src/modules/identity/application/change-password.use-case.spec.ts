@@ -20,6 +20,7 @@ function concurrentWrite(accounts: InMemoryAccounts, id: string, edit: (copy: Ac
     fullName: stored.fullName,
     passwordHash: stored.passwordHash,
     isPlatformAdmin: stored.isPlatformAdmin,
+    isOwnerAdmin: stored.isOwnerAdmin,
     createdAt: stored.createdAt,
   });
   edit(copy);

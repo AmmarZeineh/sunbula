@@ -67,6 +67,10 @@ Class | Method | HTTP request | Description
 ------------ | ------------- | ------------- | -------------
 [*AdminAccountsApi*](doc/AdminAccountsApi.md) | [**adminAccountsControllerFind**](doc/AdminAccountsApi.md#adminaccountscontrollerfind) | **GET** /api/v1/admin/accounts | 
 [*AdminAccountsApi*](doc/AdminAccountsApi.md) | [**adminAccountsControllerInvite**](doc/AdminAccountsApi.md#adminaccountscontrollerinvite) | **POST** /api/v1/admin/accounts/{accountId}/invite | 
+[*AdminAdminsApi*](doc/AdminAdminsApi.md) | [**adminAdminsControllerAdd**](doc/AdminAdminsApi.md#adminadminscontrolleradd) | **POST** /api/v1/admin/admins | 
+[*AdminAdminsApi*](doc/AdminAdminsApi.md) | [**adminAdminsControllerInvite**](doc/AdminAdminsApi.md#adminadminscontrollerinvite) | **POST** /api/v1/admin/admins/{accountId}/invite | 
+[*AdminAdminsApi*](doc/AdminAdminsApi.md) | [**adminAdminsControllerList**](doc/AdminAdminsApi.md#adminadminscontrollerlist) | **GET** /api/v1/admin/admins | 
+[*AdminAdminsApi*](doc/AdminAdminsApi.md) | [**adminAdminsControllerRevoke**](doc/AdminAdminsApi.md#adminadminscontrollerrevoke) | **POST** /api/v1/admin/admins/{accountId}/revoke | 
 [*AdminMosquesApi*](doc/AdminMosquesApi.md) | [**adminMosquesControllerAssignManager**](doc/AdminMosquesApi.md#adminmosquescontrollerassignmanager) | **PUT** /api/v1/admin/mosques/{id}/manager | 
 [*AdminMosquesApi*](doc/AdminMosquesApi.md) | [**adminMosquesControllerCreate**](doc/AdminMosquesApi.md#adminmosquescontrollercreate) | **POST** /api/v1/admin/mosques | 
 [*AdminMosquesApi*](doc/AdminMosquesApi.md) | [**adminMosquesControllerDeactivate**](doc/AdminMosquesApi.md#adminmosquescontrollerdeactivate) | **POST** /api/v1/admin/mosques/{id}/deactivate | 
@@ -126,6 +130,8 @@ Class | Method | HTTP request | Description
 
 ## Documentation For Models
 
+ - [AddAdminDto](doc/AddAdminDto.md)
+ - [AddAdminResponseDto](doc/AddAdminResponseDto.md)
  - [AddGuardianDto](doc/AddGuardianDto.md)
  - [AddGuardianResponseDto](doc/AddGuardianResponseDto.md)
  - [AdminAccountDto](doc/AdminAccountDto.md)
@@ -134,6 +140,7 @@ Class | Method | HTTP request | Description
  - [AdminAccountDtoRolesInnerOneOf1](doc/AdminAccountDtoRolesInnerOneOf1.md)
  - [AdminAccountDtoRolesInnerOneOf2](doc/AdminAccountDtoRolesInnerOneOf2.md)
  - [AdminAccountDtoRolesInnerOneOf3](doc/AdminAccountDtoRolesInnerOneOf3.md)
+ - [AdminDto](doc/AdminDto.md)
  - [AdminMosqueStudentDto](doc/AdminMosqueStudentDto.md)
  - [AssignManagerDto](doc/AssignManagerDto.md)
  - [AssignTeacherDto](doc/AssignTeacherDto.md)
