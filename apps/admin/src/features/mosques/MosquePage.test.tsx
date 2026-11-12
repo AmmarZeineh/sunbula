@@ -13,6 +13,7 @@ function signedIn(...handlers: Parameters<typeof server.use>) {
   sessionStorage.setItem('sunbula.admin.refresh', 'refresh');
   server.use(
     ...handlers,
+    http.get(at('/students'), () => HttpResponse.json([])),
     http.get(`${API}/admin/mosques`, () => HttpResponse.json([iman])),
     ...signedInHandlers(),
   );
@@ -182,6 +183,7 @@ describe('MosquePage', () => {
       http.post(at('/reactivate'), () =>
         HttpResponse.json({ ...off, status: 'ACTIVE', deactivatedAt: null }),
       ),
+      http.get(at('/students'), () => HttpResponse.json([])),
       http.get(`${API}/admin/mosques`, () => HttpResponse.json([off])),
       ...signedInHandlers(),
     );

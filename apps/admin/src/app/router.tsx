@@ -2,12 +2,13 @@ import { useMemo } from 'react';
 import { Navigate, Outlet, useRoutes, type RouteObject } from 'react-router';
 import { AuthProvider, RequireAdmin } from '../core/session/auth';
 import type { Session } from '../core/session/session';
+import { accountRoutes } from '../features/accounts/routes';
 import { RedeemPage } from '../features/auth/RedeemPage';
 import { SignInPage } from '../features/auth/SignInPage';
 import { mosqueRoutes } from '../features/mosques/routes';
 
 /** Each feature's pages, all behind RequireAdmin (Tasks 6–8 add theirs). */
-const featureRoutes: RouteObject[] = [...mosqueRoutes];
+const featureRoutes: RouteObject[] = [...mosqueRoutes, ...accountRoutes];
 
 /**
  * The dashboard's pages. Declarative routing: the dashboard has no loaders or actions, and the

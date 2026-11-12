@@ -110,6 +110,58 @@ export const ar = {
     reactivateConfirm: 'إعادة التفعيل',
   },
 
+  transfer: {
+    students: 'طلاب المسجد',
+    issue: 'رمز نقل',
+    issueFor: (name: string) => `رمز نقل: ${name}`,
+    // Provisional: not in a mockup.
+    inactive: 'غير نشط',
+    // Provisional: not in a mockup.
+    none: 'لا طلاب في هذا المسجد.',
+    note: 'يُعطى الرمز لولي الأمر ليقدّمه لمدير المسجد الجديد. صالح ٧ أيام، مرة واحدة.',
+    title: 'رمز النقل',
+    for: (name: string) => `انقل ${name} إلى مسجد آخر`,
+    hint: 'أعطِ هذا الرمز لمدير المسجد الآخر ليستقبل الطالب.',
+    validUntil: (date: string) => `صالح حتى ${date}`,
+    once: 'لن يظهر هذا الرمز مرة أخرى. إن ضاع، أنشئ رمزًا جديدًا، فيبطل القديم.',
+    copy: 'نسخ الرمز',
+    copied: 'نُسخ الرمز',
+  },
+
+  accounts: {
+    title: 'نسي كلمة المرور؟',
+    hint: 'ابحث برقم الهاتف وأرسل رمزًا جديدًا',
+    phone: 'رقم الهاتف',
+    // Provisional: not in a mockup.
+    search: 'بحث',
+    newCode: 'إرسال رمز جديد',
+    newCodeNote: 'عند استخدام الرمز الجديد يختار كلمة مرور جديدة.',
+    // Provisional: not in a mockup.
+    confirmTitle: (who: string) => `إرسال رمز جديد إلى ${who}؟`,
+    // Provisional: not in a mockup.
+    confirmBody: 'تتوقف الرموز السابقة. عند استخدام الرمز الجديد يختار كلمة مرور جديدة.',
+    // Provisional: not in a mockup.
+    codeTitle: (who: string) => `رمز جديد لـ${who}`,
+    // Provisional: not in a mockup.
+    reissueHint: 'يمكنك إصدار رمز جديد من تبويب الحسابات.',
+    // Provisional: not in a mockup.
+    notJoined: 'لم يدخل بعد',
+    // Provisional: not in a mockup.
+    noRoles: 'لا أدوار حالية في المساجد.',
+    teacher: (mosque: string) => `معلّم في ${mosque}`,
+    // Provisional: not in a mockup.
+    manager: (mosque: string) => `مدير ${mosque}`,
+    // Provisional: not in a mockup (the mockup reads "ولي أمر في مسجد الإيمان").
+    guardian: (student: string, mosque: string | null) =>
+      mosque ? `ولي أمر ${student} في ${mosque}` : `ولي أمر ${student}`,
+    // Provisional: not in a mockup.
+    admin: 'مشرف على المنصة',
+    // Provisional: not in a mockup.
+    adminNote: 'هذا حساب مشرف. يُرسل له الرمز من تبويب المشرفين.',
+    // Provisional: not in a mockup.
+    openAdmins: 'فتح المشرفين',
+  },
+
   auth: {
     // Provisional: not in a mockup.
     signInTitle: 'تسجيل الدخول',

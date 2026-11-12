@@ -1,4 +1,5 @@
 import type { IssuedInviteResponse } from 'contracts';
+import { groupCode } from '../format/code';
 import { formatDate } from '../format/dates';
 import { validDays } from '../format/count';
 import { formatPhone } from '../format/phone';
@@ -9,11 +10,6 @@ import { Sheet } from './Sheet';
 import { useSnackbar } from './Snackbar';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-
-/** "K7M42Q" → "K7M-42Q": easier to read aloud; the message carries the code as issued. */
-function groupCode(code: string): string {
-  return code.length === 6 ? `${code.slice(0, 3)}-${code.slice(3)}` : code;
-}
 
 export interface CodeSheetProps {
   invite: IssuedInviteResponse;

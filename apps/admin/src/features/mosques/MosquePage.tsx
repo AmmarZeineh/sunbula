@@ -14,6 +14,7 @@ import { formatPhone } from '../../core/format/phone';
 import { ar } from '../../core/i18n/ar';
 import { DetailHeader, PageBody } from '../../core/layout/PageHeader';
 import { deactivateMosque, inviteManager, reactivateMosque } from './api';
+import { DeactivatedStudents } from './DeactivatedStudents';
 import { ChangeManagerSheet, RenameSheet } from './ManagerSheets';
 import styles from './mosques.module.css';
 import { useMosques, useStoreMosque } from './queries';
@@ -118,6 +119,7 @@ export function MosquePage() {
           )}
         </Card>
         <p className={styles.note}>{ar.mosques.deactivateNote}</p>
+        {!active && <DeactivatedStudents mosqueId={mosque.id} />}
       </PageBody>
 
       {open === 'rename' && (

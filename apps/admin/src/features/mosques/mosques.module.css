@@ -91,3 +91,39 @@
 .headerPill {
   margin-inline-end: var(--space-sm);
 }
+
+.studentsTitle {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+  margin: var(--space-md) 0 var(--space-sm);
+}
+
+.studentRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-md);
+  padding: 10px 0;
+  border-top: 1px solid var(--rule);
+  font-size: 14px;
+  color: var(--ink);
+}
+
+.muted {
+  color: var(--mute);
+}
+
+.textButton {
+  background: none;
+  border: none;
+  color: var(--emerald);
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.textButton:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
