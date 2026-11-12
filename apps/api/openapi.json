@@ -907,6 +907,9 @@
             "nullable": true,
             "type": "string"
           },
+          "managerJoined": {
+            "type": "boolean"
+          },
           "createdAt": {
             "type": "string"
           },
@@ -922,6 +925,7 @@
           "managerAccountId",
           "managerPhone",
           "managerName",
+          "managerJoined",
           "createdAt",
           "deactivatedAt"
         ],

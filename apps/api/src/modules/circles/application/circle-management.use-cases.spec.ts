@@ -50,6 +50,7 @@ describe('circle management use cases', () => {
       accountId: circle.teacherAccountId,
       phone: '+963944000010',
       fullName: null,
+      hasPassword: false,
     });
     expect((await circles.findById(circle.id))?.toProps()).toMatchObject({
       name: 'Renamed',
@@ -63,7 +64,12 @@ describe('circle management use cases', () => {
     const toManager = await assign.execute(manager, circle.id, teacher('0944 000 001'));
     expect(toManager).toEqual({
       circle: expect.objectContaining({ teacherAccountId: manager.accountId }),
-      teacher: { accountId: manager.accountId, phone: '+963944000001', fullName: 'Bilal Haddad' },
+      teacher: {
+        accountId: manager.accountId,
+        phone: '+963944000001',
+        fullName: 'Bilal Haddad',
+        hasPassword: true,
+      },
     });
     const toNew = await assign.execute(manager, circle.id, teacher('+963944000099'));
     const created = await accounts.findByPhone(PhoneNumber.parse('+963944000099'));

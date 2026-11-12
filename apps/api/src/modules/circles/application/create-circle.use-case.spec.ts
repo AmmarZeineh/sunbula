@@ -42,6 +42,7 @@ describe('CreateCircleUseCase', () => {
       accountId: teacher?.id,
       phone: '+963944000010',
       fullName: 'Bilal Haddad',
+      hasPassword: false,
     });
     expect(result.invite?.whatsappUrl).toMatch(/^https:\/\/wa\.me\/963944000010\?/);
     expect((await invites.findActiveByAccount(teacher?.id ?? ''))?.issuedBy).toBe(

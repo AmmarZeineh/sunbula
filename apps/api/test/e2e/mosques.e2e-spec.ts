@@ -98,6 +98,7 @@ describe('admin mosques', () => {
       managerAccountId: account.id,
       managerPhone: '+963944300001',
       managerName: 'Ahmad Khalil',
+      managerJoined: false,
       createdAt: expect.any(String),
       deactivatedAt: null,
     });
@@ -397,6 +398,38 @@ describe('admin mosques', () => {
       status: 'ACTIVE',
       managerPhone: '+963944300018',
       managerName: 'Ahmad Khalil',
+    });
+  });
+
+  describe('managerJoined', () => {
+    const joinedOf = async (id: string) => {
+      const r = await asAdmin.get('/admin/mosques').expect(200);
+      return (r.body as { id: string; managerJoined: boolean }[]).find((m) => m.id === id)
+        ?.managerJoined;
+    };
+
+    it("a new mosque's manager has not joined", async () => {
+      const created = await createMosque('Joined A', '+963944300090');
+      expect(created.mosque).toMatchObject({ managerJoined: false });
+      expect(await joinedOf(created.mosque.id)).toBe(false);
+    });
+
+    it('the manager has joined once they redeem', async () => {
+      const created = await createMosque('Joined B', '+963944300091');
+      await redeem('+963944300091', created.invite?.code ?? '');
+      expect(await joinedOf(created.mosque.id)).toBe(true);
+    });
+
+    it('a manager who already had a password has joined at once', async () => {
+      const created = await createMosque('Joined C', '+963944300092');
+      await seedLoggedIn(t, '+963944300093');
+      const r = await asAdmin
+        .put(`/admin/mosques/${created.mosque.id}/manager`, {
+          managerPhone: '+963944300093',
+          managerName: 'Omar Haddad',
+        })
+        .expect(200);
+      expect((r.body as { mosque: { managerJoined: boolean } }).mosque.managerJoined).toBe(true);
     });
   });
 });
