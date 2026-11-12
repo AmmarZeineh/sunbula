@@ -88,6 +88,38 @@ class FakeStudentRecordRepository implements StudentRecordRepository {
     required int year,
     required int month,
   }) async => const [];
+
+  /// Every [addPaper] and [removePaper] call, as `add 1:JUZ 27` or
+  /// `remove p-1`.
+  final List<String> paperCalls = [];
+
+  /// Thrown by the next [addPaper] or [removePaper] call, once.
+  RecordError? failNextPaper;
+
+  /// Runs after a paper change is saved, to change what [load] answers.
+  void Function()? afterPaperChange;
+
+  @override
+  Future<void> addPaper(String studentId, List<PaperPortion> portions) async {
+    paperCalls.add(
+      'add $studentId:${portions.map((p) => '${p.kind.wireName} ${p.number}').join(',')}',
+    );
+    _paperChanged();
+  }
+
+  @override
+  Future<void> removePaper(String entryId) async {
+    paperCalls.add('remove $entryId');
+    _paperChanged();
+  }
+
+  void _paperChanged() {
+    if (failNextPaper case final failure?) {
+      failNextPaper = null;
+      throw failure;
+    }
+    afterPaperChange?.call();
+  }
 }
 
 /// The real mushaf, loaded once per test file.

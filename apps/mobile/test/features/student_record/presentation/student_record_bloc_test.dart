@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sunbula/core/time/damascus_clock.dart';
 import 'package:sunbula/features/mushaf/domain/mushaf_repository.dart';
+import 'package:sunbula/features/student_record/domain/student_record.dart';
 import 'package:sunbula/features/student_record/domain/student_record_repository.dart';
 import 'package:sunbula/features/student_record/presentation/student_record_bloc.dart';
 
@@ -177,5 +178,66 @@ void main() {
       isA<RecordUnexpected>(),
     );
     expect(reported.single.exception, isA<StateError>());
+  });
+
+  group('paper sheet', () {
+    Future<RecordError?> change(
+      StudentRecordEvent Function(Completer<RecordError?> done) event,
+    ) async {
+      final done = Completer<RecordError?>();
+      bloc.add(event(done));
+      return done.future;
+    }
+
+    setUp(() async {
+      repository.records['student-1'] = omarRecord();
+      bloc.add(const StudentRecordStarted());
+      await pumpEventQueue();
+    });
+
+    test('an added portion is saved, then the record reloaded', () async {
+      repository.afterPaperChange = () =>
+          repository.records['student-1'] = omarRecord(
+            paper: const [
+              PaperPortion(PaperKind.juz, 30, entryId: 'p-1'),
+              PaperPortion(PaperKind.juz, 27, entryId: 'p-2'),
+            ],
+          );
+
+      final error = await change(
+        (done) =>
+            PaperAdded(const [PaperPortion(PaperKind.juz, 27)], done: done),
+      );
+
+      expect(error, isNull);
+      expect(repository.paperCalls, ['add student-1:JUZ 27']);
+      expect(repository.loads, ['student-1', 'student-1']);
+      final record = (bloc.state as StudentRecordLoaded).record;
+      expect((record as CurrentStudentRecord).paper.map((p) => p.number), [
+        30,
+        27,
+      ]);
+    });
+
+    test('a removed portion is revoked, then the record reloaded', () async {
+      final error = await change((done) => PaperRemoved('p-1', done: done));
+
+      expect(error, isNull);
+      expect(repository.paperCalls, ['remove p-1']);
+      expect(repository.loads, hasLength(2));
+    });
+
+    test('a change that fails says why and does not reload', () async {
+      repository.failNextPaper = const RecordRefused('NOT_ALLOWED');
+
+      final error = await change(
+        (done) =>
+            PaperAdded(const [PaperPortion(PaperKind.juz, 27)], done: done),
+      );
+
+      expect(error, const RecordRefused('NOT_ALLOWED'));
+      expect(repository.loads, ['student-1']);
+      expect(bloc.state, isA<StudentRecordLoaded>());
+    });
   });
 }

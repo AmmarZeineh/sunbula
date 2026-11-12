@@ -1,58 +1,175 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/design/feedback/arch_veil.dart';
+import '../../../core/design/feedback/sunbula_snackbar.dart';
 import '../../../core/design/tokens.dart';
+import '../../../core/design/widgets/outline_button.dart';
+import '../../../core/design/widgets/primary_button.dart';
 import '../../../core/design/widgets/arched_header.dart';
 import '../../../core/design/widgets/section_header.dart';
 import '../../../core/format/arabic_format.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../mushaf/domain/mushaf_repository.dart';
+import '../domain/paper_choices.dart';
 import '../domain/student_record.dart';
+import '../domain/student_record_repository.dart';
 import '../domain/surah_status.dart';
+import '../../recitation/presentation/sheet_chrome.dart';
 import 'memorization_bloc.dart';
+import 'paper_sheet.dart';
+import 'record_refresh.dart';
 import '../../../core/design/widgets/header_back_button.dart';
 import 'widgets/hatch.dart';
 import 'widgets/juz_arch.dart';
 
+/// Changes to a student's paper sheet. Each completes with why it failed,
+/// or null once saved.
+final class PaperActions {
+  const PaperActions({required this.add, required this.remove});
+
+  final Future<RecordError?> Function(List<PaperPortion> portions) add;
+  final Future<RecordError?> Function(String entryId) remove;
+}
+
 /// A student's memorization by juz (m-record.html "Memorization detail"): the
-/// thirty arches, and under them the surahs of the juz tapped.
+/// thirty arches, and under them the surahs of the juz tapped. With [paper],
+/// the teacher or manager also adds what the student memorized before the
+/// app ("إضافة محفوظ من الورقة") and withdraws it from a juz's card.
 ///
-/// [record] must have progress. [bloc] is for tests.
-class MemorizationScreen extends StatelessWidget {
+/// [record] must have progress; a new one (loaded again) replaces it on
+/// screen. [bloc] is for tests.
+class MemorizationScreen extends StatefulWidget {
   const MemorizationScreen({
     super.key,
     required this.record,
     required this.mushaf,
+    this.paper,
     this.bloc,
   });
 
   final CurrentStudentRecord record;
   final MushafRepository mushaf;
+  final PaperActions? paper;
   final MemorizationBloc? bloc;
 
   @override
-  Widget build(BuildContext context) {
-    final view = _MemorizationView(record: record, mushaf: mushaf);
-    final given = bloc;
-    if (given != null) {
-      return BlocProvider.value(value: given, child: view);
+  State<MemorizationScreen> createState() => _MemorizationScreenState();
+}
+
+class _MemorizationScreenState extends State<MemorizationScreen> {
+  late final MemorizationBloc _bloc =
+      widget.bloc ??
+      MemorizationBloc(record: widget.record, mushaf: widget.mushaf);
+
+  @override
+  void didUpdateWidget(MemorizationScreen old) {
+    super.didUpdateWidget(old);
+    if (!identical(old.record, widget.record)) {
+      _bloc.add(MemorizationRecordChanged(widget.record));
     }
-    return BlocProvider(
-      create: (_) => MemorizationBloc(record: record, mushaf: mushaf),
-      child: view,
-    );
   }
+
+  @override
+  void dispose() {
+    if (widget.bloc == null) {
+      _bloc.close();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => BlocProvider.value(
+    value: _bloc,
+    child: _MemorizationView(
+      record: widget.record,
+      mushaf: widget.mushaf,
+      paper: widget.paper,
+    ),
+  );
 }
 
 class _MemorizationView extends StatelessWidget {
-  const _MemorizationView({required this.record, required this.mushaf});
+  const _MemorizationView({
+    required this.record,
+    required this.mushaf,
+    required this.paper,
+  });
 
   final CurrentStudentRecord record;
   final MushafRepository mushaf;
+  final PaperActions? paper;
+
+  Future<void> _add(
+    BuildContext context,
+    PaperActions paper,
+    MemorizationState state,
+  ) async {
+    final portions = await PaperSheet.show(
+      context,
+      countedJuz: countedJuz(state.juz),
+      countedSurahs: countedSurahs(record.progress!, record.paper),
+      mushaf: mushaf,
+    );
+    if (portions == null || portions.isEmpty || !context.mounted) {
+      return;
+    }
+    final l10n = AppLocalizations.of(context);
+    final error = await ArchVeil.run(
+      context,
+      paper.add(portions),
+      l10n.accountSaving,
+    );
+    if (!context.mounted) {
+      return;
+    }
+    if (error == null) {
+      SunbulaSnackbar.show(
+        context,
+        title: l10n.paperAdded,
+        tone: SnackbarTone.success,
+      );
+    } else {
+      showRecordFailure(context, error);
+    }
+  }
 
   /// The arches per row, and the gap between them.
   static const int _columns = 6;
   static const double _gap = 7;
+
+  Future<void> _remove(
+    BuildContext context,
+    PaperActions paper,
+    PaperPortion entry,
+  ) async {
+    final l10n = AppLocalizations.of(context);
+    final what = paperLabel(l10n, mushaf, entry);
+    final confirmed = await showRecitationSheet<bool>(
+      context,
+      builder: (_) => _RemoveSheet(what: what),
+    );
+    if (confirmed != true || !context.mounted) {
+      return;
+    }
+    final error = await ArchVeil.run(
+      context,
+      paper.remove(entry.entryId!),
+      l10n.accountSaving,
+    );
+    if (!context.mounted) {
+      return;
+    }
+    if (error == null) {
+      SunbulaSnackbar.show(
+        context,
+        title: l10n.paperRemoved,
+        tone: SnackbarTone.success,
+      );
+    } else {
+      showRecordFailure(context, error);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -120,6 +237,31 @@ class _MemorizationView extends StatelessWidget {
                   pageCount: juz.pageCount,
                   surahs: state.surahs,
                   mushaf: mushaf,
+                  paperEntries: paper == null
+                      ? const []
+                      : paperEntriesOfJuz(
+                          juz.juz,
+                          juz.surahs(mushaf),
+                          record.paper,
+                        ),
+                  onRemove: paper == null
+                      ? null
+                      : (entry) => _remove(context, paper!, entry),
+                ),
+              if (paper case final paper?)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    SunbulaSpace.gutter,
+                    SunbulaSpace.lg,
+                    SunbulaSpace.gutter,
+                    0,
+                  ),
+                  child: PrimaryButton(
+                    label: l10n.paperAdd,
+                    tone: PrimaryButtonTone.night,
+                    expanded: true,
+                    onPressed: () => _add(context, paper, state),
+                  ),
                 ),
             ],
           ),
@@ -138,6 +280,8 @@ class _JuzDetail extends StatelessWidget {
     required this.pageCount,
     required this.surahs,
     required this.mushaf,
+    required this.paperEntries,
+    required this.onRemove,
   });
 
   final int juzNumber;
@@ -145,6 +289,11 @@ class _JuzDetail extends StatelessWidget {
   final int pageCount;
   final List<SurahProgress> surahs;
   final MushafRepository mushaf;
+
+  /// The paper entries of this juz that can be withdrawn, and how; none
+  /// when the viewer cannot change the paper sheet.
+  final List<PaperPortion> paperEntries;
+  final ValueChanged<PaperPortion>? onRemove;
 
   @override
   Widget build(BuildContext context) {
@@ -199,6 +348,21 @@ class _JuzDetail extends StatelessWidget {
                   name: mushaf.surah(surah.surah).nameAr,
                   progress: surah,
                 ),
+              ],
+              if (onRemove case final remove? when paperEntries.isNotEmpty) ...[
+                const Divider(),
+                const SizedBox(height: SunbulaSpace.xs),
+                Text(
+                  l10n.recordLegendPaper,
+                  style: SunbulaType.caption.copyWith(
+                    color: SunbulaColors.mute,
+                  ),
+                ),
+                for (final entry in paperEntries)
+                  _PaperEntryRow(
+                    label: paperLabel(l10n, mushaf, entry),
+                    onRemove: () => remove(entry),
+                  ),
               ],
             ],
           ),
@@ -278,6 +442,107 @@ class _SurahRow extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// How a paper entry is named: "الجزء ٢٧" or "سورة النبأ".
+String paperLabel(
+  AppLocalizations l10n,
+  MushafRepository mushaf,
+  PaperPortion entry,
+) => switch (entry.kind) {
+  PaperKind.juz => l10n.memorizationJuzHeading(formatInt(entry.number)),
+  PaperKind.surah => l10n.paperSurah(mushaf.surah(entry.number).nameAr),
+};
+
+/// A paper entry in a juz's card, with "حذف".
+class _PaperEntryRow extends StatelessWidget {
+  const _PaperEntryRow({required this.label, required this.onRemove});
+
+  final String label;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Row(
+      children: [
+        const ClipRRect(
+          borderRadius: BorderRadius.all(Radius.circular(3)),
+          child: Hatch(width: 9, height: 9),
+        ),
+        const SizedBox(width: SunbulaSpace.sm),
+        Expanded(
+          child: Text(
+            label,
+            style: SunbulaType.label.copyWith(color: SunbulaColors.ink),
+          ),
+        ),
+        TextButton(
+          onPressed: onRemove,
+          style: TextButton.styleFrom(foregroundColor: SunbulaColors.rose),
+          child: Text(
+            l10n.paperRemove,
+            semanticsLabel: '${l10n.paperRemove} $label',
+            style: SunbulaType.label.copyWith(color: SunbulaColors.rose),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// "حذف الجزء ٢٧ من الورقة؟": pops true to withdraw it.
+class _RemoveSheet extends StatelessWidget {
+  const _RemoveSheet({required this.what});
+
+  final String what;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(18, SunbulaSpace.md, 18, 22),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SheetGrab(),
+            Semantics(
+              header: true,
+              child: Text(
+                l10n.paperRemoveTitle(what),
+                textAlign: TextAlign.center,
+                style: SunbulaType.cardTitle.copyWith(
+                  color: SunbulaColors.night,
+                ),
+              ),
+            ),
+            const SizedBox(height: SunbulaSpace.xs),
+            Text(
+              l10n.paperRemoveBody,
+              textAlign: TextAlign.center,
+              style: SunbulaType.small.copyWith(color: SunbulaColors.mute),
+            ),
+            const SizedBox(height: SunbulaSpace.lg),
+            PrimaryButton(
+              label: l10n.paperRemove,
+              tone: PrimaryButtonTone.night,
+              expanded: true,
+              onPressed: () => Navigator.of(context).pop(true),
+            ),
+            const SizedBox(height: SunbulaSpace.sm),
+            OutlineButton(
+              label: l10n.paperKeep,
+              expanded: true,
+              onPressed: () => Navigator.of(context).pop(false),
+            ),
+          ],
+        ),
       ),
     );
   }
