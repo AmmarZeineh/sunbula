@@ -27,3 +27,14 @@ The visual rules behind all of them are in the spec, section 4 (`docs/superpower
 - **Boy or girl:** each student has one, so the copy says سمّع / غاب or سمّعت / غابت. Students without it (added before the change) get neutral wording.
 - **App icon:** the owner will supply it. The arch mark in the mockups is a placeholder.
 - **Mushaf text in mockups** comes from `packages/quran-data`; the font there is a stand-in, not the release font.
+
+## Approved without a mockup (owner, 2026-11-12)
+
+The owner approved these from screenshots and a review page, as built:
+
+- **Screens:** the manager's students tab and a student's menu (record, parent invite, transfer code); a new invite for a parent; change teacher; edit circle; edit your name; change password.
+- **Copy:** every string whose description in `lib/l10n/app_ar.arb` says "Approved by the owner on 2026-11-12 (no mockup)".
+- **Unsent records** are counted per record: each student's attendance mark is one, so a class of three plus one recitation shows ٤.
+- **Silent students:** a student not heard reciting for 14 days shows in red on the circle's page.
+- **Circle badge:** one letter, the first of the circle's name.
+- **iPhone only:** the iOS app does not target iPad.

@@ -289,23 +289,23 @@
   },
   "feedbackClose": "إغلاق",
   "@feedbackClose": {
-    "description": "Screen-reader label of the snackbar's close (✕) button. Provisional: not in a mockup."
+    "description": "Screen-reader label of the snackbar's close (✕) button. Approved by the owner on 2026-11-12 (no mockup)."
   },
   "feedbackLoadFailedTitle": "تعذّر تحميل البيانات",
   "@feedbackLoadFailedTitle": {
-    "description": "Title of the failure screen when the cause is not the connection. Provisional: not in a mockup."
+    "description": "Title of the failure screen when the cause is not the connection. Approved by the owner on 2026-11-12 (no mockup)."
   },
   "feedbackLoading": "جارٍ التحميل",
   "@feedbackLoading": {
-    "description": "The arch veil while a failed screen retries or cached data refreshes. Provisional: not in a mockup."
+    "description": "The arch veil while a failed screen retries or cached data refreshes. Approved by the owner on 2026-11-12 (no mockup)."
   },
   "validationRequired": "هذا الحقل مطلوب.",
   "@validationRequired": {
-    "description": "Under an empty required field after submitting. Provisional: not in a mockup."
+    "description": "Under an empty required field after submitting. Approved by the owner on 2026-11-12 (no mockup)."
   },
   "validationPasswordTooLong": "كلمة المرور ١٢٨ حرفًا على الأكثر.",
   "@validationPasswordTooLong": {
-    "description": "Under a password over 128 characters. Provisional: not in a mockup."
+    "description": "Under a password over 128 characters. Approved by the owner on 2026-11-12 (no mockup)."
   },
   "error_ACCOUNT_ALREADY_ACTIVE": "لهذا الحساب كلمة مرور من قبل. سجّل الدخول بها، أو اطلب من مدير المنصة إعادة تعيينها.",
   "@error_ACCOUNT_ALREADY_ACTIVE": {
@@ -1219,7 +1219,7 @@
   },
   "recordJuzPartialMany": "{count, plural, =2{بعض جزأين} few{بعض {number} أجزاء} many{بعض {number} جزءًا} other{بعض {number} جزء}}",
   "@recordJuzPartialMany": {
-    "description": "Provisional: not in a mockup. Several juz that are only partly memorized. [number] is [count] in Eastern Arabic digits.",
+    "description": "Approved by the owner on 2026-11-12 (no mockup). Several juz that are only partly memorized. [number] is [count] in Eastern Arabic digits.",
     "placeholders": {
       "count": {
         "type": "int"
@@ -1243,7 +1243,7 @@
   },
   "recordNothingMemorized": "لم يُسجَّل حفظ بعد",
   "@recordNothingMemorized": {
-    "description": "Provisional: not in a mockup. Progress summary when nothing is memorized yet."
+    "description": "Approved by the owner on 2026-11-12 (no mockup). Progress summary when nothing is memorized yet."
   },
   "recordLatestRecitations": "آخر التسميعات",
   "@recordLatestRecitations": {
@@ -1295,7 +1295,7 @@
   },
   "recordRangeOneAyah": "{surah} {ayah}",
   "@recordRangeOneAyah": {
-    "description": "Provisional: not in a mockup. A recited range of one ayah.",
+    "description": "Approved by the owner on 2026-11-12 (no mockup). A recited range of one ayah.",
     "placeholders": {
       "surah": {
         "type": "String"
@@ -1307,7 +1307,7 @@
   },
   "recordRangeCrossSurah": "{fromSurah} {fromAyah} إلى {toSurah} {toAyah}",
   "@recordRangeCrossSurah": {
-    "description": "Provisional: not in a mockup. A recited range that crosses surahs. Ayah numbers are in Eastern Arabic digits.",
+    "description": "Approved by the owner on 2026-11-12 (no mockup). A recited range that crosses surahs. Ayah numbers are in Eastern Arabic digits.",
     "placeholders": {
       "fromSurah": {
         "type": "String"
@@ -1349,27 +1349,27 @@
   },
   "recordUnsent": "بانتظار الإرسال",
   "@recordUnsent": {
-    "description": "Provisional: not in a mockup. Marks a recitation still on the phone, in a record row."
+    "description": "Approved by the owner on 2026-11-12 (no mockup). Marks a recitation still on the phone, in a record row."
   },
   "recordNoRecitations": "لا تسميعات بعد",
   "@recordNoRecitations": {
-    "description": "Provisional: not in a mockup. Where the recitations would be, when there are none."
+    "description": "Approved by the owner on 2026-11-12 (no mockup). Where the recitations would be, when there are none."
   },
   "recordHistoryActive": "ما زال مسجّلًا في سنبلة",
   "@recordHistoryActive": {
-    "description": "Provisional: not in a mockup. Status line of a student who attended this mosque before and is still enrolled somewhere."
+    "description": "Approved by the owner on 2026-11-12 (no mockup). Status line of a student who attended this mosque before and is still enrolled somewhere."
   },
   "recordHistoryInactive": "غير مسجّل حاليًا",
   "@recordHistoryInactive": {
-    "description": "Provisional: not in a mockup. Status line of a student who attended this mosque before and is not enrolled now."
+    "description": "Approved by the owner on 2026-11-12 (no mockup). Status line of a student who attended this mosque before and is not enrolled now."
   },
   "recordBack": "رجوع",
   "@recordBack": {
-    "description": "Provisional: not in a mockup. Screen reader label of the header back button."
+    "description": "Approved by the owner on 2026-11-12 (no mockup). Screen reader label of the header back button."
   },
   "feedbackWhenToday": "اليوم {time}",
   "@feedbackWhenToday": {
-    "description": "Provisional: not in a mockup. The time of the saved copy, when it is from today, for آخر تحديث. [time] is the time in Eastern Arabic digits.",
+    "description": "Approved by the owner on 2026-11-12 (no mockup). The time of the saved copy, when it is from today, for آخر تحديث. [time] is the time in Eastern Arabic digits.",
     "placeholders": {
       "time": {
         "type": "String"
@@ -1378,7 +1378,7 @@
   },
   "feedbackWhenOn": "{date} {time}",
   "@feedbackWhenOn": {
-    "description": "Provisional: not in a mockup. The day and time of the saved copy, when it is not from today, for آخر تحديث.",
+    "description": "Approved by the owner on 2026-11-12 (no mockup). The day and time of the saved copy, when it is not from today, for آخر تحديث.",
     "placeholders": {
       "date": {
         "type": "String"
@@ -1443,15 +1443,15 @@
   },
   "memorizationSurahPartial": "بعضها محفوظ",
   "@memorizationSurahPartial": {
-    "description": "Provisional: not in a mockup. A surah memorized in part (the mockup shows نصفها, which is not always true)."
+    "description": "Approved by the owner on 2026-11-12 (no mockup). A surah memorized in part (the mockup shows نصفها, which is not always true)."
   },
   "memorizationSurahNone": "لم تُحفظ بعد",
   "@memorizationSurahNone": {
-    "description": "Provisional: not in a mockup. A surah with nothing memorized."
+    "description": "Approved by the owner on 2026-11-12 (no mockup). A surah with nothing memorized."
   },
   "allRecitationsTitle": "كل التسميعات",
   "@allRecitationsTitle": {
-    "description": "Provisional: not in a mockup. Title of the list of every recitation of a student."
+    "description": "Approved by the owner on 2026-11-12 (no mockup). Title of the list of every recitation of a student."
   },
   "recitationDetailTitle": "تسميع {name}",
   "@recitationDetailTitle": {
@@ -1464,7 +1464,7 @@
   },
   "recitationDetailTitleNoName": "تسميع",
   "@recitationDetailTitleNoName": {
-    "description": "Provisional: not in a mockup. Title of the page with the mistakes while the student's name is unknown."
+    "description": "Approved by the owner on 2026-11-12 (no mockup). Title of the page with the mistakes while the student's name is unknown."
   },
   "recitationDetailPrevious": "السابقة",
   "@recitationDetailPrevious": {
@@ -1488,7 +1488,7 @@
   },
   "recitationDetailNoMistakes": "لا أخطاء في هذه الصفحة",
   "@recitationDetailNoMistakes": {
-    "description": "Provisional: not in a mockup. Key under the page when it has no marked mistakes."
+    "description": "Approved by the owner on 2026-11-12 (no mockup). Key under the page when it has no marked mistakes."
   },
   "childTodayTitle": "تسميع اليوم",
   "@childTodayTitle": {
@@ -1524,7 +1524,7 @@
   },
   "childrenRecitedNeutral": "تسميع اليوم",
   "@childrenRecitedNeutral": {
-    "description": "Provisional: not in a mockup. Today line of a child whose gender is unknown who recited today."
+    "description": "Approved by the owner on 2026-11-12 (no mockup). Today line of a child whose gender is unknown who recited today."
   },
   "childrenAbsentMale": "غاب اليوم",
   "@childrenAbsentMale": {
@@ -1536,7 +1536,7 @@
   },
   "childrenAbsentNeutral": "غياب اليوم",
   "@childrenAbsentNeutral": {
-    "description": "Provisional: not in a mockup. Today line of a child whose gender is unknown who was absent today."
+    "description": "Approved by the owner on 2026-11-12 (no mockup). Today line of a child whose gender is unknown who was absent today."
   },
   "childrenLastRecitation": "آخر تسميع: {range}",
   "@childrenLastRecitation": {
@@ -1549,7 +1549,7 @@
   },
   "childrenNoRecitation": "لا تسميع بعد",
   "@childrenNoRecitation": {
-    "description": "Provisional: not in a mockup. Today line of a child with no recitation yet."
+    "description": "Approved by the owner on 2026-11-12 (no mockup). Today line of a child with no recitation yet."
   },
   "accountUnsentCount": "{count, plural, =1{سجل واحد لم يُرسل} =2{سجلان لم يُرسلا} few{{number} سجلات لم تُرسل} many{{number} سجلًا لم يُرسل} other{{number} سجل لم يُرسل}}",
   "@accountUnsentCount": {
@@ -1591,11 +1591,11 @@
   },
   "accountRefusedRecitationUnnamed": "تسميع",
   "@accountRefusedRecitationUnnamed": {
-    "description": "Provisional: not in a mockup. A refused recitation whose student the phone cannot name."
+    "description": "Approved by the owner on 2026-11-12 (no mockup). A refused recitation whose student the phone cannot name."
   },
   "accountRefusedAttendance": "حضور {date}",
   "@accountRefusedAttendance": {
-    "description": "Provisional: not in a mockup. A refused attendance sheet, with its class day.",
+    "description": "Approved by the owner on 2026-11-12 (no mockup). A refused attendance sheet, with its class day.",
     "placeholders": {
       "date": {
         "type": "String"
@@ -1604,7 +1604,7 @@
   },
   "accountRefusedAttendanceUndated": "حضور",
   "@accountRefusedAttendanceUndated": {
-    "description": "Provisional: not in a mockup. A refused attendance sheet without a readable day."
+    "description": "Approved by the owner on 2026-11-12 (no mockup). A refused attendance sheet without a readable day."
   },
   "accountRetry": "أعد المحاولة",
   "@accountRetry": {
@@ -1612,7 +1612,7 @@
   },
   "accountSending": "جارٍ الإرسال",
   "@accountSending": {
-    "description": "Provisional: not in a mockup. The arch veil while unsent records are sent."
+    "description": "Approved by the owner on 2026-11-12 (no mockup). The arch veil while unsent records are sent."
   },
   "accountChangePassword": "تغيير كلمة المرور",
   "@accountChangePassword": {
@@ -1624,43 +1624,43 @@
   },
   "accountName": "الاسم",
   "@accountName": {
-    "description": "Provisional: not in a mockup. Account row that opens the name screen, and that screen's field."
+    "description": "Approved by the owner on 2026-11-12 (no mockup). Account row that opens the name screen, and that screen's field."
   },
   "accountNameUnset": "أضف اسمك",
   "@accountNameUnset": {
-    "description": "Provisional: not in a mockup. Value of the name row while the account has no name."
+    "description": "Approved by the owner on 2026-11-12 (no mockup). Value of the name row while the account has no name."
   },
   "accountSave": "حفظ",
   "@accountSave": {
-    "description": "Provisional: not in a mockup. Save button of the name and password screens."
+    "description": "Approved by the owner on 2026-11-12 (no mockup). Save button of the name and password screens."
   },
   "accountSaving": "جارٍ الحفظ",
   "@accountSaving": {
-    "description": "Provisional: not in a mockup. The arch veil while the name or password is saved."
+    "description": "Approved by the owner on 2026-11-12 (no mockup). The arch veil while the name or password is saved."
   },
   "accountNameSaved": "تم حفظ الاسم",
   "@accountNameSaved": {
-    "description": "Provisional: not in a mockup. Success snackbar after a rename."
+    "description": "Approved by the owner on 2026-11-12 (no mockup). Success snackbar after a rename."
   },
   "accountCurrentPassword": "كلمة المرور الحالية",
   "@accountCurrentPassword": {
-    "description": "Provisional: not in a mockup. Field of the change-password screen."
+    "description": "Approved by the owner on 2026-11-12 (no mockup). Field of the change-password screen."
   },
   "accountNewPassword": "كلمة المرور الجديدة",
   "@accountNewPassword": {
-    "description": "Provisional: not in a mockup. Field of the change-password screen."
+    "description": "Approved by the owner on 2026-11-12 (no mockup). Field of the change-password screen."
   },
   "accountPasswordChanged": "تم تغيير كلمة المرور",
   "@accountPasswordChanged": {
-    "description": "Provisional: not in a mockup. Success snackbar after the password changed."
+    "description": "Approved by the owner on 2026-11-12 (no mockup). Success snackbar after the password changed."
   },
   "accountCurrentPasswordWrong": "كلمة المرور الحالية غير صحيحة.",
   "@accountCurrentPasswordWrong": {
-    "description": "Provisional: not in a mockup. Snackbar when the current password given to change it is wrong."
+    "description": "Approved by the owner on 2026-11-12 (no mockup). Snackbar when the current password given to change it is wrong."
   },
   "validationRepeatedPhone": "هذا الرقم مكتوب من قبل.",
   "@validationRepeatedPhone": {
-    "description": "Provisional: not in a mockup. Under a guardian phone that repeats another in the add-student form."
+    "description": "Approved by the owner on 2026-11-12 (no mockup). Under a guardian phone that repeats another in the add-student form."
   },
   "managerCirclesThisMonth": "الحلقات هذا الشهر",
   "@managerCirclesThisMonth": {
@@ -1683,11 +1683,11 @@
   },
   "managerNoAttendance": "لا حضور بعد",
   "@managerNoAttendance": {
-    "description": "Provisional: not in a mockup. A circle without any class recorded this month."
+    "description": "Approved by the owner on 2026-11-12 (no mockup). A circle without any class recorded this month."
   },
   "managerAttentionCount": "{count, plural, =1{أمر واحد بحاجة لمتابعة} =2{أمران بحاجة لمتابعة} few{{number} أمور بحاجة لمتابعة} many{{number} أمرًا بحاجة لمتابعة} other{{number} أمر بحاجة لمتابعة}}",
   "@managerAttentionCount": {
-    "description": "Provisional: not in a mockup. The mockup's \"٣ طلاب بحاجة لمتابعة\" counts students; the list also holds missed classes.",
+    "description": "Approved by the owner on 2026-11-12 (no mockup). The mockup's \"٣ طلاب بحاجة لمتابعة\" counts students; the list also holds missed classes.",
     "placeholders": {
       "count": {
         "type": "int"
@@ -1701,46 +1701,46 @@
   },
   "managerAddCircle": "إضافة حلقة",
   "@managerAddCircle": {
-    "description": "Provisional: not in a mockup. Label of the home header's + button."
+    "description": "Approved by the owner on 2026-11-12 (no mockup). Label of the home header's + button."
   },
   "managerNoCircles": "لا حلقات بعد",
   "@managerNoCircles": {
-    "description": "Provisional: not in a mockup."
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
   },
   "managerNoCirclesBody": "أضف أول حلقة للمسجد واختر أستاذها.",
   "@managerNoCirclesBody": {
-    "description": "Provisional: not in a mockup."
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
   },
   "managerLoadFailed": "لم نتمكن من تحميل حلقات المسجد.",
   "@managerLoadFailed": {
-    "description": "Provisional: not in a mockup."
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
   },
   "attentionTitle": "بحاجة لمتابعة",
   "@attentionTitle": {
-    "description": "Provisional: not in a mockup."
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
   },
   "attentionSilent": "لم يسمّعوا منذ مدة",
   "@attentionSilent": {
-    "description": "Provisional: not in a mockup."
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
   },
   "attentionAbsences": "غياب متكرر",
   "@attentionAbsences": {
-    "description": "Provisional: not in a mockup."
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
   },
   "attentionMissed": "جلسات بلا حضور",
   "@attentionMissed": {
-    "description": "Provisional: not in a mockup."
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
   },
   "attentionLastRecited": "آخر تسميع {date}",
   "@attentionLastRecited": {
-    "description": "Provisional: not in a mockup.",
+    "description": "Approved by the owner on 2026-11-12 (no mockup).",
     "placeholders": {
       "date": {}
     }
   },
   "attentionNeverRecited": "لم يسمّع بعد",
   "@attentionNeverRecited": {
-    "description": "Provisional: not in a mockup."
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
   },
   "attentionAbsentTimes": "{count, plural, =1{غاب مرة واحدة} =2{غاب مرتين} few{غاب {number} مرات} many{غاب {number} مرة} other{غاب {number} مرة}}",
   "@attentionAbsentTimes": {
@@ -1754,7 +1754,7 @@
   },
   "attentionNone": "لا شيء بحاجة لمتابعة",
   "@attentionNone": {
-    "description": "Provisional: not in a mockup."
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
   },
   "circleTeacher": "الأستاذ {teacher}",
   "@circleTeacher": {
@@ -1784,11 +1784,11 @@
   },
   "circleTodayStarted": "بدأت",
   "@circleTodayStarted": {
-    "description": "Provisional: not in a mockup."
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
   },
   "circleNotToday": "ليس اليوم من أيام الحلقة",
   "@circleNotToday": {
-    "description": "Provisional: not in a mockup."
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
   },
   "circleOpen": "فتح الحلقة",
   "@circleOpen": {
@@ -1818,11 +1818,11 @@
   },
   "circleNeverRecited": "لم يسمّع بعد",
   "@circleNeverRecited": {
-    "description": "Provisional: not in a mockup."
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
   },
   "circleLoadFailed": "لم نتمكن من تحميل طلاب الحلقة.",
   "@circleLoadFailed": {
-    "description": "Provisional: not in a mockup."
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
   },
   "circleNewTitle": "حلقة جديدة",
   "@circleNewTitle": {
@@ -1865,15 +1865,15 @@
   },
   "circleCreated": "أُنشئت الحلقة",
   "@circleCreated": {
-    "description": "Provisional: not in a mockup."
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
   },
   "circleSaved": "تم حفظ الحلقة",
   "@circleSaved": {
-    "description": "Provisional: not in a mockup."
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
   },
   "teacherChanged": "تم تغيير الأستاذ",
   "@teacherChanged": {
-    "description": "Provisional: not in a mockup."
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
   },
   "studentNewTitle": "طالب جديد",
   "@studentNewTitle": {
@@ -1904,14 +1904,14 @@
   },
   "guardianRemove": "حذف ولي الأمر {number}",
   "@guardianRemove": {
-    "description": "Provisional: not in a mockup. Accessibility label of the remove button.",
+    "description": "Approved by the owner on 2026-11-12 (no mockup). Accessibility label of the remove button.",
     "placeholders": {
       "number": {}
     }
   },
   "guardianNameHint": "اسم ولي الأمر",
   "@guardianNameHint": {
-    "description": "Provisional: not in a mockup."
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
   },
   "studentAdd": "إضافة الطالب",
   "@studentAdd": {
@@ -1919,7 +1919,7 @@
   },
   "studentAdding": "جارٍ الإضافة",
   "@studentAdding": {
-    "description": "Provisional: not in a mockup."
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
   },
   "inviteAddedTitle": "أُضيف {name}",
   "@inviteAddedTitle": {
@@ -1934,11 +1934,11 @@
   },
   "inviteToTeacher": "أرسل رمز الدعوة إلى الأستاذ",
   "@inviteToTeacher": {
-    "description": "Provisional: not in a mockup."
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
   },
   "inviteStep": "{current} من {total}",
   "@inviteStep": {
-    "description": "Provisional: not in a mockup. Which of the new people's invites is shown.",
+    "description": "Approved by the owner on 2026-11-12 (no mockup). Which of the new people's invites is shown.",
     "placeholders": {
       "current": {},
       "total": {}
@@ -1964,7 +1964,7 @@
   },
   "inviteCopied": "نُسخت الرسالة",
   "@inviteCopied": {
-    "description": "Provisional: not in a mockup."
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
   },
   "inviteOnce": "لن يظهر هذا الرمز مرة أخرى. إن ضاع، أنشئ رمزًا جديدًا من صفحة ولي الأمر.",
   "@inviteOnce": {
@@ -1972,18 +1972,18 @@
   },
   "inviteOnceTeacher": "لن يظهر هذا الرمز مرة أخرى. إن ضاع، أنشئ رمزًا جديدًا من صفحة الحلقة.",
   "@inviteOnceTeacher": {
-    "description": "Provisional: not in a mockup."
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
   },
   "inviteWithheld": "{name} لديه حساب في سنبلة، فيدخل بكلمة مروره دون رمز.",
   "@inviteWithheld": {
-    "description": "Provisional: not in a mockup.",
+    "description": "Approved by the owner on 2026-11-12 (no mockup).",
     "placeholders": {
       "name": {}
     }
   },
   "inviteNext": "التالي",
   "@inviteNext": {
-    "description": "Provisional: not in a mockup."
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
   },
   "inviteDone": "تم",
   "@inviteDone": {
@@ -1991,26 +1991,26 @@
   },
   "inviteNoWhatsApp": "تعذّر فتح واتساب. انسخ الرسالة وأرسلها بنفسك.",
   "@inviteNoWhatsApp": {
-    "description": "Provisional: not in a mockup."
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
   },
   "inviteNewCode": "رمز دعوة جديد",
   "@inviteNewCode": {
-    "description": "Provisional: not in a mockup."
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
   },
   "inviteNewTeacherCode": "رمز دعوة جديد للأستاذ",
   "@inviteNewTeacherCode": {
-    "description": "Provisional: not in a mockup."
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
   },
   "studentReplayed": "أُضيف {name} من قبل",
   "@studentReplayed": {
-    "description": "Provisional: not in a mockup.",
+    "description": "Approved by the owner on 2026-11-12 (no mockup).",
     "placeholders": {
       "name": {}
     }
   },
   "studentReplayedBody": "حُفظ الطالب في محاولة سابقة. أنشئ رمز دعوة جديدًا لولي الأمر من صفحة الطلاب إن احتاجه.",
   "@studentReplayedBody": {
-    "description": "Provisional: not in a mockup."
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
   },
   "mosqueStudentsTitle": "طلاب المسجد",
   "@mosqueStudentsTitle": {
@@ -2034,103 +2034,103 @@
   },
   "studentsNoMatch": "لا طالب بهذا الاسم",
   "@studentsNoMatch": {
-    "description": "Provisional: not in a mockup."
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
   },
   "studentInactive": "موقوف",
   "@studentInactive": {
-    "description": "Provisional: not in a mockup."
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
   },
   "studentNoCircle": "بلا حلقة",
   "@studentNoCircle": {
-    "description": "Provisional: not in a mockup."
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
   },
   "studentsLoadFailed": "لم نتمكن من تحميل طلاب المسجد.",
   "@studentsLoadFailed": {
-    "description": "Provisional: not in a mockup."
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
   },
   "studentActionRecord": "سجل الطالب",
   "@studentActionRecord": {
-    "description": "Provisional: not in a mockup."
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
   },
   "studentActionInvite": "رمز دعوة لولي الأمر",
   "@studentActionInvite": {
-    "description": "Provisional: not in a mockup."
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
   },
   "studentActionTransfer": "رمز نقل إلى مسجد آخر",
   "@studentActionTransfer": {
-    "description": "Provisional: not in a mockup."
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
   },
   "transferTitle": "رمز النقل",
   "@transferTitle": {
-    "description": "Provisional: not in a mockup."
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
   },
   "transferFor": "انقل {name} إلى مسجد آخر",
   "@transferFor": {
-    "description": "Provisional: not in a mockup.",
+    "description": "Approved by the owner on 2026-11-12 (no mockup).",
     "placeholders": {
       "name": {}
     }
   },
   "transferHint": "أعطِ هذا الرمز لمدير المسجد الآخر ليستقبل الطالب.",
   "@transferHint": {
-    "description": "Provisional: not in a mockup."
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
   },
   "transferValidUntil": "صالح حتى {date}",
   "@transferValidUntil": {
-    "description": "Provisional: not in a mockup.",
+    "description": "Approved by the owner on 2026-11-12 (no mockup).",
     "placeholders": {
       "date": {}
     }
   },
   "transferOnce": "لن يظهر هذا الرمز مرة أخرى. إن ضاع، أنشئ رمزًا جديدًا، فيبطل القديم.",
   "@transferOnce": {
-    "description": "Provisional: not in a mockup."
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
   },
   "transferCopy": "نسخ الرمز",
   "@transferCopy": {
-    "description": "Provisional: not in a mockup."
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
   },
   "transferCopied": "نُسخ الرمز",
   "@transferCopied": {
-    "description": "Provisional: not in a mockup."
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
   },
   "receiveTitle": "استقبال طالب",
   "@receiveTitle": {
-    "description": "Provisional: not in a mockup."
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
   },
   "receiveHint": "اكتب رمز النقل الذي أعطاك إياه مدير المسجد الآخر، واختر حلقة الطالب.",
   "@receiveHint": {
-    "description": "Provisional: not in a mockup."
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
   },
   "receiveCodeField": "رمز النقل",
   "@receiveCodeField": {
-    "description": "Provisional: not in a mockup."
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
   },
   "receiveCircleField": "الحلقة",
   "@receiveCircleField": {
-    "description": "Provisional: not in a mockup."
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
   },
   "receiveCircleRequired": "اختر حلقة الطالب",
   "@receiveCircleRequired": {
-    "description": "Provisional: not in a mockup."
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
   },
   "receiveSubmit": "استقبال الطالب",
   "@receiveSubmit": {
-    "description": "Provisional: not in a mockup."
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
   },
   "receiveDone": "انضم {name} إلى المسجد",
   "@receiveDone": {
-    "description": "Provisional: not in a mockup.",
+    "description": "Approved by the owner on 2026-11-12 (no mockup).",
     "placeholders": {
       "name": {}
     }
   },
   "guardianPickTitle": "لمن الرمز؟",
   "@guardianPickTitle": {
-    "description": "Provisional: not in a mockup."
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
   },
   "loadingLabel": "جارٍ التحميل",
   "@loadingLabel": {
-    "description": "Provisional: not in a mockup."
+    "description": "Approved by the owner on 2026-11-12 (no mockup)."
   }
 }
