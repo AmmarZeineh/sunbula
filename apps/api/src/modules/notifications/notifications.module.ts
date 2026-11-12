@@ -13,6 +13,7 @@ import { PrismaDeviceTokenRepository } from './infrastructure/prisma-device-toke
 import { PrismaNotificationDirectory } from './infrastructure/prisma-notification-directory';
 import { PrismaOutbox } from './infrastructure/prisma-outbox';
 import { DevicesController } from './presentation/devices.controller';
+import { OutboxDispatchController } from './presentation/outbox-dispatch.controller';
 
 /**
  * Guardians' push notifications. Global: it binds the NotificationOutbox port that attendance
@@ -21,7 +22,7 @@ import { DevicesController } from './presentation/devices.controller';
 @Global()
 @Module({
   imports: [ScheduleModule.forRoot()],
-  controllers: [DevicesController],
+  controllers: [DevicesController, OutboxDispatchController],
   providers: [
     PrismaOutbox,
     { provide: NOTIFICATION_OUTBOX, useExisting: PrismaOutbox },
