@@ -19,6 +19,11 @@ const schema = z.object({
   FIREBASE_SERVICE_ACCOUNT_JSON: z.string().optional(),
   /** `false` stops the periodic outbox dispatch (tests drive OutboxDispatcher.tick directly). */
   OUTBOX_DISPATCH_ENABLED: z.enum(['true', 'false']).default('true'),
+  /**
+   * Enables POST /internal/outbox/dispatch for an outside scheduler (serverless hosting has no
+   * long-running process for the interval). Unset or empty: the route does not exist.
+   */
+  OUTBOX_DISPATCH_SECRET: z.union([z.literal(''), z.string().min(32)]).optional(),
 });
 
 export interface AppConfig {
@@ -49,6 +54,8 @@ export interface AppConfig {
   readonly firebaseServiceAccountJson: string | null;
   /** Whether this instance dispatches the notification outbox every 10 seconds. */
   readonly outboxDispatchEnabled: boolean;
+  /** The Bearer secret of POST /internal/outbox/dispatch, or null when that route is off. */
+  readonly outboxDispatchSecret: string | null;
   /** NODE_ENV is `production`. */
   readonly isProduction: boolean;
 }
@@ -76,6 +83,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     dbTransactionMaxWaitMs: c.DB_TX_MAX_WAIT_MS,
     firebaseServiceAccountJson: c.FIREBASE_SERVICE_ACCOUNT_JSON || null,
     outboxDispatchEnabled: c.OUTBOX_DISPATCH_ENABLED === 'true',
+    outboxDispatchSecret: c.OUTBOX_DISPATCH_SECRET || null,
     isProduction: c.NODE_ENV === 'production',
   };
 }

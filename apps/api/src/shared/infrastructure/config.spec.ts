@@ -17,8 +17,20 @@ describe('loadConfig', () => {
       dbTransactionMaxWaitMs: 5_000,
       firebaseServiceAccountJson: null,
       outboxDispatchEnabled: true,
+      outboxDispatchSecret: null,
       isProduction: false,
     });
+  });
+
+  it('reads OUTBOX_DISPATCH_SECRET; empty means unset; shorter than 32 characters is refused', () => {
+    const secret = 's'.repeat(32);
+    expect(loadConfig({ ...valid, OUTBOX_DISPATCH_SECRET: secret }).outboxDispatchSecret).toBe(
+      secret,
+    );
+    expect(loadConfig({ ...valid, OUTBOX_DISPATCH_SECRET: '' }).outboxDispatchSecret).toBeNull();
+    expect(() => loadConfig({ ...valid, OUTBOX_DISPATCH_SECRET: 's'.repeat(31) })).toThrow(
+      /OUTBOX_DISPATCH_SECRET/,
+    );
   });
 
   it('isProduction only for NODE_ENV=production', () => {
