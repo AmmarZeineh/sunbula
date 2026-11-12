@@ -243,3 +243,5 @@ out or hit a deadlock; nothing was written, so the request may simply be retried
 
 One server with Docker Compose: Caddy (HTTPS, the admin dashboard) in front of the API and
 Postgres. The whole procedure, backups included, is in [`docs/deploy.md`](../../docs/deploy.md).
+The free setup (Render + Supabase, `render.yaml`) is in
+[`docs/deploy-render.md`](../../docs/deploy-render.md).

@@ -1,5 +1,8 @@
 # Production deployment
 
+The one-server setup (Oracle Cloud or Hetzner). For the free setup without a card (Render +
+Supabase), see [`deploy-render.md`](deploy-render.md).
+
 Everything runs on one server with Docker Compose (`deploy/docker-compose.prod.yml`):
 
 ```
