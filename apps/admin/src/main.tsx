@@ -1,3 +1,5 @@
+// Must stay first: configures zod before any schema is built.
+import './core/api/zod-config';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router';
