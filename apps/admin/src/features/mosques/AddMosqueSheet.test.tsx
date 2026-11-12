@@ -1,7 +1,7 @@
 import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { delay, http, HttpResponse } from 'msw';
-import { apiError, invite, mosque, signedInHandlers } from '../../test/fixtures';
+import { apiError, invite, mosque, shownPhone, signedInHandlers } from '../../test/fixtures';
 import { renderApp } from '../../test/render';
 import { API, server } from '../../test/server';
 
@@ -53,7 +53,7 @@ describe('AddMosqueSheet', () => {
       managerPhone: '0944555777',
     });
     expect(
-      within(sheet).getByText('أرسل رمز الدعوة إلى يوسف العلي (٠٩٤٤ ٥٥٥ ٧٧٧)'),
+      within(sheet).getByText(`أرسل رمز الدعوة إلى يوسف العلي (${shownPhone('0944 555 777')})`),
     ).toBeInTheDocument();
     expect(within(sheet).getByText('K7M-42Q')).toBeInTheDocument();
     expect(within(sheet).getByRole('link', { name: 'إرسال عبر واتساب' })).toHaveAttribute(

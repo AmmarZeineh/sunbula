@@ -1,3 +1,4 @@
+import { shownPhone } from '../../test/fixtures';
 import { formatPhone, normalizePhone, phoneMatches } from './phone';
 
 describe('normalizePhone', () => {
@@ -15,12 +16,16 @@ describe('normalizePhone', () => {
 });
 
 describe('formatPhone', () => {
-  it('a Syrian number reads as the local number in Arabic digits', () => {
-    expect(formatPhone('+963944123456')).toBe('٠٩٤٤ ١٢٣ ٤٥٦');
+  it('a Syrian number reads as people write it, like the phone app', () => {
+    expect(formatPhone('+963944123456')).toBe(shownPhone('0944 123 456'));
   });
 
   it('another country keeps its international form', () => {
-    expect(formatPhone('+4915112345678')).toBe('+٤٩١٥١١٢٣٤٥٦٧٨');
+    expect(formatPhone('+4915112345678')).toBe(shownPhone('+4915112345678'));
+  });
+
+  it('is isolated left to right, so Arabic text around it cannot reverse its groups', () => {
+    expect(formatPhone('+963944123456')).toMatch(/^\u2066.*\u2069$/);
   });
 });
 

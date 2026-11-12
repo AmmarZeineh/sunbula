@@ -2,6 +2,9 @@ import type { IssuedInviteResponse, MosqueResponse } from 'contracts';
 import { http, HttpResponse } from 'msw';
 import { API } from './server';
 
+/** A phone as the dashboard shows it: Latin digits, isolated left to right (like the app). */
+export const shownPhone = (text: string) => `\u2066${text}\u2069`;
+
 export const adminMe = {
   accountId: '0198f000-0000-7000-8000-000000000001',
   phone: '+963944000001',

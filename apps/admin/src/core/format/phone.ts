@@ -13,8 +13,6 @@ export function normalizePhone(input: string): string {
 }
 
 const SYRIA = '+963';
-const toArabicDigits = (s: string) =>
-  s.replace(/[0-9]/g, (d) => String.fromCharCode(ARABIC_INDIC_ZERO + Number(d)));
 
 /** The local form of a Syrian E.164 number ("0944123456"); null for any other country. */
 function syrianLocal(e164: string): string | null {
@@ -22,15 +20,18 @@ function syrianLocal(e164: string): string | null {
 }
 
 /**
- * An E.164 number as the admin reads it: "٠٩٤٤ ١٢٣ ٤٥٦" in Syria, else international. In Arabic
- * text the groups read right to left, ٠٩٤٤ first, like the approved mockups (measured in Chrome).
+ * A left-to-right isolate: in Arabic text a bare "0944 123 456" shows its groups reversed
+ * (measured in Chrome). Latin digits inside the isolate read in order.
  */
+const isolate = (text: string) => `\u2066${text}\u2069`;
+
+/** An E.164 number as people write it, like the phone app: "0944 123 456" in Syria. */
 export function formatPhone(e164: string): string {
   const local = syrianLocal(e164);
   if (local?.length === 10) {
-    return toArabicDigits(`${local.slice(0, 4)} ${local.slice(4, 7)} ${local.slice(7)}`);
+    return isolate(`${local.slice(0, 4)} ${local.slice(4, 7)} ${local.slice(7)}`);
   }
-  return toArabicDigits(e164);
+  return isolate(e164);
 }
 
 /** Whether a search the admin typed (any digits, any spacing) is part of this number. */
