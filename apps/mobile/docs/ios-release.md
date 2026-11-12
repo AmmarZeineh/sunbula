@@ -85,7 +85,7 @@ The app uses only HTTPS through the system's networking, which is exempt encrypt
 | --- | --- |
 | Name, subtitle, description, keywords | In Arabic. The owner writes or approves them. |
 | Category | Education. |
-| Screenshots | 6.9" iPhone (1320 × 2868) is required. The app also targets iPad (`TARGETED_DEVICE_FAMILY = "1,2"`), so a 13" iPad set is required too, unless the app is made iPhone-only first. That choice is the owner's. |
+| Screenshots | 6.9" iPhone (1320 × 2868). The app is iPhone-only (`TARGETED_DEVICE_FAMILY = 1`, owner, 2026-11-12), so no iPad set is needed; iPads run it as an iPhone app. |
 | Privacy policy URL | Required. The app stores phone numbers and names, and children's recitation records. |
 | App Privacy | Declare contact info (phone number, name) and user content (recitation records), linked to the user and not used for tracking. |
 | Age rating | Questionnaire in App Store Connect; the app has no user-generated public content. |
