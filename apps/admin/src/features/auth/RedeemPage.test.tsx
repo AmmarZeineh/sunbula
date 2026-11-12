@@ -7,11 +7,11 @@ import { API, server } from '../../test/server';
 
 const landing = { path: '/mosques', element: <p>صفحة المساجد</p> };
 
-async function redeem() {
+async function redeem(password = 'long-enough') {
   const user = userEvent.setup();
   await user.type(await screen.findByLabelText('رقم الهاتف'), '0944 000 003');
   await user.type(screen.getByLabelText('رمز الدعوة'), 'K7M42Q');
-  await user.type(screen.getByLabelText('كلمة مرور جديدة'), 'short');
+  await user.type(screen.getByLabelText('كلمة مرور جديدة'), password);
   await user.click(screen.getByRole('button', { name: 'متابعة' }));
 }
 
@@ -35,13 +35,12 @@ describe('RedeemPage', () => {
     renderApp('/redeem', { extraRoutes: [landing] });
     await redeem();
     expect(await screen.findByText('صفحة المساجد')).toBeInTheDocument();
-    expect(sent).toEqual({ phone: '0944000003', code: 'K7M42Q', password: 'short' });
+    expect(sent).toEqual({ phone: '0944000003', code: 'K7M42Q', password: 'long-enough' });
   });
 
-  it('a short password shows under the password field', async () => {
-    server.use(http.post(`${API}/auth/redeem`, () => apiError(400, 'PASSWORD_TOO_SHORT')));
+  it('a short password shows under the password field, without asking the API', async () => {
     renderApp('/redeem');
-    await redeem();
+    await redeem('short');
     expect(await screen.findByText('كلمة المرور ٨ أحرف على الأقل.')).toBeInTheDocument();
     expect(screen.getByLabelText('كلمة مرور جديدة')).toHaveAttribute('aria-invalid', 'true');
   });
@@ -52,5 +51,14 @@ describe('RedeemPage', () => {
     await redeem();
     expect(await screen.findByText('انتهت صلاحية الدعوة. اطلب دعوة جديدة.')).toBeInTheDocument();
     expect(screen.getByLabelText('رمز الدعوة')).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('empty fields are caught before sending', async () => {
+    const user = userEvent.setup();
+    renderApp('/redeem');
+    await user.click(await screen.findByRole('button', { name: 'متابعة' }));
+    expect(screen.getByLabelText('رقم الهاتف')).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByLabelText('رمز الدعوة')).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByLabelText('كلمة مرور جديدة')).toHaveAttribute('aria-invalid', 'true');
   });
 });

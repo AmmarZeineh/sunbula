@@ -12,7 +12,13 @@ import { useAuthForm } from './useAuthForm';
 export function SignInPage() {
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
-  const form = useAuthForm(() => login({ phone: normalizePhone(phone), password }));
+  const form = useAuthForm(
+    () => login({ phone: normalizePhone(phone), password }),
+    () => ({
+      phone: normalizePhone(phone) ? undefined : ar.errors.INVALID_PHONE,
+      password: password ? undefined : ar.auth.passwordMissing,
+    }),
+  );
 
   return (
     <AuthLayout title={ar.auth.signInTitle} hint={ar.auth.signInHint}>
