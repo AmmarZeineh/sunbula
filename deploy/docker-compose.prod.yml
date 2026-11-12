@@ -3,7 +3,6 @@
 # Configuration and secrets live in deploy/.env (copy deploy/.env.example); never commit it.
 #
 # Only Caddy publishes ports. Postgres and the API are reachable on the internal network only.
-# Run ONE API instance: the auth rate-limit counters live in memory (apps/api/README.md).
 name: sunbula-prod
 
 services:

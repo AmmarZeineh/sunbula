@@ -1,7 +1,7 @@
 # Production deployment
 
-The one-server setup (Oracle Cloud or Hetzner). For the free setup without a card (Render +
-Supabase), see [`deploy-render.md`](deploy-render.md).
+The one-server setup (Oracle Cloud or Hetzner). For the free setup without a card (Vercel +
+Supabase), see [`deploy-vercel.md`](deploy-vercel.md).
 
 Everything runs on one server with Docker Compose (`deploy/docker-compose.prod.yml`):
 
@@ -14,9 +14,8 @@ browser ───┘   (Let's Encrypt)     └─ /*      → admin dashboard (s
 - **caddy** is the only container with open ports (80, 443). It gets and renews the HTTPS
   certificate itself, serves the dashboard with a strict Content-Security-Policy, and forwards
   `/api/*` to the API, so the dashboard and the API share one origin (no CORS).
-- **api** runs migrations first (the `migrate` one-off container), then serves. It must stay a
-  single instance and must stay running: the push notification outbox and scheduled jobs run
-  inside it, and the login rate limits are counted in its memory.
+- **api** runs migrations first (the `migrate` one-off container), then serves. It must stay
+  running: it delivers the push notification outbox every 10 seconds.
 - **postgres** keeps its data in the `pgdata` Docker volume; `deploy/scripts/backup.sh` dumps it
   nightly.
 

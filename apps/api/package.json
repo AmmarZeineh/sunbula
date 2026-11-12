@@ -2,6 +2,9 @@
   "name": "api",
   "version": "0.0.0",
   "private": true,
+  "engines": {
+    "node": "26.x"
+  },
   "scripts": {
     "build": "pnpm --filter contracts build && tsc -p tsconfig.build.json",
     "start": "node dist/src/main.js",
