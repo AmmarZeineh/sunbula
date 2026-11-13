@@ -41,7 +41,7 @@ In your Supabase project → **Connect** → **Direct (Connection string)**:
 1. **Transaction pooler** (port **6543**). Copy it, put your database password in place of
    `[YOUR-PASSWORD]`, and add `?pgbouncer=true&connection_limit=3`:
    ```
-   postgresql://postgres.xxxx:PASSWORD@aws-…-eu-central-1.pooler.supabase.com:6543/postgres?pgbouncer=true&connection_limit=3
+   postgresql://postgres.xxxx:PASSWORD@aws-…-eu-west-3.pooler.supabase.com:6543/postgres?pgbouncer=true&connection_limit=3
    ```
    This is **`DATABASE_URL`**.
 2. **Session pooler** (port **5432**), with your password, plus `?sslmode=require`. This is
@@ -74,9 +74,9 @@ Both contain the database password: never paste them in chats, screenshots or th
    (48). Keep `JWT_SECRET` and `INVITE_PEPPER` in your password manager and never change them:
    changing `JWT_SECRET` signs everyone out, changing `INVITE_PEPPER` breaks open invite codes.
 5. **Deploy.** The build compiles the API and applies the database migrations.
-6. The function runs in Frankfurt (`"regions": ["fra1"]` in `apps/api/vercel.json`), next to a
-   Supabase project in Central EU (Frankfurt). If your Supabase project is elsewhere, change that
-   region to the nearest one: every request makes several database round trips.
+6. The function runs in Paris (`"regions": ["cdg1"]` in `apps/api/vercel.json`), next to the
+   Supabase project (West EU, Paris, `eu-west-3`). If the database ever moves, move the function
+   to the nearest Vercel region too: every request makes several database round trips.
 7. Note the production address on the project page (`https://sunbula-api.vercel.app` unless the
    name was taken) and open `https://<api address>/api/v1/health` → `{"status":"ok"}`.
 
