@@ -4,6 +4,7 @@ import '../../../core/design/feedback/arch_veil.dart';
 import '../../../core/design/feedback/field_error.dart';
 import '../../../core/design/feedback/sunbula_snackbar.dart';
 import '../../../core/design/tokens.dart';
+import '../../../core/design/widgets/form_layout.dart';
 import '../../../core/design/widgets/primary_button.dart';
 import '../../../core/design/widgets/sunbula_text_field.dart';
 import '../../../core/validation/field_check.dart';
@@ -12,7 +13,6 @@ import '../../../core/validation/validators.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../auth/domain/auth_error.dart';
 import '../../auth/presentation/auth_error_message.dart';
-import '../../../core/design/widgets/form_layout.dart';
 
 /// Changing the password: the current one, the new one twice. A wrong
 /// current password marks its field; on success it says so and goes back
@@ -58,6 +58,10 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
   }
 
   Future<void> _save() async {
+    // A second tap before the veil's first frame: already saving.
+    if (ArchVeil.isUp(context)) {
+      return;
+    }
     final failures = [
       _currentCheck.submit(),
       _nextCheck.submit(),

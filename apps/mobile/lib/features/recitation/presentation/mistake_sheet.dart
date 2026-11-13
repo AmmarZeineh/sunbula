@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/design/tokens.dart';
+import '../../../core/design/widgets/sheet_chrome.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../mushaf/domain/mistake_mark.dart';
 import '../../mushaf/presentation/renderer/mistake_colors.dart';
 import 'recitation_labels.dart';
-import 'sheet_chrome.dart';
 
 /// The sheet that opens when the teacher taps a word: the word large, where
 /// it is, the six mistake types (the word's current one lit) and, for a

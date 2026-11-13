@@ -6,10 +6,18 @@ import '../../../core/design/feedback/shimmer.dart';
 import '../../../core/design/feedback/shimmer_layouts.dart';
 import '../../../core/design/feedback/sunbula_snackbar.dart';
 import '../../../core/design/icons.dart';
+import '../../../core/design/motion/animated_text_style.dart';
+import '../../../core/design/motion/entrance.dart';
+import '../../../core/design/motion/sunbula_motion.dart';
+import '../../../core/design/motion/sunbula_switcher.dart';
+import '../../../core/design/navigation/open_once.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets/arched_header.dart';
 import '../../../core/design/widgets/empty_state.dart';
+import '../../../core/design/widgets/lifted_card.dart';
 import '../../../core/design/widgets/offline_pill.dart';
+import '../../../core/design/widgets/raised_by.dart';
+import '../../../core/design/widgets/sheet_chrome.dart';
 import '../../../core/format/arabic_format.dart';
 import '../../../core/sync/connectivity_watcher.dart';
 import '../../../core/sync/outbox_repository.dart';
@@ -21,10 +29,15 @@ import 'attendance_step_view.dart';
 import 'class_session_bloc.dart';
 import 'end_session_card.dart';
 import 'recitation_queue_view.dart';
+import 'reopen_session_sheet.dart';
 import 'session_summary_screen.dart';
 
 /// The teacher's home: today's class in two steps, attendance then the
 /// recitation queue, with the card that ends the session.
+///
+/// "Done" on the summary ends the class (owner, 2026-11-13): both steps are
+/// then read-only, and the card offers the summary and opening the class
+/// again instead.
 ///
 /// [onStartRecitation] opens a student's recitation; null disables the
 /// buttons until that screen exists. [bloc] is for tests; the app builds its
@@ -103,36 +116,48 @@ class _ClassSessionView extends StatelessWidget {
         context.read<ClassSessionBloc>().add(const SaveFailureShown());
       },
       child: BlocBuilder<ClassSessionBloc, ClassSessionState>(
-        builder: (context, state) => switch (state) {
-          ClassSessionLoading() => ListView(
-            padding: EdgeInsets.zero,
-            physics: const NeverScrollableScrollPhysics(),
-            children: [
-              ArchedHeader(title: circleName, trailing: headerTrailing),
-              const Shimmer(
-                child: Column(children: [ShimmerLiftedCard(), ShimmerRows()]),
-              ),
-            ],
-          ),
-          ClassSessionUnavailable() => _Message(
-            circleName: circleName,
-            headerTrailing: headerTrailing,
-            message: AppLocalizations.of(context).classNoRoster,
-          ),
-          ClassSessionReady(:final session) when session.students.isEmpty =>
-            _Message(
+        // The placeholder gives way to the class with a short cross-fade;
+        // the keys keep a rebuild of the same kind of state in place.
+        builder: (context, state) => SunbulaSwitcher(
+          child: switch (state) {
+            ClassSessionLoading() => ListView(
+              key: const ValueKey('loading'),
+              padding: EdgeInsets.zero,
+              physics: const NeverScrollableScrollPhysics(),
+              children: [
+                ArchedHeader(title: circleName, trailing: headerTrailing),
+                const Shimmer(
+                  child: Column(children: [ShimmerLiftedCard(), ShimmerRows()]),
+                ),
+              ],
+            ),
+            ClassSessionUnavailable() => _Message(
+              key: const ValueKey('unavailable'),
               circleName: circleName,
               headerTrailing: headerTrailing,
-              subtitle: formatDate(session.date),
-              message: AppLocalizations.of(context).classNoStudents,
+              message: AppLocalizations.of(context).classNoRoster,
             ),
-          final ClassSessionReady ready => _Ready(
-            state: ready,
-            circleName: circleName,
-            headerTrailing: headerTrailing,
-            onStartRecitation: onStartRecitation,
-          ),
-        },
+            ClassSessionReady(:final session) when session.students.isEmpty =>
+              _Message(
+                key: const ValueKey('empty'),
+                circleName: circleName,
+                headerTrailing: headerTrailing,
+                subtitle: formatDate(session.date),
+                message: AppLocalizations.of(context).classNoStudents,
+              ),
+            // The rows arrive one after the other the first time the class
+            // shows, not when it changes.
+            final ClassSessionReady ready => EntranceScope(
+              key: const ValueKey('ready'),
+              child: _Ready(
+                state: ready,
+                circleName: circleName,
+                headerTrailing: headerTrailing,
+                onStartRecitation: onStartRecitation,
+              ),
+            ),
+          },
+        ),
       ),
     );
   }
@@ -140,6 +165,7 @@ class _ClassSessionView extends StatelessWidget {
 
 class _Message extends StatelessWidget {
   const _Message({
+    super.key,
     required this.circleName,
     this.headerTrailing,
     required this.message,
@@ -229,11 +255,13 @@ class _Ready extends StatelessWidget {
                         Expanded(
                           child: _StepTab(
                             label: l10n.classStepRecitation,
+                            // Out of everyone who took part, so it never
+                            // reads more recited than there are.
                             value: session.recited.isEmpty
                                 ? l10n.classStepNotStarted
                                 : l10n.classMarkedOf(
                                     formatInt(session.recited.length),
-                                    formatInt(session.queue.length),
+                                    formatInt(session.recitationTotal),
                                   ),
                             current: state.step == ClassStep.recitation,
                             onTap: () => bloc.add(
@@ -245,19 +273,35 @@ class _Ready extends StatelessWidget {
                     ),
                   ],
                 ),
-                switch (state.step) {
-                  ClassStep.attendance => AttendanceStepView(
-                    session: session,
-                    onMark: (id, status) =>
-                        bloc.add(AttendanceMarked(id, status)),
-                    onAllPresent: () => bloc.add(const AllMarkedPresent()),
+                // The steps cross-fade, the new one moving in a little. Each
+                // starts with a card lifted over the header, so the switcher
+                // is raised by the same amount, and the steps padded back
+                // down: the lifted part stays inside the switcher's box,
+                // where it is still tapped, and nothing moves at rest.
+                RaisedBy(
+                  overlap: LiftedCard.overlap,
+                  child: SunbulaSwitcher(
+                    motion: SwitchMotion.shift,
+                    child: Padding(
+                      key: ValueKey(state.step),
+                      padding: const EdgeInsets.only(top: LiftedCard.overlap),
+                      child: switch (state.step) {
+                        ClassStep.attendance => AttendanceStepView(
+                          session: session,
+                          onMark: (id, status) =>
+                              bloc.add(AttendanceMarked(id, status)),
+                          onAllPresent: () =>
+                              bloc.add(const AllMarkedPresent()),
+                        ),
+                        ClassStep.recitation => RecitationQueueView(
+                          session: session,
+                          mushaf: state.mushaf,
+                          onStartRecitation: onStartRecitation,
+                        ),
+                      },
+                    ),
                   ),
-                  ClassStep.recitation => RecitationQueueView(
-                    session: session,
-                    mushaf: state.mushaf,
-                    onStartRecitation: onStartRecitation,
-                  ),
-                },
+                ),
                 SizedBox(
                   height: card == null ? bottomInset + SunbulaSpace.lg : 0,
                 ),
@@ -265,62 +309,113 @@ class _Ready extends StatelessWidget {
             ),
           ),
         ),
-        if (card != null)
-          Padding(
-            padding: EdgeInsets.fromLTRB(
-              SunbulaSpace.md,
-              SunbulaSpace.sm,
-              SunbulaSpace.md,
-              bottomInset + SunbulaSpace.sm,
-            ),
-            child: card,
+        // The card rises from below when it appears and cross-fades when it
+        // becomes another card; the list above gives it room smoothly.
+        AnimatedSize(
+          duration: SunbulaMotion.of(context, SunbulaMotion.base),
+          curve: SunbulaMotion.standard,
+          alignment: Alignment.topCenter,
+          child: SunbulaSwitcher(
+            motion: SwitchMotion.rise,
+            child: card == null
+                ? const SizedBox(
+                    key: ValueKey('no-card'),
+                    width: double.infinity,
+                  )
+                : Padding(
+                    key: ValueKey(card.kind),
+                    padding: EdgeInsets.fromLTRB(
+                      SunbulaSpace.md,
+                      SunbulaSpace.sm,
+                      SunbulaSpace.md,
+                      bottomInset + SunbulaSpace.sm,
+                    ),
+                    child: card.widget,
+                  ),
           ),
+        ),
       ],
     );
   }
 
-  /// The card above the tab bar: ending the session as soon as someone has
-  /// recited, otherwise the way on to recitation once attendance is done.
-  Widget? _card(
+  /// The card above the tab bar: what an ended class offers; ending the
+  /// session as soon as someone has recited; otherwise the way on to
+  /// recitation once attendance is done.
+  ({String kind, Widget widget})? _card(
     BuildContext context,
     AppLocalizations l10n,
     ClassSessionBloc bloc,
   ) {
     final session = state.session;
+    if (session.ended) {
+      return (
+        kind: 'ended',
+        widget: SessionEndedCard(
+          onViewSummary: () => _openSummary(context, bloc),
+          onReopen: () => _reopen(context, bloc),
+        ),
+      );
+    }
     if (session.canEnd) {
-      return EndSessionCard(
-        notRecitedCount: session.notRecited.length,
-        onEnd: () => _end(context, bloc),
+      return (
+        kind: 'end',
+        widget: EndSessionCard(
+          notRecitedCount: session.notRecited.length,
+          onEnd: () => _openSummary(context, bloc),
+        ),
       );
     }
     if (state.step == ClassStep.attendance && session.attendanceComplete) {
       final count = session.queue.length;
-      return SessionActionCard(
-        title: l10n.classReadyToRecite,
-        detail: l10n.classQueueCount(count, formatInt(count)),
-        actionLabel: l10n.classStartRecitationStep,
-        onAction: () => bloc.add(const ClassStepChosen(ClassStep.recitation)),
+      return (
+        kind: 'ready',
+        widget: SessionActionCard(
+          title: l10n.classReadyToRecite,
+          detail: l10n.classQueueCount(count, formatInt(count)),
+          actionLabel: l10n.classStartRecitationStep,
+          onAction: () => bloc.add(const ClassStepChosen(ClassStep.recitation)),
+        ),
       );
     }
     return null;
   }
 
-  Future<void> _end(BuildContext context, ClassSessionBloc bloc) async {
-    final backToRecitation = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
-        builder: (_) => SessionSummaryScreen(
-          session: state.session,
-          circleName: circleName,
-        ),
+  /// Opens the summary. From an open class, "done" there ends it; from an
+  /// ended one the summary is only looked at.
+  Future<void> _openSummary(BuildContext context, ClassSessionBloc bloc) async {
+    final session = state.session;
+    final result = await pushPage<SummaryResult>(
+      context,
+      (_) => SessionSummaryScreen(
+        session: session,
+        circleName: circleName,
+        ended: session.ended,
       ),
     );
-    if (backToRecitation ?? false) {
-      bloc.add(const ClassStepChosen(ClassStep.recitation));
+    switch (result) {
+      case SummaryResult.done:
+        bloc.add(const SessionEnded());
+      case SummaryResult.backToRecitation:
+        bloc.add(const ClassStepChosen(ClassStep.recitation));
+      case null:
+        break;
+    }
+  }
+
+  /// Opens the ended class again, once the teacher confirms.
+  Future<void> _reopen(BuildContext context, ClassSessionBloc bloc) async {
+    final confirmed = await showSunbulaSheet<bool>(
+      context,
+      builder: (_) => const ReopenSessionSheet(),
+    );
+    if (confirmed ?? false) {
+      bloc.add(const SessionReopened());
     }
   }
 }
 
-/// One of the header's two steps, tappable; the current one is lit.
+/// One of the header's two steps, tappable; the current one is lit, its
+/// colors changing as it is chosen.
 class _StepTab extends StatelessWidget {
   const _StepTab({
     required this.label,
@@ -342,7 +437,9 @@ class _StepTab extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(SunbulaRadius.tile),
-        child: DecoratedBox(
+        child: AnimatedContainer(
+          duration: SunbulaMotion.of(context, SunbulaMotion.fast),
+          curve: SunbulaMotion.enter,
           decoration: BoxDecoration(
             color: current
                 ? SunbulaColors.ivory
@@ -354,8 +451,7 @@ class _StepTab extends StatelessWidget {
             child: Row(
               children: [
                 Expanded(
-                  child: Text(
-                    label,
+                  child: AnimatedTextStyle(
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: SunbulaType.label.copyWith(
@@ -365,14 +461,14 @@ class _StepTab extends StatelessWidget {
                           ? SunbulaColors.night
                           : SunbulaColors.ivory.withValues(alpha: 0.75),
                     ),
+                    child: Text(label),
                   ),
                 ),
                 // Laid out first, whole; only a value wider than the step
                 // shrinks, so the label keeps what is left.
                 FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: Text(
-                    value,
+                  child: AnimatedTextStyle(
                     maxLines: 1,
                     style: SunbulaType.label.copyWith(
                       fontSize: 12,
@@ -381,6 +477,7 @@ class _StepTab extends StatelessWidget {
                           ? SunbulaColors.emerald
                           : SunbulaColors.gold,
                     ),
+                    child: Text(value),
                   ),
                 ),
               ],

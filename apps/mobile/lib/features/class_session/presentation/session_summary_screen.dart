@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/design/icons.dart';
+import '../../../core/design/motion/count_up.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets/arched_header.dart';
 import '../../../core/design/widgets/primary_button.dart';
@@ -8,20 +9,36 @@ import '../../../core/format/arabic_format.dart';
 import '../../../l10n/app_localizations.dart';
 import '../domain/class_session.dart';
 
+/// How the teacher left the summary opened from "end session".
+enum SummaryResult {
+  /// "تم": the class is over.
+  done,
+
+  /// "العودة إلى التسميع": not over yet.
+  backToRecitation,
+}
+
 /// What ending the session shows (`end-session.html`): who came, who recited,
-/// who did not, the pages, and whether it has been sent. Nothing is locked by
-/// ending.
+/// who did not, the pages, and whether it has been sent.
 ///
-/// It pops with true for "back to recitation" and with nothing for "done".
+/// Opened from "end session" it pops with [SummaryResult.done] for "done",
+/// which is what ends the class (owner, 2026-11-13), and with
+/// [SummaryResult.backToRecitation] for the way back; leaving it any other
+/// way ends nothing. Opened for a class that is [ended] already, it only
+/// shows: one button, which closes it.
 class SessionSummaryScreen extends StatelessWidget {
   const SessionSummaryScreen({
     super.key,
     required this.session,
     required this.circleName,
+    this.ended = false,
   });
 
   final ClassSession session;
   final String circleName;
+
+  /// The class is ended already: the summary is only looked at.
+  final bool ended;
 
   @override
   Widget build(BuildContext context) {
@@ -110,26 +127,31 @@ class SessionSummaryScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: SunbulaSpace.lg),
                 PrimaryButton(
-                  label: l10n.summaryDone,
+                  label: ended ? l10n.feedbackClose : l10n.summaryDone,
                   tone: PrimaryButtonTone.night,
                   expanded: true,
-                  onPressed: () => Navigator.of(context).pop(),
+                  onPressed: () => Navigator.of(
+                    context,
+                  ).pop(ended ? null : SummaryResult.done),
                 ),
                 const SizedBox(height: SunbulaSpace.sm),
-                TextButton(
-                  onPressed: () => Navigator.of(context).pop(true),
-                  style: TextButton.styleFrom(
-                    foregroundColor: SunbulaColors.emerald,
-                    textStyle: SunbulaType.label,
-                    padding: const EdgeInsets.all(SunbulaSpace.md),
-                    minimumSize: const Size.fromHeight(48),
+                if (!ended)
+                  TextButton(
+                    onPressed: () => Navigator.of(
+                      context,
+                    ).pop(SummaryResult.backToRecitation),
+                    style: TextButton.styleFrom(
+                      foregroundColor: SunbulaColors.emerald,
+                      textStyle: SunbulaType.label,
+                      padding: const EdgeInsets.all(SunbulaSpace.md),
+                      minimumSize: const Size.fromHeight(48),
+                    ),
+                    child: Text(
+                      l10n.summaryBackToRecitation,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
-                  child: Text(
-                    l10n.summaryBackToRecitation,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
                 SizedBox(
                   height:
                       MediaQuery.paddingOf(context).bottom + SunbulaSpace.lg,
@@ -162,12 +184,12 @@ class _Tile extends StatelessWidget {
         padding: const EdgeInsets.all(10),
         child: Column(
           children: [
-            Text(
-              formatInt(value),
+            CountUp(
+              value: value,
+              format: formatInt,
               style: SunbulaType.number.copyWith(
                 color: warn ? SunbulaColors.rose : SunbulaColors.night,
               ),
-              maxLines: 1,
             ),
             Text(
               label,

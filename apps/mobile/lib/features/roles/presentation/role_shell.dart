@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../app/di.dart';
+import '../../../core/design/motion/fade_indexed_stack.dart';
+import '../../../core/design/navigation/open_once.dart';
 import '../../../core/design/widgets/mihrab_tab_bar.dart';
 import '../../../core/time/damascus_clock.dart';
 import '../../../l10n/app_localizations.dart';
@@ -63,7 +65,8 @@ class _RoleShellState extends State<RoleShell> {
     final tabs = roleTabs(l10n, widget.entry.role);
     final shell = Scaffold(
       extendBody: true,
-      body: IndexedStack(
+      // Every tab stays built, with its state; switching cross-fades.
+      body: FadeIndexedStack(
         index: _current,
         children: [
           for (var i = 0; i < tabs.length; i++)
@@ -92,7 +95,7 @@ class _RoleShellState extends State<RoleShell> {
     );
   }
 
-  void _openStudent(String studentId, String name) =>
+  void _openStudent(String studentId, String? name) =>
       widget.onOpenStudent?.call(studentId, name);
 
   Widget _tab(BuildContext context, int index) {
@@ -105,57 +108,51 @@ class _RoleShellState extends State<RoleShell> {
           // Full screen above the shell, like the session summary: a
           // recitation in progress is not a place of the app to return
           // to, so it is a pushed route, not a router location.
-          onStartRecitation: (student) => Navigator.of(context).push<void>(
-            MaterialPageRoute(
-              builder: (_) => RecitationScreen(student: student),
-            ),
+          onStartRecitation: (student) => pushPage<void>(
+            context,
+            (_) => RecitationScreen(student: student),
           ),
         );
       case (AppRole.teacher, false):
         return CircleStudentsTab(
           circleId: entry.scopeId,
           circleName: entry.title,
-          onOpenStudent: (id, name) => widget.onOpenStudent?.call(id, name),
+          onOpenStudent: _openStudent,
         );
       case (AppRole.guardian, true):
         final children = widget.children;
         if (children.length == 1) {
           return ChildScreen(child: children.single, embedded: true);
         }
-        return ChildrenScreen(
-          onOpenChild: (id) => widget.onOpenStudent?.call(id, null),
-        );
+        return ChildrenScreen(onOpenChild: (id) => _openStudent(id, null));
       case (AppRole.guardian, false):
         return const GuardianRecitationsScreen();
       case (AppRole.manager, true):
         return ManagerHomeScreen(
           mosqueId: entry.scopeId,
           mosqueName: entry.title,
-          onOpenCircle: (circle) => Navigator.of(context).push<void>(
-            MaterialPageRoute(
-              builder: (_) => CircleDetailScreen(
-                mosqueId: entry.scopeId,
-                circleId: circle.circleId,
-                circleName: circle.name,
-                summary: circle,
-                onOpenStudent: _openStudent,
-              ),
+          onOpenCircle: (circle) => pushPage<void>(
+            context,
+            (_) => CircleDetailScreen(
+              mosqueId: entry.scopeId,
+              circleId: circle.circleId,
+              circleName: circle.name,
+              summary: circle,
+              onOpenStudent: _openStudent,
             ),
           ),
-          onAddCircle: () => Navigator.of(context).push<void>(
-            MaterialPageRoute(
-              builder: (_) => CircleFormScreen.add(
-                mosqueId: entry.scopeId,
-                mosqueName: entry.title,
-              ),
+          onAddCircle: () => pushPage<void>(
+            context,
+            (_) => CircleFormScreen.add(
+              mosqueId: entry.scopeId,
+              mosqueName: entry.title,
             ),
           ),
-          onOpenAttention: (attention) => Navigator.of(context).push<void>(
-            MaterialPageRoute(
-              builder: (_) => NeedsAttentionScreen(
-                attention: attention,
-                onOpenStudent: _openStudent,
-              ),
+          onOpenAttention: (attention) => pushPage<void>(
+            context,
+            (_) => NeedsAttentionScreen(
+              attention: attention,
+              onOpenStudent: _openStudent,
             ),
           ),
         );

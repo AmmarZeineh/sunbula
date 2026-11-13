@@ -8,6 +8,8 @@ import '../../../core/design/feedback/failure_view.dart';
 import '../../../core/design/feedback/shimmer.dart';
 import '../../../core/design/feedback/shimmer_layouts.dart';
 import '../../../core/design/icons.dart';
+import '../../../core/design/motion/entrance.dart';
+import '../../../core/design/motion/sunbula_switcher.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets/arched_header.dart';
 import '../../../core/design/widgets/empty_state.dart';
@@ -109,85 +111,93 @@ class _View extends StatelessWidget {
             onPressed: () => _thenReload(context, screen.onAddCircle),
           ),
         );
-        return switch (state) {
-          ManagerHomeLoading() => Column(
-            children: [
-              header,
-              const Expanded(
-                child: Shimmer(
-                  child: SingleChildScrollView(
-                    physics: NeverScrollableScrollPhysics(),
-                    child: ShimmerRows(count: 4),
+        return StateSwitcher(
+          kind: state.runtimeType,
+          entrance: state is ManagerHomeReady,
+          child: switch (state) {
+            ManagerHomeLoading() => Column(
+              children: [
+                header,
+                const Expanded(
+                  child: Shimmer(
+                    child: SingleChildScrollView(
+                      physics: NeverScrollableScrollPhysics(),
+                      child: ShimmerRows(count: 4),
+                    ),
                   ),
                 ),
-              ),
-            ],
-          ),
-          ManagerHomeFailed(:final error) => ListView(
-            padding: EdgeInsets.zero,
-            children: [
-              header,
-              FailureView(
-                kind: managerFailureKind(error),
-                message: l10n.managerLoadFailed,
-                onRetry: () => _reload(context),
-              ),
-            ],
-          ),
-          ManagerHomeReady(:final overview, :final attention) =>
-            RefreshIndicator(
-              color: SunbulaColors.emerald,
-              onRefresh: () => _reload(context).catchError((Object _) {}),
-              child: ListView(
-                padding: EdgeInsets.only(
-                  bottom:
-                      MediaQuery.paddingOf(context).bottom + SunbulaSpace.xxl,
-                ),
-                children: [
-                  header,
-                  if (overview.circles.isEmpty)
-                    EmptyState(
-                      icon: SunbulaIcons.circle,
-                      title: l10n.managerNoCircles,
-                      body: l10n.managerNoCirclesBody,
-                      action: OutlineButton(
-                        label: l10n.managerAddCircle,
-                        onPressed: () =>
-                            _thenReload(context, screen.onAddCircle),
-                      ),
-                    )
-                  else ...[
-                    SectionHeader(title: l10n.managerCirclesThisMonth),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: SunbulaSpace.gutter,
-                      ),
-                      child: Column(
-                        children: [
-                          for (final (i, circle)
-                              in overview.circles.indexed) ...[
-                            if (i > 0) const Divider(),
-                            _CircleRow(
-                              circle: circle,
-                              onTap: () => _thenReload(
-                                context,
-                                () => screen.onOpenCircle(circle),
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ],
-                  if (attention != null && !attention.isEmpty)
-                    _AttentionBanner(
-                      attention: attention,
-                      onTap: () => screen.onOpenAttention(attention),
-                    ),
-                ],
-              ),
+              ],
             ),
-        };
+            ManagerHomeFailed(:final error) => ListView(
+              padding: EdgeInsets.zero,
+              children: [
+                header,
+                FailureView(
+                  kind: managerFailureKind(error),
+                  message: l10n.managerLoadFailed,
+                  onRetry: () => _reload(context),
+                ),
+              ],
+            ),
+            ManagerHomeReady(:final overview, :final attention) =>
+              RefreshIndicator(
+                color: SunbulaColors.emerald,
+                onRefresh: () => _reload(context).catchError((Object _) {}),
+                child: ListView(
+                  padding: EdgeInsets.only(
+                    bottom:
+                        MediaQuery.paddingOf(context).bottom + SunbulaSpace.xxl,
+                  ),
+                  children: [
+                    header,
+                    if (overview.circles.isEmpty)
+                      EmptyState(
+                        icon: SunbulaIcons.circle,
+                        title: l10n.managerNoCircles,
+                        body: l10n.managerNoCirclesBody,
+                        action: OutlineButton(
+                          label: l10n.managerAddCircle,
+                          onPressed: () =>
+                              _thenReload(context, screen.onAddCircle),
+                        ),
+                      )
+                    else ...[
+                      SectionHeader(title: l10n.managerCirclesThisMonth),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: SunbulaSpace.gutter,
+                        ),
+                        child: Column(
+                          children: [
+                            for (final (i, circle)
+                                in overview.circles.indexed) ...[
+                              if (i > 0) const Divider(),
+                              EntranceItem(
+                                key: ValueKey(circle.circleId),
+                                index: i,
+                                child: _CircleRow(
+                                  circle: circle,
+                                  onTap: () => _thenReload(
+                                    context,
+                                    () => screen.onOpenCircle(circle),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
+                    if (attention != null && !attention.isEmpty)
+                      _AttentionBanner(
+                        attention: attention,
+                        onTap: () => screen.onOpenAttention(attention),
+                      ),
+                  ],
+                ),
+              ),
+          },
+        );
       },
     );
   }

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:uuid/uuid.dart';
 
+import '../../../core/db/ended_sessions_store.dart';
 import '../../../core/db/offline_cache.dart';
 import '../../../core/domain/local_date.dart';
 import '../../../core/sync/outbox_item.dart';
@@ -18,19 +19,21 @@ import '../domain/class_session_repository.dart';
 import '../domain/recitation_grade.dart';
 import '../domain/student_gender.dart';
 
-/// [ClassSessionRepository] over the [OfflineCache] and the outbox.
+/// [ClassSessionRepository] over the [OfflineCache], the outbox and the
+/// [EndedSessionsStore].
 ///
 /// The day is built from the cache (the roster, the day's sheet, each
 /// student's latest recitations) with the outbox laid over it: a queued
 /// attendance record replaces the cached status (the newest queued one wins,
 /// in queue order), and a queued recitation joins the student's
-/// recitations. It is built again on every write to either, so a record
-/// shows the moment it is saved, offline or not, and stays the same when it
-/// is sent.
+/// recitations. Whether the day was ended comes from the phone alone. It is
+/// built again on every write to any of them, so a record shows the moment
+/// it is saved, offline or not, and stays the same when it is sent.
 class ClassSessionRepositoryImpl implements ClassSessionRepository {
   ClassSessionRepositoryImpl({
     required this._cache,
     required this._outbox,
+    required this._ended,
     required this._account,
     required this._clock,
     required this._mushaf,
@@ -39,6 +42,7 @@ class ClassSessionRepositoryImpl implements ClassSessionRepository {
 
   final OfflineCache _cache;
   final OutboxRepository _outbox;
+  final EndedSessionsStore _ended;
   final SignedInAccount _account;
   final DamascusClock _clock;
 
@@ -98,6 +102,12 @@ class ClassSessionRepositoryImpl implements ClassSessionRepository {
               cacheSeen = true;
               unawaited(rebuild());
             }, onError: controller.addError),
+          )
+          ..add(
+            _ended.watchWrites().listen(
+              (_) => unawaited(rebuild()),
+              onError: controller.addError,
+            ),
           );
       },
       onCancel: () async {
@@ -144,6 +154,29 @@ class ClassSessionRepositoryImpl implements ClassSessionRepository {
     }
   }
 
+  @override
+  Future<void> end(ClassSession session) async {
+    final accountId = _account.id;
+    if (accountId == null) {
+      return;
+    }
+    await _ended.end(
+      accountId,
+      session.circleId,
+      session.date,
+      endedAt: _clock.nowUtc(),
+    );
+  }
+
+  @override
+  Future<void> reopen(ClassSession session) async {
+    final accountId = _account.id;
+    if (accountId == null) {
+      return;
+    }
+    await _ended.reopen(accountId, session.circleId, session.date);
+  }
+
   Future<ClassSession?> _build(String circleId, List<OutboxItem> queued) async {
     final accountId = _account.id;
     if (accountId == null) {
@@ -160,6 +193,7 @@ class ClassSessionRepositoryImpl implements ClassSessionRepository {
         if (s['id'] case final String id) id,
     ];
     final cachedRecitations = await _cache.recitationsOf(accountId, ids);
+    final ended = await _ended.isEnded(accountId, circleId, date);
     final mushaf = await _mushaf;
 
     // The cached status of each student, then the queued ones over it.
@@ -207,6 +241,7 @@ class ClassSessionRepositoryImpl implements ClassSessionRepository {
       circleId: circleId,
       date: date,
       fetchedAt: roster.fetchedAt,
+      ended: ended,
       students: [
         for (final s in roster.value)
           if (s['id'] case final String id)

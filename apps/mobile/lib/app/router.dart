@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/design/feedback/sunbula_snackbar.dart';
+import '../core/design/navigation/open_once.dart';
 import '../features/account/presentation/account_screen.dart';
 import '../features/auth/domain/auth_error.dart';
 import '../features/auth/domain/change_password.dart';
@@ -98,7 +99,8 @@ GoRouter createRouter(AuthBloc bloc, {required Listenable refresh}) => GoRouter(
     GoRoute(
       path: AppRoutes.signIn,
       builder: (context, state) => SignInScreen(
-        onOpenInvite: () => context.push<void>(AppRoutes.invite),
+        onOpenInvite: () async =>
+            openOnce(context, () => context.push<void>(AppRoutes.invite)),
       ),
     ),
     GoRoute(
@@ -242,8 +244,10 @@ class _HomePage extends StatelessWidget {
                 for (final role in profile.roles)
                   if (role is GuardianRole) role,
               ],
-              onOpenStudent: (id, name) =>
-                  context.push<void>(AppRoutes.student(id), extra: name),
+              onOpenStudent: (id, name) => openOnce(
+                context,
+                () => context.push<void>(AppRoutes.student(id), extra: name),
+              ),
             ),
           _ => const LaunchScreen(),
         },

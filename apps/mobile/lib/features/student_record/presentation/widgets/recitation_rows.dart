@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/design/icons.dart';
+import '../../../../core/design/motion/entrance.dart';
 import '../../../../core/design/tokens.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../domain/student_record.dart';
@@ -122,7 +123,8 @@ class _UnsentMark extends StatelessWidget {
   }
 }
 
-/// [rows] between hairlines, in the screen's side margins.
+/// [rows] between hairlines, in the screen's side margins. Under an
+/// `EntranceScope` the first of them arrive one after the other.
 class RecitationRows extends StatelessWidget {
   const RecitationRows({super.key, required this.rows});
 
@@ -136,7 +138,7 @@ class RecitationRows extends StatelessWidget {
         children: [
           for (var i = 0; i < rows.length; i++) ...[
             if (i > 0) const Divider(),
-            rows[i],
+            EntranceItem(index: i, child: rows[i]),
           ],
         ],
       ),

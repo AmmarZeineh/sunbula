@@ -15,6 +15,9 @@ export 'class_session_state.dart';
 
 /// Today's class of one circle: follows what the phone holds, and saves each
 /// attendance mark the moment it is made (no save button; works offline).
+///
+/// Once the class is ended it refuses every mark, whatever the screen
+/// offers, until it is opened again.
 class ClassSessionBloc extends Bloc<ClassSessionEvent, ClassSessionState> {
   ClassSessionBloc({
     required this._repository,
@@ -31,6 +34,8 @@ class ClassSessionBloc extends Bloc<ClassSessionEvent, ClassSessionState> {
     on<ClassSessionStarted>(_onStarted);
     on<AttendanceMarked>(_onMarked);
     on<AllMarkedPresent>(_onAllPresent);
+    on<SessionEnded>((event, emit) => _setEnded(true, emit));
+    on<SessionReopened>((event, emit) => _setEnded(false, emit));
     on<ClassStepChosen>((event, emit) {
       if (state case final ClassSessionReady ready) {
         emit(ready.withStep(event.step));
@@ -61,6 +66,11 @@ class ClassSessionBloc extends Bloc<ClassSessionEvent, ClassSessionState> {
   /// against what the teacher sees, never against a session that is a save
   /// behind (a mark would then be skipped as unchanged, or undone).
   final Map<String, AttendanceStatus> _pending = {};
+
+  /// Ended or reopened here, while the phone's session does not say so yet:
+  /// laid over every session like [_pending], so a mark made right after
+  /// ending is refused at once.
+  bool? _endedPending;
 
   Future<void> _onStarted(
     ClassSessionStarted event,
@@ -130,14 +140,26 @@ class ClassSessionBloc extends Bloc<ClassSessionEvent, ClassSessionState> {
     _latest = phone;
     if (phone == null) {
       _pending.clear();
+      _endedPending = null;
       return const ClassSessionUnavailable();
+    }
+    final current = state;
+    // The day rolled over with the screen open: yesterday's pending marks
+    // and step belong to yesterday's class.
+    final sameDay =
+        current is ClassSessionReady && current.session.date == phone.date;
+    if (!sameDay) {
+      _pending.clear();
+      _endedPending = null;
     }
     // A mark the phone now shows is no longer pending.
     final shown = {for (final s in phone.students) s.id: s.status};
     _pending.removeWhere((id, status) => shown[id] == status);
+    if (_endedPending == phone.ended) {
+      _endedPending = null;
+    }
     final session = _overlaid(phone);
-    final current = state;
-    if (current is ClassSessionReady) {
+    if (current is ClassSessionReady && sameDay) {
       return ClassSessionReady(
         session: session,
         step: current.step,
@@ -153,6 +175,7 @@ class ClassSessionBloc extends Bloc<ClassSessionEvent, ClassSessionState> {
       unsent: _unsent,
       online: _online,
       mushaf: mushaf,
+      saveFailure: current is ClassSessionReady ? current.saveFailure : null,
     );
   }
 
@@ -164,15 +187,14 @@ class ClassSessionBloc extends Bloc<ClassSessionEvent, ClassSessionState> {
     final other => other,
   };
 
-  /// [phone] with the [_pending] marks laid over it.
+  /// [phone] with the [_pending] marks and [_endedPending] laid over it.
   ClassSession _overlaid(ClassSession phone) {
+    final ended = _endedPending ?? phone.ended;
     if (_pending.isEmpty) {
-      return phone;
+      return ended == phone.ended ? phone : phone.copyWith(ended: ended);
     }
-    return ClassSession(
-      circleId: phone.circleId,
-      date: phone.date,
-      fetchedAt: phone.fetchedAt,
+    return phone.copyWith(
+      ended: ended,
       students: [
         for (final s in phone.students)
           if (_pending[s.id] case final status?)
@@ -194,14 +216,25 @@ class ClassSessionBloc extends Bloc<ClassSessionEvent, ClassSessionState> {
   Future<void> _onMarked(
     AttendanceMarked event,
     Emitter<ClassSessionState> emit,
-  ) => _save({event.studentId: event.status}, emit);
+  ) async {
+    final latest = _latest;
+    // Decided against what the teacher sees: an ended class takes no mark,
+    // and a student who has recited today cannot become absent.
+    if (latest == null ||
+        !_overlaid(latest).canMark(event.studentId, event.status)) {
+      return;
+    }
+    await _save({event.studentId: event.status}, emit);
+  }
 
   Future<void> _onAllPresent(
     AllMarkedPresent event,
     Emitter<ClassSessionState> emit,
   ) async {
     final latest = _latest;
-    if (latest == null || state is! ClassSessionReady) {
+    if (latest == null ||
+        state is! ClassSessionReady ||
+        _overlaid(latest).ended) {
       return;
     }
     final marks = {
@@ -256,6 +289,42 @@ class ClassSessionBloc extends Bloc<ClassSessionEvent, ClassSessionState> {
         }
       }
       _report(error, stack, 'while saving attendance');
+      if (state case final ClassSessionReady ready) {
+        final latest = _latest;
+        emit(
+          (latest == null ? ready : ready.withSession(_overlaid(latest)))
+              .withSaveFailure(error),
+        );
+      }
+    }
+  }
+
+  /// Ends the class or opens it again. Shown at once; if the phone cannot
+  /// keep it, the class goes back to what it was and the failure is shown.
+  Future<void> _setEnded(bool ended, Emitter<ClassSessionState> emit) async {
+    final latest = _latest;
+    final current = state;
+    if (latest == null || current is! ClassSessionReady) {
+      return;
+    }
+    final seen = _overlaid(latest);
+    if (seen.ended == ended) {
+      return;
+    }
+    final before = _endedPending;
+    _endedPending = ended;
+    emit(current.withSession(_overlaid(latest)));
+    try {
+      await (ended ? _repository.end(seen) : _repository.reopen(seen));
+    } catch (error, stack) {
+      if (_endedPending == ended) {
+        _endedPending = before;
+      }
+      _report(
+        error,
+        stack,
+        ended ? 'while ending the class' : 'while reopening the class',
+      );
       if (state case final ClassSessionReady ready) {
         final latest = _latest;
         emit(

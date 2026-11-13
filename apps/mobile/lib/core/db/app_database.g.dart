@@ -1959,6 +1959,321 @@ class CachedSessionsCompanion extends UpdateCompanion<CachedSessionRow> {
   }
 }
 
+class $EndedSessionsTable extends EndedSessions
+    with TableInfo<$EndedSessionsTable, EndedSessionRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $EndedSessionsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _accountIdMeta = const VerificationMeta(
+    'accountId',
+  );
+  @override
+  late final GeneratedColumn<String> accountId = GeneratedColumn<String>(
+    'account_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _circleIdMeta = const VerificationMeta(
+    'circleId',
+  );
+  @override
+  late final GeneratedColumn<String> circleId = GeneratedColumn<String>(
+    'circle_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dateMeta = const VerificationMeta('date');
+  @override
+  late final GeneratedColumn<String> date = GeneratedColumn<String>(
+    'date',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<DateTime, int> endedAt =
+      GeneratedColumn<int>(
+        'ended_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.int,
+        requiredDuringInsert: true,
+      ).withConverter<DateTime>($EndedSessionsTable.$converterendedAt);
+  @override
+  List<GeneratedColumn> get $columns => [accountId, circleId, date, endedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'ended_sessions';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<EndedSessionRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('account_id')) {
+      context.handle(
+        _accountIdMeta,
+        accountId.isAcceptableOrUnknown(data['account_id']!, _accountIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_accountIdMeta);
+    }
+    if (data.containsKey('circle_id')) {
+      context.handle(
+        _circleIdMeta,
+        circleId.isAcceptableOrUnknown(data['circle_id']!, _circleIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_circleIdMeta);
+    }
+    if (data.containsKey('date')) {
+      context.handle(
+        _dateMeta,
+        date.isAcceptableOrUnknown(data['date']!, _dateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dateMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {accountId, circleId, date};
+  @override
+  EndedSessionRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return EndedSessionRow(
+      accountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account_id'],
+      )!,
+      circleId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}circle_id'],
+      )!,
+      date: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}date'],
+      )!,
+      endedAt: $EndedSessionsTable.$converterendedAt.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.int,
+          data['${effectivePrefix}ended_at'],
+        )!,
+      ),
+    );
+  }
+
+  @override
+  $EndedSessionsTable createAlias(String alias) {
+    return $EndedSessionsTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<DateTime, int> $converterendedAt = const UtcInstant();
+}
+
+class EndedSessionRow extends DataClass implements Insertable<EndedSessionRow> {
+  final String accountId;
+  final String circleId;
+
+  /// The class date, `YYYY-MM-DD` in Asia/Damascus.
+  final String date;
+  final DateTime endedAt;
+  const EndedSessionRow({
+    required this.accountId,
+    required this.circleId,
+    required this.date,
+    required this.endedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['account_id'] = Variable<String>(accountId);
+    map['circle_id'] = Variable<String>(circleId);
+    map['date'] = Variable<String>(date);
+    {
+      map['ended_at'] = Variable<int>(
+        $EndedSessionsTable.$converterendedAt.toSql(endedAt),
+      );
+    }
+    return map;
+  }
+
+  EndedSessionsCompanion toCompanion(bool nullToAbsent) {
+    return EndedSessionsCompanion(
+      accountId: Value(accountId),
+      circleId: Value(circleId),
+      date: Value(date),
+      endedAt: Value(endedAt),
+    );
+  }
+
+  factory EndedSessionRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return EndedSessionRow(
+      accountId: serializer.fromJson<String>(json['accountId']),
+      circleId: serializer.fromJson<String>(json['circleId']),
+      date: serializer.fromJson<String>(json['date']),
+      endedAt: serializer.fromJson<DateTime>(json['endedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'accountId': serializer.toJson<String>(accountId),
+      'circleId': serializer.toJson<String>(circleId),
+      'date': serializer.toJson<String>(date),
+      'endedAt': serializer.toJson<DateTime>(endedAt),
+    };
+  }
+
+  EndedSessionRow copyWith({
+    String? accountId,
+    String? circleId,
+    String? date,
+    DateTime? endedAt,
+  }) => EndedSessionRow(
+    accountId: accountId ?? this.accountId,
+    circleId: circleId ?? this.circleId,
+    date: date ?? this.date,
+    endedAt: endedAt ?? this.endedAt,
+  );
+  EndedSessionRow copyWithCompanion(EndedSessionsCompanion data) {
+    return EndedSessionRow(
+      accountId: data.accountId.present ? data.accountId.value : this.accountId,
+      circleId: data.circleId.present ? data.circleId.value : this.circleId,
+      date: data.date.present ? data.date.value : this.date,
+      endedAt: data.endedAt.present ? data.endedAt.value : this.endedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('EndedSessionRow(')
+          ..write('accountId: $accountId, ')
+          ..write('circleId: $circleId, ')
+          ..write('date: $date, ')
+          ..write('endedAt: $endedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(accountId, circleId, date, endedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is EndedSessionRow &&
+          other.accountId == this.accountId &&
+          other.circleId == this.circleId &&
+          other.date == this.date &&
+          other.endedAt == this.endedAt);
+}
+
+class EndedSessionsCompanion extends UpdateCompanion<EndedSessionRow> {
+  final Value<String> accountId;
+  final Value<String> circleId;
+  final Value<String> date;
+  final Value<DateTime> endedAt;
+  final Value<int> rowid;
+  const EndedSessionsCompanion({
+    this.accountId = const Value.absent(),
+    this.circleId = const Value.absent(),
+    this.date = const Value.absent(),
+    this.endedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  EndedSessionsCompanion.insert({
+    required String accountId,
+    required String circleId,
+    required String date,
+    required DateTime endedAt,
+    this.rowid = const Value.absent(),
+  }) : accountId = Value(accountId),
+       circleId = Value(circleId),
+       date = Value(date),
+       endedAt = Value(endedAt);
+  static Insertable<EndedSessionRow> custom({
+    Expression<String>? accountId,
+    Expression<String>? circleId,
+    Expression<String>? date,
+    Expression<int>? endedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (accountId != null) 'account_id': accountId,
+      if (circleId != null) 'circle_id': circleId,
+      if (date != null) 'date': date,
+      if (endedAt != null) 'ended_at': endedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  EndedSessionsCompanion copyWith({
+    Value<String>? accountId,
+    Value<String>? circleId,
+    Value<String>? date,
+    Value<DateTime>? endedAt,
+    Value<int>? rowid,
+  }) {
+    return EndedSessionsCompanion(
+      accountId: accountId ?? this.accountId,
+      circleId: circleId ?? this.circleId,
+      date: date ?? this.date,
+      endedAt: endedAt ?? this.endedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (accountId.present) {
+      map['account_id'] = Variable<String>(accountId.value);
+    }
+    if (circleId.present) {
+      map['circle_id'] = Variable<String>(circleId.value);
+    }
+    if (date.present) {
+      map['date'] = Variable<String>(date.value);
+    }
+    if (endedAt.present) {
+      map['ended_at'] = Variable<int>(
+        $EndedSessionsTable.$converterendedAt.toSql(endedAt.value),
+      );
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('EndedSessionsCompanion(')
+          ..write('accountId: $accountId, ')
+          ..write('circleId: $circleId, ')
+          ..write('date: $date, ')
+          ..write('endedAt: $endedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -1968,6 +2283,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $CachedRecitationsTable cachedRecitations =
       $CachedRecitationsTable(this);
   late final $CachedSessionsTable cachedSessions = $CachedSessionsTable(this);
+  late final $EndedSessionsTable endedSessions = $EndedSessionsTable(this);
   late final Index outboxItemsAccountCreated = Index(
     'outbox_items_account_created',
     'CREATE INDEX outbox_items_account_created ON outbox_items (account_id, created_at)',
@@ -1982,6 +2298,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     cachedProgress,
     cachedRecitations,
     cachedSessions,
+    endedSessions,
     outboxItemsAccountCreated,
   ];
 }
@@ -3101,6 +3418,197 @@ typedef $$CachedSessionsTableProcessedTableManager =
       CachedSessionRow,
       PrefetchHooks Function()
     >;
+typedef $$EndedSessionsTableCreateCompanionBuilder =
+    EndedSessionsCompanion Function({
+      required String accountId,
+      required String circleId,
+      required String date,
+      required DateTime endedAt,
+      Value<int> rowid,
+    });
+typedef $$EndedSessionsTableUpdateCompanionBuilder =
+    EndedSessionsCompanion Function({
+      Value<String> accountId,
+      Value<String> circleId,
+      Value<String> date,
+      Value<DateTime> endedAt,
+      Value<int> rowid,
+    });
+
+class $$EndedSessionsTableFilterComposer
+    extends Composer<_$AppDatabase, $EndedSessionsTable> {
+  $$EndedSessionsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get circleId => $composableBuilder(
+    column: $table.circleId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<DateTime, DateTime, int> get endedAt =>
+      $composableBuilder(
+        column: $table.endedAt,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+}
+
+class $$EndedSessionsTableOrderingComposer
+    extends Composer<_$AppDatabase, $EndedSessionsTable> {
+  $$EndedSessionsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get accountId => $composableBuilder(
+    column: $table.accountId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get circleId => $composableBuilder(
+    column: $table.circleId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get date => $composableBuilder(
+    column: $table.date,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get endedAt => $composableBuilder(
+    column: $table.endedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$EndedSessionsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $EndedSessionsTable> {
+  $$EndedSessionsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get accountId =>
+      $composableBuilder(column: $table.accountId, builder: (column) => column);
+
+  GeneratedColumn<String> get circleId =>
+      $composableBuilder(column: $table.circleId, builder: (column) => column);
+
+  GeneratedColumn<String> get date =>
+      $composableBuilder(column: $table.date, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<DateTime, int> get endedAt =>
+      $composableBuilder(column: $table.endedAt, builder: (column) => column);
+}
+
+class $$EndedSessionsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $EndedSessionsTable,
+          EndedSessionRow,
+          $$EndedSessionsTableFilterComposer,
+          $$EndedSessionsTableOrderingComposer,
+          $$EndedSessionsTableAnnotationComposer,
+          $$EndedSessionsTableCreateCompanionBuilder,
+          $$EndedSessionsTableUpdateCompanionBuilder,
+          (
+            EndedSessionRow,
+            BaseReferences<_$AppDatabase, $EndedSessionsTable, EndedSessionRow>,
+          ),
+          EndedSessionRow,
+          PrefetchHooks Function()
+        > {
+  $$EndedSessionsTableTableManager(_$AppDatabase db, $EndedSessionsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$EndedSessionsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$EndedSessionsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$EndedSessionsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> accountId = const Value.absent(),
+                Value<String> circleId = const Value.absent(),
+                Value<String> date = const Value.absent(),
+                Value<DateTime> endedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => EndedSessionsCompanion(
+                accountId: accountId,
+                circleId: circleId,
+                date: date,
+                endedAt: endedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String accountId,
+                required String circleId,
+                required String date,
+                required DateTime endedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => EndedSessionsCompanion.insert(
+                accountId: accountId,
+                circleId: circleId,
+                date: date,
+                endedAt: endedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$EndedSessionsTable, EndedSessionRow>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $EndedSessionsTable,
+                    EndedSessionRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$EndedSessionsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $EndedSessionsTable,
+      EndedSessionRow,
+      $$EndedSessionsTableFilterComposer,
+      $$EndedSessionsTableOrderingComposer,
+      $$EndedSessionsTableAnnotationComposer,
+      $$EndedSessionsTableCreateCompanionBuilder,
+      $$EndedSessionsTableUpdateCompanionBuilder,
+      (
+        EndedSessionRow,
+        BaseReferences<_$AppDatabase, $EndedSessionsTable, EndedSessionRow>,
+      ),
+      EndedSessionRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -3115,4 +3623,6 @@ class $AppDatabaseManager {
       $$CachedRecitationsTableTableManager(_db, _db.cachedRecitations);
   $$CachedSessionsTableTableManager get cachedSessions =>
       $$CachedSessionsTableTableManager(_db, _db.cachedSessions);
+  $$EndedSessionsTableTableManager get endedSessions =>
+      $$EndedSessionsTableTableManager(_db, _db.endedSessions);
 }

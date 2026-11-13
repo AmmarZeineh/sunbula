@@ -16,4 +16,12 @@ abstract interface class ClassSessionRepository {
     ClassSession session,
     Map<String, AttendanceStatus> marks,
   );
+
+  /// Ends [session] on this phone: it is read-only from then on, until
+  /// [reopen] or the next day. Kept for the signed-in account, the circle
+  /// and the class date; nothing is sent to the server.
+  Future<void> end(ClassSession session);
+
+  /// Opens [session] again after [end].
+  Future<void> reopen(ClassSession session);
 }

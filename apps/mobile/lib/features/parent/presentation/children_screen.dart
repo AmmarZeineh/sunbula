@@ -3,6 +3,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/design/feedback/shimmer.dart';
 import '../../../core/design/icons.dart';
+import '../../../core/design/motion/entrance.dart';
+import '../../../core/design/navigation/open_once.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets/arched_header.dart';
 import '../../../core/design/widgets/monogram_avatar.dart';
@@ -29,43 +31,53 @@ class ChildrenScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return BlocBuilder<ChildrenBloc, ChildrenState>(
-      builder: (context, state) => RefreshIndicator(
-        color: SunbulaColors.emerald,
-        onRefresh: () => refreshChildren(context),
-        child: SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: EdgeInsets.only(
-            bottom: MediaQuery.paddingOf(context).bottom + SunbulaSpace.xxl,
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              ArchedHeader(
-                title: l10n.tabChildren,
-                subtitle: formatDate(state.today),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  SunbulaSpace.gutter,
-                  6,
-                  SunbulaSpace.gutter,
-                  0,
+    // The children arrive one after the other when the screen first shows.
+    return EntranceScope(
+      child: BlocBuilder<ChildrenBloc, ChildrenState>(
+        builder: (context, state) => RefreshIndicator(
+          color: SunbulaColors.emerald,
+          onRefresh: () => refreshChildren(context),
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: EdgeInsets.only(
+              bottom: MediaQuery.paddingOf(context).bottom + SunbulaSpace.xxl,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ArchedHeader(
+                  title: l10n.tabChildren,
+                  subtitle: formatDate(state.today),
                 ),
-                child: Column(
-                  children: [
-                    for (final (i, entry) in state.entries.indexed) ...[
-                      if (i > 0) const Divider(),
-                      _ChildRow(
-                        entry: entry,
-                        state: state,
-                        onTap: () => onOpenChild(entry.role.studentId),
-                      ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    SunbulaSpace.gutter,
+                    6,
+                    SunbulaSpace.gutter,
+                    0,
+                  ),
+                  child: Column(
+                    children: [
+                      for (final (i, entry) in state.entries.indexed) ...[
+                        if (i > 0) const Divider(),
+                        EntranceItem(
+                          key: ValueKey(entry.role.studentId),
+                          index: i,
+                          child: _ChildRow(
+                            entry: entry,
+                            state: state,
+                            onTap: () => openOnce(
+                              context,
+                              () => onOpenChild(entry.role.studentId),
+                            ),
+                          ),
+                        ),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

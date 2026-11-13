@@ -31,6 +31,17 @@ final class ClassStepChosen extends ClassSessionEvent {
   final ClassStep step;
 }
 
+/// The teacher pressed "done" on the session summary: the class is ended and
+/// read-only until it is opened again.
+final class SessionEnded extends ClassSessionEvent {
+  const SessionEnded();
+}
+
+/// The teacher confirmed opening the ended class again.
+final class SessionReopened extends ClassSessionEvent {
+  const SessionReopened();
+}
+
 /// The screen showed the failed save; it is not shown again.
 final class SaveFailureShown extends ClassSessionEvent {
   const SaveFailureShown();
