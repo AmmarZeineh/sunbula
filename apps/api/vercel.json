@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "installCommand": "cd ../.. && pnpm install --frozen-lockfile --filter api...",
+  "installCommand": "cd ../.. && NODE_ENV=development pnpm install --frozen-lockfile --filter api...",
   "buildCommand": "sh tool/vercel-build.sh",
   "outputDirectory": "public",
   "regions": ["cdg1"],
