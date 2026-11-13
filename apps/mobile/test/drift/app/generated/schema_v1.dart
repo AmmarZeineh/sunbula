@@ -4,7 +4,7 @@
 //
 import 'package:drift/drift.dart';
 
-class OutboxItems extends Table with TableInfo {
+class OutboxItems extends Table with TableInfo<OutboxItems, OutboxItemsData> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
@@ -102,8 +102,46 @@ class OutboxItems extends Table with TableInfo {
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
-  Never map(Map<String, dynamic> data, {String? tablePrefix}) {
-    throw UnsupportedError('TableInfo.map in schema verification code');
+  OutboxItemsData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return OutboxItemsData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      accountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account_id'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      payloadJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payload_json'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+      attempts: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}attempts'],
+      )!,
+      nextAttemptAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}next_attempt_at'],
+      ),
+      lastErrorCode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_error_code'],
+      ),
+      state: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}state'],
+      )!,
+    );
   }
 
   @override
@@ -117,7 +155,333 @@ class OutboxItems extends Table with TableInfo {
   bool get dontWriteConstraints => true;
 }
 
-class CachedStudents extends Table with TableInfo {
+class OutboxItemsData extends DataClass implements Insertable<OutboxItemsData> {
+  final String id;
+  final String accountId;
+  final String kind;
+  final String payloadJson;
+  final int createdAt;
+  final int attempts;
+  final int? nextAttemptAt;
+  final String? lastErrorCode;
+  final String state;
+  const OutboxItemsData({
+    required this.id,
+    required this.accountId,
+    required this.kind,
+    required this.payloadJson,
+    required this.createdAt,
+    required this.attempts,
+    this.nextAttemptAt,
+    this.lastErrorCode,
+    required this.state,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['account_id'] = Variable<String>(accountId);
+    map['kind'] = Variable<String>(kind);
+    map['payload_json'] = Variable<String>(payloadJson);
+    map['created_at'] = Variable<int>(createdAt);
+    map['attempts'] = Variable<int>(attempts);
+    if (!nullToAbsent || nextAttemptAt != null) {
+      map['next_attempt_at'] = Variable<int>(nextAttemptAt);
+    }
+    if (!nullToAbsent || lastErrorCode != null) {
+      map['last_error_code'] = Variable<String>(lastErrorCode);
+    }
+    map['state'] = Variable<String>(state);
+    return map;
+  }
+
+  OutboxItemsCompanion toCompanion(bool nullToAbsent) {
+    return OutboxItemsCompanion(
+      id: Value(id),
+      accountId: Value(accountId),
+      kind: Value(kind),
+      payloadJson: Value(payloadJson),
+      createdAt: Value(createdAt),
+      attempts: Value(attempts),
+      nextAttemptAt: nextAttemptAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(nextAttemptAt),
+      lastErrorCode: lastErrorCode == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastErrorCode),
+      state: Value(state),
+    );
+  }
+
+  factory OutboxItemsData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return OutboxItemsData(
+      id: serializer.fromJson<String>(json['id']),
+      accountId: serializer.fromJson<String>(json['accountId']),
+      kind: serializer.fromJson<String>(json['kind']),
+      payloadJson: serializer.fromJson<String>(json['payloadJson']),
+      createdAt: serializer.fromJson<int>(json['createdAt']),
+      attempts: serializer.fromJson<int>(json['attempts']),
+      nextAttemptAt: serializer.fromJson<int?>(json['nextAttemptAt']),
+      lastErrorCode: serializer.fromJson<String?>(json['lastErrorCode']),
+      state: serializer.fromJson<String>(json['state']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'accountId': serializer.toJson<String>(accountId),
+      'kind': serializer.toJson<String>(kind),
+      'payloadJson': serializer.toJson<String>(payloadJson),
+      'createdAt': serializer.toJson<int>(createdAt),
+      'attempts': serializer.toJson<int>(attempts),
+      'nextAttemptAt': serializer.toJson<int?>(nextAttemptAt),
+      'lastErrorCode': serializer.toJson<String?>(lastErrorCode),
+      'state': serializer.toJson<String>(state),
+    };
+  }
+
+  OutboxItemsData copyWith({
+    String? id,
+    String? accountId,
+    String? kind,
+    String? payloadJson,
+    int? createdAt,
+    int? attempts,
+    Value<int?> nextAttemptAt = const Value.absent(),
+    Value<String?> lastErrorCode = const Value.absent(),
+    String? state,
+  }) => OutboxItemsData(
+    id: id ?? this.id,
+    accountId: accountId ?? this.accountId,
+    kind: kind ?? this.kind,
+    payloadJson: payloadJson ?? this.payloadJson,
+    createdAt: createdAt ?? this.createdAt,
+    attempts: attempts ?? this.attempts,
+    nextAttemptAt: nextAttemptAt.present
+        ? nextAttemptAt.value
+        : this.nextAttemptAt,
+    lastErrorCode: lastErrorCode.present
+        ? lastErrorCode.value
+        : this.lastErrorCode,
+    state: state ?? this.state,
+  );
+  OutboxItemsData copyWithCompanion(OutboxItemsCompanion data) {
+    return OutboxItemsData(
+      id: data.id.present ? data.id.value : this.id,
+      accountId: data.accountId.present ? data.accountId.value : this.accountId,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      payloadJson: data.payloadJson.present
+          ? data.payloadJson.value
+          : this.payloadJson,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      attempts: data.attempts.present ? data.attempts.value : this.attempts,
+      nextAttemptAt: data.nextAttemptAt.present
+          ? data.nextAttemptAt.value
+          : this.nextAttemptAt,
+      lastErrorCode: data.lastErrorCode.present
+          ? data.lastErrorCode.value
+          : this.lastErrorCode,
+      state: data.state.present ? data.state.value : this.state,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OutboxItemsData(')
+          ..write('id: $id, ')
+          ..write('accountId: $accountId, ')
+          ..write('kind: $kind, ')
+          ..write('payloadJson: $payloadJson, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('attempts: $attempts, ')
+          ..write('nextAttemptAt: $nextAttemptAt, ')
+          ..write('lastErrorCode: $lastErrorCode, ')
+          ..write('state: $state')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    accountId,
+    kind,
+    payloadJson,
+    createdAt,
+    attempts,
+    nextAttemptAt,
+    lastErrorCode,
+    state,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is OutboxItemsData &&
+          other.id == this.id &&
+          other.accountId == this.accountId &&
+          other.kind == this.kind &&
+          other.payloadJson == this.payloadJson &&
+          other.createdAt == this.createdAt &&
+          other.attempts == this.attempts &&
+          other.nextAttemptAt == this.nextAttemptAt &&
+          other.lastErrorCode == this.lastErrorCode &&
+          other.state == this.state);
+}
+
+class OutboxItemsCompanion extends UpdateCompanion<OutboxItemsData> {
+  final Value<String> id;
+  final Value<String> accountId;
+  final Value<String> kind;
+  final Value<String> payloadJson;
+  final Value<int> createdAt;
+  final Value<int> attempts;
+  final Value<int?> nextAttemptAt;
+  final Value<String?> lastErrorCode;
+  final Value<String> state;
+  final Value<int> rowid;
+  const OutboxItemsCompanion({
+    this.id = const Value.absent(),
+    this.accountId = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.payloadJson = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.attempts = const Value.absent(),
+    this.nextAttemptAt = const Value.absent(),
+    this.lastErrorCode = const Value.absent(),
+    this.state = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  OutboxItemsCompanion.insert({
+    required String id,
+    required String accountId,
+    required String kind,
+    required String payloadJson,
+    required int createdAt,
+    this.attempts = const Value.absent(),
+    this.nextAttemptAt = const Value.absent(),
+    this.lastErrorCode = const Value.absent(),
+    required String state,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       accountId = Value(accountId),
+       kind = Value(kind),
+       payloadJson = Value(payloadJson),
+       createdAt = Value(createdAt),
+       state = Value(state);
+  static Insertable<OutboxItemsData> custom({
+    Expression<String>? id,
+    Expression<String>? accountId,
+    Expression<String>? kind,
+    Expression<String>? payloadJson,
+    Expression<int>? createdAt,
+    Expression<int>? attempts,
+    Expression<int>? nextAttemptAt,
+    Expression<String>? lastErrorCode,
+    Expression<String>? state,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (accountId != null) 'account_id': accountId,
+      if (kind != null) 'kind': kind,
+      if (payloadJson != null) 'payload_json': payloadJson,
+      if (createdAt != null) 'created_at': createdAt,
+      if (attempts != null) 'attempts': attempts,
+      if (nextAttemptAt != null) 'next_attempt_at': nextAttemptAt,
+      if (lastErrorCode != null) 'last_error_code': lastErrorCode,
+      if (state != null) 'state': state,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  OutboxItemsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? accountId,
+    Value<String>? kind,
+    Value<String>? payloadJson,
+    Value<int>? createdAt,
+    Value<int>? attempts,
+    Value<int?>? nextAttemptAt,
+    Value<String?>? lastErrorCode,
+    Value<String>? state,
+    Value<int>? rowid,
+  }) {
+    return OutboxItemsCompanion(
+      id: id ?? this.id,
+      accountId: accountId ?? this.accountId,
+      kind: kind ?? this.kind,
+      payloadJson: payloadJson ?? this.payloadJson,
+      createdAt: createdAt ?? this.createdAt,
+      attempts: attempts ?? this.attempts,
+      nextAttemptAt: nextAttemptAt ?? this.nextAttemptAt,
+      lastErrorCode: lastErrorCode ?? this.lastErrorCode,
+      state: state ?? this.state,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (accountId.present) {
+      map['account_id'] = Variable<String>(accountId.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (payloadJson.present) {
+      map['payload_json'] = Variable<String>(payloadJson.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (attempts.present) {
+      map['attempts'] = Variable<int>(attempts.value);
+    }
+    if (nextAttemptAt.present) {
+      map['next_attempt_at'] = Variable<int>(nextAttemptAt.value);
+    }
+    if (lastErrorCode.present) {
+      map['last_error_code'] = Variable<String>(lastErrorCode.value);
+    }
+    if (state.present) {
+      map['state'] = Variable<String>(state.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OutboxItemsCompanion(')
+          ..write('id: $id, ')
+          ..write('accountId: $accountId, ')
+          ..write('kind: $kind, ')
+          ..write('payloadJson: $payloadJson, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('attempts: $attempts, ')
+          ..write('nextAttemptAt: $nextAttemptAt, ')
+          ..write('lastErrorCode: $lastErrorCode, ')
+          ..write('state: $state, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class CachedStudents extends Table
+    with TableInfo<CachedStudents, CachedStudentsData> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
@@ -169,8 +533,26 @@ class CachedStudents extends Table with TableInfo {
   @override
   Set<GeneratedColumn> get $primaryKey => {accountId, circleId};
   @override
-  Never map(Map<String, dynamic> data, {String? tablePrefix}) {
-    throw UnsupportedError('TableInfo.map in schema verification code');
+  CachedStudentsData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CachedStudentsData(
+      accountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account_id'],
+      )!,
+      circleId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}circle_id'],
+      )!,
+      studentsJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}students_json'],
+      )!,
+      fetchedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}fetched_at'],
+      )!,
+    );
   }
 
   @override
@@ -186,7 +568,196 @@ class CachedStudents extends Table with TableInfo {
   bool get dontWriteConstraints => true;
 }
 
-class CachedProgress extends Table with TableInfo {
+class CachedStudentsData extends DataClass
+    implements Insertable<CachedStudentsData> {
+  final String accountId;
+  final String circleId;
+  final String studentsJson;
+  final int fetchedAt;
+  const CachedStudentsData({
+    required this.accountId,
+    required this.circleId,
+    required this.studentsJson,
+    required this.fetchedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['account_id'] = Variable<String>(accountId);
+    map['circle_id'] = Variable<String>(circleId);
+    map['students_json'] = Variable<String>(studentsJson);
+    map['fetched_at'] = Variable<int>(fetchedAt);
+    return map;
+  }
+
+  CachedStudentsCompanion toCompanion(bool nullToAbsent) {
+    return CachedStudentsCompanion(
+      accountId: Value(accountId),
+      circleId: Value(circleId),
+      studentsJson: Value(studentsJson),
+      fetchedAt: Value(fetchedAt),
+    );
+  }
+
+  factory CachedStudentsData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CachedStudentsData(
+      accountId: serializer.fromJson<String>(json['accountId']),
+      circleId: serializer.fromJson<String>(json['circleId']),
+      studentsJson: serializer.fromJson<String>(json['studentsJson']),
+      fetchedAt: serializer.fromJson<int>(json['fetchedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'accountId': serializer.toJson<String>(accountId),
+      'circleId': serializer.toJson<String>(circleId),
+      'studentsJson': serializer.toJson<String>(studentsJson),
+      'fetchedAt': serializer.toJson<int>(fetchedAt),
+    };
+  }
+
+  CachedStudentsData copyWith({
+    String? accountId,
+    String? circleId,
+    String? studentsJson,
+    int? fetchedAt,
+  }) => CachedStudentsData(
+    accountId: accountId ?? this.accountId,
+    circleId: circleId ?? this.circleId,
+    studentsJson: studentsJson ?? this.studentsJson,
+    fetchedAt: fetchedAt ?? this.fetchedAt,
+  );
+  CachedStudentsData copyWithCompanion(CachedStudentsCompanion data) {
+    return CachedStudentsData(
+      accountId: data.accountId.present ? data.accountId.value : this.accountId,
+      circleId: data.circleId.present ? data.circleId.value : this.circleId,
+      studentsJson: data.studentsJson.present
+          ? data.studentsJson.value
+          : this.studentsJson,
+      fetchedAt: data.fetchedAt.present ? data.fetchedAt.value : this.fetchedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CachedStudentsData(')
+          ..write('accountId: $accountId, ')
+          ..write('circleId: $circleId, ')
+          ..write('studentsJson: $studentsJson, ')
+          ..write('fetchedAt: $fetchedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(accountId, circleId, studentsJson, fetchedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CachedStudentsData &&
+          other.accountId == this.accountId &&
+          other.circleId == this.circleId &&
+          other.studentsJson == this.studentsJson &&
+          other.fetchedAt == this.fetchedAt);
+}
+
+class CachedStudentsCompanion extends UpdateCompanion<CachedStudentsData> {
+  final Value<String> accountId;
+  final Value<String> circleId;
+  final Value<String> studentsJson;
+  final Value<int> fetchedAt;
+  final Value<int> rowid;
+  const CachedStudentsCompanion({
+    this.accountId = const Value.absent(),
+    this.circleId = const Value.absent(),
+    this.studentsJson = const Value.absent(),
+    this.fetchedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CachedStudentsCompanion.insert({
+    required String accountId,
+    required String circleId,
+    required String studentsJson,
+    required int fetchedAt,
+    this.rowid = const Value.absent(),
+  }) : accountId = Value(accountId),
+       circleId = Value(circleId),
+       studentsJson = Value(studentsJson),
+       fetchedAt = Value(fetchedAt);
+  static Insertable<CachedStudentsData> custom({
+    Expression<String>? accountId,
+    Expression<String>? circleId,
+    Expression<String>? studentsJson,
+    Expression<int>? fetchedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (accountId != null) 'account_id': accountId,
+      if (circleId != null) 'circle_id': circleId,
+      if (studentsJson != null) 'students_json': studentsJson,
+      if (fetchedAt != null) 'fetched_at': fetchedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CachedStudentsCompanion copyWith({
+    Value<String>? accountId,
+    Value<String>? circleId,
+    Value<String>? studentsJson,
+    Value<int>? fetchedAt,
+    Value<int>? rowid,
+  }) {
+    return CachedStudentsCompanion(
+      accountId: accountId ?? this.accountId,
+      circleId: circleId ?? this.circleId,
+      studentsJson: studentsJson ?? this.studentsJson,
+      fetchedAt: fetchedAt ?? this.fetchedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (accountId.present) {
+      map['account_id'] = Variable<String>(accountId.value);
+    }
+    if (circleId.present) {
+      map['circle_id'] = Variable<String>(circleId.value);
+    }
+    if (studentsJson.present) {
+      map['students_json'] = Variable<String>(studentsJson.value);
+    }
+    if (fetchedAt.present) {
+      map['fetched_at'] = Variable<int>(fetchedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CachedStudentsCompanion(')
+          ..write('accountId: $accountId, ')
+          ..write('circleId: $circleId, ')
+          ..write('studentsJson: $studentsJson, ')
+          ..write('fetchedAt: $fetchedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class CachedProgress extends Table
+    with TableInfo<CachedProgress, CachedProgressData> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
@@ -238,8 +809,26 @@ class CachedProgress extends Table with TableInfo {
   @override
   Set<GeneratedColumn> get $primaryKey => {accountId, studentId};
   @override
-  Never map(Map<String, dynamic> data, {String? tablePrefix}) {
-    throw UnsupportedError('TableInfo.map in schema verification code');
+  CachedProgressData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CachedProgressData(
+      accountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account_id'],
+      )!,
+      studentId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}student_id'],
+      )!,
+      progressJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}progress_json'],
+      )!,
+      fetchedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}fetched_at'],
+      )!,
+    );
   }
 
   @override
@@ -255,7 +844,197 @@ class CachedProgress extends Table with TableInfo {
   bool get dontWriteConstraints => true;
 }
 
-class CachedRecitations extends Table with TableInfo {
+class CachedProgressData extends DataClass
+    implements Insertable<CachedProgressData> {
+  final String accountId;
+  final String studentId;
+  final String progressJson;
+  final int fetchedAt;
+  const CachedProgressData({
+    required this.accountId,
+    required this.studentId,
+    required this.progressJson,
+    required this.fetchedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['account_id'] = Variable<String>(accountId);
+    map['student_id'] = Variable<String>(studentId);
+    map['progress_json'] = Variable<String>(progressJson);
+    map['fetched_at'] = Variable<int>(fetchedAt);
+    return map;
+  }
+
+  CachedProgressCompanion toCompanion(bool nullToAbsent) {
+    return CachedProgressCompanion(
+      accountId: Value(accountId),
+      studentId: Value(studentId),
+      progressJson: Value(progressJson),
+      fetchedAt: Value(fetchedAt),
+    );
+  }
+
+  factory CachedProgressData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CachedProgressData(
+      accountId: serializer.fromJson<String>(json['accountId']),
+      studentId: serializer.fromJson<String>(json['studentId']),
+      progressJson: serializer.fromJson<String>(json['progressJson']),
+      fetchedAt: serializer.fromJson<int>(json['fetchedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'accountId': serializer.toJson<String>(accountId),
+      'studentId': serializer.toJson<String>(studentId),
+      'progressJson': serializer.toJson<String>(progressJson),
+      'fetchedAt': serializer.toJson<int>(fetchedAt),
+    };
+  }
+
+  CachedProgressData copyWith({
+    String? accountId,
+    String? studentId,
+    String? progressJson,
+    int? fetchedAt,
+  }) => CachedProgressData(
+    accountId: accountId ?? this.accountId,
+    studentId: studentId ?? this.studentId,
+    progressJson: progressJson ?? this.progressJson,
+    fetchedAt: fetchedAt ?? this.fetchedAt,
+  );
+  CachedProgressData copyWithCompanion(CachedProgressCompanion data) {
+    return CachedProgressData(
+      accountId: data.accountId.present ? data.accountId.value : this.accountId,
+      studentId: data.studentId.present ? data.studentId.value : this.studentId,
+      progressJson: data.progressJson.present
+          ? data.progressJson.value
+          : this.progressJson,
+      fetchedAt: data.fetchedAt.present ? data.fetchedAt.value : this.fetchedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CachedProgressData(')
+          ..write('accountId: $accountId, ')
+          ..write('studentId: $studentId, ')
+          ..write('progressJson: $progressJson, ')
+          ..write('fetchedAt: $fetchedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(accountId, studentId, progressJson, fetchedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CachedProgressData &&
+          other.accountId == this.accountId &&
+          other.studentId == this.studentId &&
+          other.progressJson == this.progressJson &&
+          other.fetchedAt == this.fetchedAt);
+}
+
+class CachedProgressCompanion extends UpdateCompanion<CachedProgressData> {
+  final Value<String> accountId;
+  final Value<String> studentId;
+  final Value<String> progressJson;
+  final Value<int> fetchedAt;
+  final Value<int> rowid;
+  const CachedProgressCompanion({
+    this.accountId = const Value.absent(),
+    this.studentId = const Value.absent(),
+    this.progressJson = const Value.absent(),
+    this.fetchedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CachedProgressCompanion.insert({
+    required String accountId,
+    required String studentId,
+    required String progressJson,
+    required int fetchedAt,
+    this.rowid = const Value.absent(),
+  }) : accountId = Value(accountId),
+       studentId = Value(studentId),
+       progressJson = Value(progressJson),
+       fetchedAt = Value(fetchedAt);
+  static Insertable<CachedProgressData> custom({
+    Expression<String>? accountId,
+    Expression<String>? studentId,
+    Expression<String>? progressJson,
+    Expression<int>? fetchedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (accountId != null) 'account_id': accountId,
+      if (studentId != null) 'student_id': studentId,
+      if (progressJson != null) 'progress_json': progressJson,
+      if (fetchedAt != null) 'fetched_at': fetchedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CachedProgressCompanion copyWith({
+    Value<String>? accountId,
+    Value<String>? studentId,
+    Value<String>? progressJson,
+    Value<int>? fetchedAt,
+    Value<int>? rowid,
+  }) {
+    return CachedProgressCompanion(
+      accountId: accountId ?? this.accountId,
+      studentId: studentId ?? this.studentId,
+      progressJson: progressJson ?? this.progressJson,
+      fetchedAt: fetchedAt ?? this.fetchedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (accountId.present) {
+      map['account_id'] = Variable<String>(accountId.value);
+    }
+    if (studentId.present) {
+      map['student_id'] = Variable<String>(studentId.value);
+    }
+    if (progressJson.present) {
+      map['progress_json'] = Variable<String>(progressJson.value);
+    }
+    if (fetchedAt.present) {
+      map['fetched_at'] = Variable<int>(fetchedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CachedProgressCompanion(')
+          ..write('accountId: $accountId, ')
+          ..write('studentId: $studentId, ')
+          ..write('progressJson: $progressJson, ')
+          ..write('fetchedAt: $fetchedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class CachedRecitations extends Table
+    with TableInfo<CachedRecitations, CachedRecitationsData> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
@@ -307,8 +1086,26 @@ class CachedRecitations extends Table with TableInfo {
   @override
   Set<GeneratedColumn> get $primaryKey => {accountId, studentId};
   @override
-  Never map(Map<String, dynamic> data, {String? tablePrefix}) {
-    throw UnsupportedError('TableInfo.map in schema verification code');
+  CachedRecitationsData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CachedRecitationsData(
+      accountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account_id'],
+      )!,
+      studentId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}student_id'],
+      )!,
+      recitationsJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}recitations_json'],
+      )!,
+      fetchedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}fetched_at'],
+      )!,
+    );
   }
 
   @override
@@ -324,7 +1121,198 @@ class CachedRecitations extends Table with TableInfo {
   bool get dontWriteConstraints => true;
 }
 
-class CachedSessions extends Table with TableInfo {
+class CachedRecitationsData extends DataClass
+    implements Insertable<CachedRecitationsData> {
+  final String accountId;
+  final String studentId;
+  final String recitationsJson;
+  final int fetchedAt;
+  const CachedRecitationsData({
+    required this.accountId,
+    required this.studentId,
+    required this.recitationsJson,
+    required this.fetchedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['account_id'] = Variable<String>(accountId);
+    map['student_id'] = Variable<String>(studentId);
+    map['recitations_json'] = Variable<String>(recitationsJson);
+    map['fetched_at'] = Variable<int>(fetchedAt);
+    return map;
+  }
+
+  CachedRecitationsCompanion toCompanion(bool nullToAbsent) {
+    return CachedRecitationsCompanion(
+      accountId: Value(accountId),
+      studentId: Value(studentId),
+      recitationsJson: Value(recitationsJson),
+      fetchedAt: Value(fetchedAt),
+    );
+  }
+
+  factory CachedRecitationsData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CachedRecitationsData(
+      accountId: serializer.fromJson<String>(json['accountId']),
+      studentId: serializer.fromJson<String>(json['studentId']),
+      recitationsJson: serializer.fromJson<String>(json['recitationsJson']),
+      fetchedAt: serializer.fromJson<int>(json['fetchedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'accountId': serializer.toJson<String>(accountId),
+      'studentId': serializer.toJson<String>(studentId),
+      'recitationsJson': serializer.toJson<String>(recitationsJson),
+      'fetchedAt': serializer.toJson<int>(fetchedAt),
+    };
+  }
+
+  CachedRecitationsData copyWith({
+    String? accountId,
+    String? studentId,
+    String? recitationsJson,
+    int? fetchedAt,
+  }) => CachedRecitationsData(
+    accountId: accountId ?? this.accountId,
+    studentId: studentId ?? this.studentId,
+    recitationsJson: recitationsJson ?? this.recitationsJson,
+    fetchedAt: fetchedAt ?? this.fetchedAt,
+  );
+  CachedRecitationsData copyWithCompanion(CachedRecitationsCompanion data) {
+    return CachedRecitationsData(
+      accountId: data.accountId.present ? data.accountId.value : this.accountId,
+      studentId: data.studentId.present ? data.studentId.value : this.studentId,
+      recitationsJson: data.recitationsJson.present
+          ? data.recitationsJson.value
+          : this.recitationsJson,
+      fetchedAt: data.fetchedAt.present ? data.fetchedAt.value : this.fetchedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CachedRecitationsData(')
+          ..write('accountId: $accountId, ')
+          ..write('studentId: $studentId, ')
+          ..write('recitationsJson: $recitationsJson, ')
+          ..write('fetchedAt: $fetchedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(accountId, studentId, recitationsJson, fetchedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CachedRecitationsData &&
+          other.accountId == this.accountId &&
+          other.studentId == this.studentId &&
+          other.recitationsJson == this.recitationsJson &&
+          other.fetchedAt == this.fetchedAt);
+}
+
+class CachedRecitationsCompanion
+    extends UpdateCompanion<CachedRecitationsData> {
+  final Value<String> accountId;
+  final Value<String> studentId;
+  final Value<String> recitationsJson;
+  final Value<int> fetchedAt;
+  final Value<int> rowid;
+  const CachedRecitationsCompanion({
+    this.accountId = const Value.absent(),
+    this.studentId = const Value.absent(),
+    this.recitationsJson = const Value.absent(),
+    this.fetchedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CachedRecitationsCompanion.insert({
+    required String accountId,
+    required String studentId,
+    required String recitationsJson,
+    required int fetchedAt,
+    this.rowid = const Value.absent(),
+  }) : accountId = Value(accountId),
+       studentId = Value(studentId),
+       recitationsJson = Value(recitationsJson),
+       fetchedAt = Value(fetchedAt);
+  static Insertable<CachedRecitationsData> custom({
+    Expression<String>? accountId,
+    Expression<String>? studentId,
+    Expression<String>? recitationsJson,
+    Expression<int>? fetchedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (accountId != null) 'account_id': accountId,
+      if (studentId != null) 'student_id': studentId,
+      if (recitationsJson != null) 'recitations_json': recitationsJson,
+      if (fetchedAt != null) 'fetched_at': fetchedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CachedRecitationsCompanion copyWith({
+    Value<String>? accountId,
+    Value<String>? studentId,
+    Value<String>? recitationsJson,
+    Value<int>? fetchedAt,
+    Value<int>? rowid,
+  }) {
+    return CachedRecitationsCompanion(
+      accountId: accountId ?? this.accountId,
+      studentId: studentId ?? this.studentId,
+      recitationsJson: recitationsJson ?? this.recitationsJson,
+      fetchedAt: fetchedAt ?? this.fetchedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (accountId.present) {
+      map['account_id'] = Variable<String>(accountId.value);
+    }
+    if (studentId.present) {
+      map['student_id'] = Variable<String>(studentId.value);
+    }
+    if (recitationsJson.present) {
+      map['recitations_json'] = Variable<String>(recitationsJson.value);
+    }
+    if (fetchedAt.present) {
+      map['fetched_at'] = Variable<int>(fetchedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CachedRecitationsCompanion(')
+          ..write('accountId: $accountId, ')
+          ..write('studentId: $studentId, ')
+          ..write('recitationsJson: $recitationsJson, ')
+          ..write('fetchedAt: $fetchedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class CachedSessions extends Table
+    with TableInfo<CachedSessions, CachedSessionsData> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
@@ -385,8 +1373,30 @@ class CachedSessions extends Table with TableInfo {
   @override
   Set<GeneratedColumn> get $primaryKey => {accountId, circleId, date};
   @override
-  Never map(Map<String, dynamic> data, {String? tablePrefix}) {
-    throw UnsupportedError('TableInfo.map in schema verification code');
+  CachedSessionsData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CachedSessionsData(
+      accountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}account_id'],
+      )!,
+      circleId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}circle_id'],
+      )!,
+      date: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}date'],
+      )!,
+      sheetJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sheet_json'],
+      )!,
+      fetchedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}fetched_at'],
+      )!,
+    );
   }
 
   @override
@@ -400,6 +1410,216 @@ class CachedSessions extends Table with TableInfo {
   ];
   @override
   bool get dontWriteConstraints => true;
+}
+
+class CachedSessionsData extends DataClass
+    implements Insertable<CachedSessionsData> {
+  final String accountId;
+  final String circleId;
+  final String date;
+  final String sheetJson;
+  final int fetchedAt;
+  const CachedSessionsData({
+    required this.accountId,
+    required this.circleId,
+    required this.date,
+    required this.sheetJson,
+    required this.fetchedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['account_id'] = Variable<String>(accountId);
+    map['circle_id'] = Variable<String>(circleId);
+    map['date'] = Variable<String>(date);
+    map['sheet_json'] = Variable<String>(sheetJson);
+    map['fetched_at'] = Variable<int>(fetchedAt);
+    return map;
+  }
+
+  CachedSessionsCompanion toCompanion(bool nullToAbsent) {
+    return CachedSessionsCompanion(
+      accountId: Value(accountId),
+      circleId: Value(circleId),
+      date: Value(date),
+      sheetJson: Value(sheetJson),
+      fetchedAt: Value(fetchedAt),
+    );
+  }
+
+  factory CachedSessionsData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CachedSessionsData(
+      accountId: serializer.fromJson<String>(json['accountId']),
+      circleId: serializer.fromJson<String>(json['circleId']),
+      date: serializer.fromJson<String>(json['date']),
+      sheetJson: serializer.fromJson<String>(json['sheetJson']),
+      fetchedAt: serializer.fromJson<int>(json['fetchedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'accountId': serializer.toJson<String>(accountId),
+      'circleId': serializer.toJson<String>(circleId),
+      'date': serializer.toJson<String>(date),
+      'sheetJson': serializer.toJson<String>(sheetJson),
+      'fetchedAt': serializer.toJson<int>(fetchedAt),
+    };
+  }
+
+  CachedSessionsData copyWith({
+    String? accountId,
+    String? circleId,
+    String? date,
+    String? sheetJson,
+    int? fetchedAt,
+  }) => CachedSessionsData(
+    accountId: accountId ?? this.accountId,
+    circleId: circleId ?? this.circleId,
+    date: date ?? this.date,
+    sheetJson: sheetJson ?? this.sheetJson,
+    fetchedAt: fetchedAt ?? this.fetchedAt,
+  );
+  CachedSessionsData copyWithCompanion(CachedSessionsCompanion data) {
+    return CachedSessionsData(
+      accountId: data.accountId.present ? data.accountId.value : this.accountId,
+      circleId: data.circleId.present ? data.circleId.value : this.circleId,
+      date: data.date.present ? data.date.value : this.date,
+      sheetJson: data.sheetJson.present ? data.sheetJson.value : this.sheetJson,
+      fetchedAt: data.fetchedAt.present ? data.fetchedAt.value : this.fetchedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CachedSessionsData(')
+          ..write('accountId: $accountId, ')
+          ..write('circleId: $circleId, ')
+          ..write('date: $date, ')
+          ..write('sheetJson: $sheetJson, ')
+          ..write('fetchedAt: $fetchedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(accountId, circleId, date, sheetJson, fetchedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CachedSessionsData &&
+          other.accountId == this.accountId &&
+          other.circleId == this.circleId &&
+          other.date == this.date &&
+          other.sheetJson == this.sheetJson &&
+          other.fetchedAt == this.fetchedAt);
+}
+
+class CachedSessionsCompanion extends UpdateCompanion<CachedSessionsData> {
+  final Value<String> accountId;
+  final Value<String> circleId;
+  final Value<String> date;
+  final Value<String> sheetJson;
+  final Value<int> fetchedAt;
+  final Value<int> rowid;
+  const CachedSessionsCompanion({
+    this.accountId = const Value.absent(),
+    this.circleId = const Value.absent(),
+    this.date = const Value.absent(),
+    this.sheetJson = const Value.absent(),
+    this.fetchedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CachedSessionsCompanion.insert({
+    required String accountId,
+    required String circleId,
+    required String date,
+    required String sheetJson,
+    required int fetchedAt,
+    this.rowid = const Value.absent(),
+  }) : accountId = Value(accountId),
+       circleId = Value(circleId),
+       date = Value(date),
+       sheetJson = Value(sheetJson),
+       fetchedAt = Value(fetchedAt);
+  static Insertable<CachedSessionsData> custom({
+    Expression<String>? accountId,
+    Expression<String>? circleId,
+    Expression<String>? date,
+    Expression<String>? sheetJson,
+    Expression<int>? fetchedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (accountId != null) 'account_id': accountId,
+      if (circleId != null) 'circle_id': circleId,
+      if (date != null) 'date': date,
+      if (sheetJson != null) 'sheet_json': sheetJson,
+      if (fetchedAt != null) 'fetched_at': fetchedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CachedSessionsCompanion copyWith({
+    Value<String>? accountId,
+    Value<String>? circleId,
+    Value<String>? date,
+    Value<String>? sheetJson,
+    Value<int>? fetchedAt,
+    Value<int>? rowid,
+  }) {
+    return CachedSessionsCompanion(
+      accountId: accountId ?? this.accountId,
+      circleId: circleId ?? this.circleId,
+      date: date ?? this.date,
+      sheetJson: sheetJson ?? this.sheetJson,
+      fetchedAt: fetchedAt ?? this.fetchedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (accountId.present) {
+      map['account_id'] = Variable<String>(accountId.value);
+    }
+    if (circleId.present) {
+      map['circle_id'] = Variable<String>(circleId.value);
+    }
+    if (date.present) {
+      map['date'] = Variable<String>(date.value);
+    }
+    if (sheetJson.present) {
+      map['sheet_json'] = Variable<String>(sheetJson.value);
+    }
+    if (fetchedAt.present) {
+      map['fetched_at'] = Variable<int>(fetchedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CachedSessionsCompanion(')
+          ..write('accountId: $accountId, ')
+          ..write('circleId: $circleId, ')
+          ..write('date: $date, ')
+          ..write('sheetJson: $sheetJson, ')
+          ..write('fetchedAt: $fetchedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
 }
 
 class DatabaseAtV1 extends GeneratedDatabase {

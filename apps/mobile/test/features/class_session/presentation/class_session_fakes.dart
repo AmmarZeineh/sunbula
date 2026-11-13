@@ -2,9 +2,9 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sunbula/app/di.dart';
+import 'package:sunbula/core/domain/local_date.dart';
 import 'package:sunbula/core/sync/connectivity_watcher.dart';
 import 'package:sunbula/core/sync/outbox_repository.dart';
-import 'package:sunbula/core/domain/local_date.dart';
 import 'package:sunbula/features/class_session/domain/attendance_status.dart';
 import 'package:sunbula/features/class_session/domain/class_session.dart';
 import 'package:sunbula/features/class_session/domain/class_session_repository.dart';
@@ -53,8 +53,11 @@ class FakeClassSessionRepository implements ClassSessionRepository {
   /// was given: the real repository queues only marks that differ from it.
   final List<Map<String, AttendanceStatus?>> seen = [];
 
-  /// Thrown by the next [saveAttendance], once.
+  /// Thrown by the next [saveAttendance], [end] or [reopen], once.
   Object? failNext;
+
+  /// Every [end] (true) and [reopen] (false), in order.
+  final List<bool> endings = [];
 
   bool _hasLatest = false;
   ClassSession? _latest;
@@ -90,6 +93,25 @@ class FakeClassSessionRepository implements ClassSessionRepository {
         id: session.students.where((s) => s.id == id).firstOrNull?.status,
     });
   }
+
+  @override
+  Future<void> end(ClassSession session) => _setEnded(true);
+
+  @override
+  Future<void> reopen(ClassSession session) => _setEnded(false);
+
+  /// Like the real repository: the phone's session follows the write.
+  Future<void> _setEnded(bool ended) async {
+    final failure = failNext;
+    if (failure != null) {
+      failNext = null;
+      throw failure;
+    }
+    endings.add(ended);
+    if (_latest case final latest?) {
+      emit(latest.copyWith(ended: ended));
+    }
+  }
 }
 
 StudentRecitation recitation({
@@ -118,10 +140,15 @@ SessionStudent student(
   recitedToday: recited ? [recitation()] : const [],
 );
 
-ClassSession sessionOf(List<SessionStudent> students) => ClassSession(
+ClassSession sessionOf(
+  List<SessionStudent> students, {
+  bool ended = false,
+  LocalDate? date,
+}) => ClassSession(
   circleId: 'circle-1',
-  date: LocalDate(2026, 11, 10),
+  date: date ?? LocalDate(2026, 11, 10),
   students: students,
+  ended: ended,
 );
 
 /// Nine students in the mockups' state: some present, one absent, one

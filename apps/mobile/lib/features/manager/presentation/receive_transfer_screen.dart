@@ -58,6 +58,10 @@ class _ReceiveTransferScreenState extends State<ReceiveTransferScreen> {
   }
 
   Future<void> _save() async {
+    // A second tap before the veil's first frame: already saving.
+    if (ArchVeil.isUp(context)) {
+      return;
+    }
     final failure = _codeCheck.submit();
     setState(() {
       _circleShown = true;

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sunbula/core/db/ended_sessions_store.dart';
 import 'package:sunbula/core/db/offline_cache.dart';
 import 'package:sunbula/core/domain/local_date.dart';
 import 'package:sunbula/core/sync/outbox_item.dart';
@@ -67,6 +68,7 @@ void main() {
     repository = ClassSessionRepositoryImpl(
       cache: h.cache,
       outbox: h.outbox,
+      ended: EndedSessionsStore(h.db),
       account: h.account,
       clock: DamascusClock(now: () => h.now),
       mushaf: Future.value(FakeMushaf()),
@@ -370,5 +372,74 @@ void main() {
     expect(session!.students.first.status, AttendanceStatus.present);
     expect(session.students.first.statusUnsent, isTrue);
     expect(await h.items(), hasLength(1));
+  });
+
+  group('ending the class', () {
+    test('ended shows at once and nothing is queued for it', () async {
+      await cacheCircle(statuses: {'student-1': 'PRESENT'});
+      final watch = repository.watchToday(circleId).asBroadcastStream();
+      final open = (await sessionWhere(watch, (s) => s != null))!;
+      expect(open.ended, isFalse);
+
+      await repository.end(open);
+
+      final ended = (await sessionWhere(watch, (s) => s!.ended))!;
+      expect(ended.students.first.status, AttendanceStatus.present);
+      expect(await h.outbox.unsentCount(), 0);
+    });
+
+    test('ended survives a new repository, as after a restart', () async {
+      await cacheCircle();
+      await repository.end((await repository.watchToday(circleId).first)!);
+
+      final restarted = ClassSessionRepositoryImpl(
+        cache: h.cache,
+        outbox: h.outbox,
+        ended: EndedSessionsStore(h.db),
+        account: h.account,
+        clock: DamascusClock(now: () => h.now),
+        mushaf: Future.value(FakeMushaf()),
+      );
+
+      expect((await restarted.watchToday(circleId).first)!.ended, isTrue);
+    });
+
+    test('reopening opens it again', () async {
+      await cacheCircle();
+      final watch = repository.watchToday(circleId).asBroadcastStream();
+      final open = (await sessionWhere(watch, (s) => s != null))!;
+      await repository.end(open);
+      final ended = (await sessionWhere(watch, (s) => s!.ended))!;
+
+      await repository.reopen(ended);
+
+      expect(await sessionWhere(watch, (s) => !s!.ended), isNotNull);
+    });
+
+    test('ended is for that day, circle and account only', () async {
+      await cacheCircle();
+      await repository.end((await repository.watchToday(circleId).first)!);
+
+      expect((await repository.watchToday(circleId).first)!.ended, isTrue);
+
+      h.account.set('acc-2');
+      await h.cache.saveCircle(
+        'acc-2',
+        CircleSnapshot(
+          circleId: circleId,
+          date: classDay,
+          students: [rosterStudent('student-1')],
+          progress: const {},
+          recitations: const {},
+          sheet: null,
+        ),
+        fetchedAt: fetched,
+      );
+      expect((await repository.watchToday(circleId).first)!.ended, isFalse);
+
+      h.account.set('acc-1');
+      h.now = h.now.add(const Duration(days: 1));
+      expect((await repository.watchToday(circleId).first)!.ended, isFalse);
+    });
   });
 }

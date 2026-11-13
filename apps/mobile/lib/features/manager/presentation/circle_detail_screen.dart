@@ -8,6 +8,9 @@ import '../../../core/design/feedback/failure_view.dart';
 import '../../../core/design/feedback/shimmer.dart';
 import '../../../core/design/feedback/shimmer_layouts.dart';
 import '../../../core/design/icons.dart';
+import '../../../core/design/motion/entrance.dart';
+import '../../../core/design/motion/sunbula_switcher.dart';
+import '../../../core/design/navigation/open_once.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets/arched_header.dart';
 import '../../../core/design/widgets/empty_state.dart';
@@ -107,30 +110,25 @@ class _View extends StatelessWidget {
   /// Pushes [screen]; when it answers true (something changed), fetches
   /// the circle again.
   Future<void> _push(BuildContext context, Widget screen) async {
-    final changed = await Navigator.of(
-      context,
-    ).push<bool>(MaterialPageRoute(builder: (_) => screen));
+    final changed = await pushPage<bool>(context, (_) => screen);
     if ((changed ?? false) && context.mounted) {
       context.read<CircleDetailBloc>().add(const CircleDetailReloaded());
     }
   }
 
   void _openClass(BuildContext context, Circle circle) {
-    Navigator.of(context).push<void>(
-      MaterialPageRoute(
-        builder: (routeContext) => Scaffold(
-          body: ClassSessionScreen(
-            circleId: circle.id,
-            circleName: circle.name,
-            headerTrailing: HeaderBackButton(
-              onPressed: () => Navigator.of(routeContext).maybePop(),
-            ),
-            onStartRecitation: (student) =>
-                Navigator.of(routeContext).push<void>(
-                  MaterialPageRoute(
-                    builder: (_) => RecitationScreen(student: student),
-                  ),
-                ),
+    pushPage<void>(
+      context,
+      (routeContext) => Scaffold(
+        body: ClassSessionScreen(
+          circleId: circle.id,
+          circleName: circle.name,
+          headerTrailing: HeaderBackButton(
+            onPressed: () => Navigator.of(routeContext).maybePop(),
+          ),
+          onStartRecitation: (student) => pushPage<void>(
+            routeContext,
+            (_) => RecitationScreen(student: student),
           ),
         ),
       ),
@@ -148,56 +146,72 @@ class _View extends StatelessWidget {
         builder: (context, state) {
           final circle = state.circle;
           final error = state.error;
-          if (circle == null) {
-            final header = ArchedHeader(
-              title: screen.circleName,
-              trailing: back,
-            );
-            if (error != null) {
-              return ListView(
-                padding: EdgeInsets.zero,
+          // Named so the cross-fade plays only when the kind of state
+          // changes.
+          final kind = circle != null
+              ? 'ready'
+              : error != null
+              ? 'failed'
+              : 'loading';
+          Widget content() {
+            if (circle == null) {
+              final header = ArchedHeader(
+                title: screen.circleName,
+                trailing: back,
+              );
+              if (error != null) {
+                return ListView(
+                  padding: EdgeInsets.zero,
+                  children: [
+                    header,
+                    FailureView(
+                      kind: managerFailureKind(error),
+                      message: l10n.circleLoadFailed,
+                      onRetry: () => _reload(context),
+                    ),
+                  ],
+                );
+              }
+              return Column(
                 children: [
                   header,
-                  FailureView(
-                    kind: managerFailureKind(error),
-                    message: l10n.circleLoadFailed,
-                    onRetry: () => _reload(context),
+                  const Expanded(
+                    child: Shimmer(
+                      child: SingleChildScrollView(
+                        physics: NeverScrollableScrollPhysics(),
+                        child: Column(
+                          children: [ShimmerLiftedCard(), ShimmerRows()],
+                        ),
+                      ),
+                    ),
                   ),
                 ],
               );
             }
-            return Column(
-              children: [
-                header,
-                const Expanded(
-                  child: Shimmer(
-                    child: SingleChildScrollView(
-                      physics: NeverScrollableScrollPhysics(),
-                      child: Column(
-                        children: [ShimmerLiftedCard(), ShimmerRows()],
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+            return _Ready(
+              state: state,
+              circle: circle,
+              summary: screen.summary,
+              today: clock.today(),
+              back: back,
+              onReload: () => _reload(context),
+              onOpenClass: () => _openClass(context, circle),
+              onAddStudent: () => _push(
+                context,
+                AddStudentScreen(circleId: circle.id, circleName: circle.name),
+              ),
+              onChangeTeacher: () =>
+                  _push(context, ChangeTeacherScreen(circle: circle)),
+              onEdit: () =>
+                  _push(context, CircleFormScreen.edit(circle: circle)),
+              onOpenStudent: screen.onOpenStudent,
             );
           }
-          return _Ready(
-            state: state,
-            circle: circle,
-            summary: screen.summary,
-            today: clock.today(),
-            back: back,
-            onReload: () => _reload(context),
-            onOpenClass: () => _openClass(context, circle),
-            onAddStudent: () => _push(
-              context,
-              AddStudentScreen(circleId: circle.id, circleName: circle.name),
-            ),
-            onChangeTeacher: () =>
-                _push(context, ChangeTeacherScreen(circle: circle)),
-            onEdit: () => _push(context, CircleFormScreen.edit(circle: circle)),
-            onOpenStudent: screen.onOpenStudent,
+
+          return StateSwitcher(
+            kind: kind,
+            entrance: kind == 'ready',
+            child: content(),
           );
         },
       ),
@@ -329,12 +343,18 @@ class _Ready extends StatelessWidget {
                   children: [
                     for (final (i, student) in students.indexed) ...[
                       if (i > 0) const Divider(),
-                      _StudentRow(
-                        student: student,
-                        mushaf: state.mushaf,
-                        today: today,
-                        onTap: () =>
-                            onOpenStudent(student.id, student.fullName),
+                      EntranceItem(
+                        key: ValueKey(student.id),
+                        index: i,
+                        child: _StudentRow(
+                          student: student,
+                          mushaf: state.mushaf,
+                          today: today,
+                          onTap: () => openOnce(
+                            context,
+                            () => onOpenStudent(student.id, student.fullName),
+                          ),
+                        ),
                       ),
                     ],
                   ],

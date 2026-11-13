@@ -25,6 +25,12 @@ class ArchVeil extends StatefulWidget {
   final String label;
   final Widget child;
 
+  /// Whether the veil is up, from the moment a wait asks for it (it is drawn
+  /// a frame later). An action that waits under the veil checks this first,
+  /// so a second tap in that frame does not start it twice.
+  static bool isUp(BuildContext context) =>
+      SunbulaFeedbackHost.of(context).veilShown;
+
   /// Shows the veil with [label] while [future] runs, and returns its result
   /// (or throws its error). Back navigation from [context]'s route is refused
   /// meanwhile.

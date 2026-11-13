@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/design/icons.dart';
+import '../../../core/design/navigation/open_once.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets/arched_header.dart';
 import '../../../core/design/widgets/empty_state.dart';
@@ -64,7 +65,10 @@ class NeedsAttentionScreen extends StatelessWidget {
                       ),
                       null => l10n.attentionNeverRecited,
                     },
-                    onTap: () => onOpenStudent(s.studentId, s.name),
+                    onTap: () => openOnce(
+                      context,
+                      () => onOpenStudent(s.studentId, s.name),
+                    ),
                   ),
               ],
             ),
@@ -82,7 +86,10 @@ class NeedsAttentionScreen extends StatelessWidget {
                       s.absences,
                       formatInt(s.absences),
                     ),
-                    onTap: () => onOpenStudent(s.studentId, s.name),
+                    onTap: () => openOnce(
+                      context,
+                      () => onOpenStudent(s.studentId, s.name),
+                    ),
                   ),
               ],
             ),

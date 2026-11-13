@@ -7,11 +7,12 @@ import 'package:sunbula_api/sunbula_api.dart';
 
 import '../core/config/api_base_url.dart';
 import '../core/db/app_database.dart';
+import '../core/db/ended_sessions_store.dart';
 import '../core/db/offline_cache.dart';
 import '../core/network/dio_factory.dart';
 import '../core/network/session_alive.dart';
-import '../core/platform/external_links.dart';
 import '../core/network/session_expiry.dart';
+import '../core/platform/external_links.dart';
 import '../core/storage/token_store.dart';
 import '../core/sync/connectivity_watcher.dart';
 import '../core/sync/outbox_repository.dart';
@@ -27,8 +28,8 @@ import '../features/auth/data/auth_repository_impl.dart';
 import '../features/auth/data/profile_store.dart';
 import '../features/auth/domain/auth_repository.dart';
 import '../features/auth/domain/change_password.dart';
-import '../features/auth/domain/redeem_invite.dart';
 import '../features/auth/domain/profile.dart';
+import '../features/auth/domain/redeem_invite.dart';
 import '../features/auth/domain/refresh_profile.dart';
 import '../features/auth/domain/rename_account.dart';
 import '../features/auth/domain/restore_session.dart';
@@ -107,6 +108,7 @@ Future<void> configureDependencies({
       OutboxRepository(db: db, account: sl()),
     )
     ..registerSingleton<OfflineCache>(OfflineCache(db))
+    ..registerSingleton<EndedSessionsStore>(EndedSessionsStore(db))
     ..registerSingleton<PushMessaging>(
       pushAvailable
           ? FirebasePushMessaging()
@@ -131,7 +133,12 @@ Future<void> configureDependencies({
         signOut: SignOut(
           sl(),
           unsentCount: sl<OutboxRepository>().unsentCount,
-          clearAccountData: sl<OfflineCache>().clearAccount,
+          // Everything the phone holds for the account: what the server
+          // said, and the classes ended here.
+          clearAccountData: (accountId) async {
+            await sl<OfflineCache>().clearAccount(accountId);
+            await sl<EndedSessionsStore>().clearAccount(accountId);
+          },
           // The server is told while the session still works.
           beforeSignOut: sl<DeviceRegistration>().signingOut,
           // Registered below; looked up when a sign-out runs.
@@ -192,6 +199,7 @@ Future<void> configureDependencies({
       () => ClassSessionRepositoryImpl(
         cache: sl(),
         outbox: sl(),
+        ended: sl(),
         account: sl(),
         clock: DamascusClock(),
         mushaf: sl.getAsync<MushafRepository>(),
@@ -296,17 +304,19 @@ Future<void> _startOfflineSync() async {
   sl<PrefetchService>().listen(triggers);
 }
 
-/// Once the session is restored, removes what the cache holds for any
+/// Once the session is restored, removes what the phone holds for any
 /// account but the signed-in one: left by a sign-out whose clear failed.
 Future<void> _purgeLeftovers(AuthBloc auth) async {
   try {
     final settled = auth.state is AuthRestoring
         ? await auth.stream.firstWhere((s) => s is! AuthRestoring)
         : auth.state;
-    await sl<OfflineCache>().clearAllBut(switch (settled) {
+    final keep = switch (settled) {
       AuthSignedIn(:final profile) => profile.accountId,
       AuthRestoring() || AuthSignedOut() => null,
-    });
+    };
+    await sl<OfflineCache>().clearAllBut(keep);
+    await sl<EndedSessionsStore>().clearAllBut(keep);
   } catch (error, stack) {
     reportSyncError(error, stack, 'while purging a signed-out cache');
   }

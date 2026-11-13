@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../motion/animated_text_style.dart';
+import '../motion/sunbula_motion.dart';
 import '../tokens.dart';
 
 /// One destination in a [MihrabTabBar].
@@ -17,7 +19,8 @@ class MihrabTab {
 /// a deep-green arch (a mihrab) ringed in white and pale gold.
 ///
 /// [tabs] run from the right in right-to-left. The tab at [centerIndex] is
-/// drawn as the raised bubble; [currentIndex] is the selected tab.
+/// drawn as the raised bubble; [currentIndex] is the selected tab, its icon
+/// and label taking their selected color and weight with a short fade.
 ///
 /// The bubble rises [overhang] points above the bar, and the widget's height
 /// includes that band. At a text scale above 1 the bar grows by the labels'
@@ -124,6 +127,43 @@ TextStyle _labelStyle(bool selected) => SunbulaType.tab.copyWith(
   fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
 );
 
+/// A side tab's icon, fading between its two colors.
+class _TabIcon extends StatelessWidget {
+  const _TabIcon(this.icon, {required this.selected});
+
+  final IconData icon;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<Color?>(
+      tween: ColorTween(end: _tabColor(selected)),
+      duration: SunbulaMotion.of(context, SunbulaMotion.fast),
+      curve: SunbulaMotion.enter,
+      builder: (context, color, _) => Icon(icon, size: 22, color: color),
+    );
+  }
+}
+
+/// A tab's label, fading between its two colors and weights.
+class _TabLabel extends StatelessWidget {
+  const _TabLabel(this.label, {required this.selected});
+
+  final String label;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedTextStyle(
+      style: _labelStyle(selected),
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      textAlign: TextAlign.center,
+      child: Text(label),
+    );
+  }
+}
+
 class _TabButton extends StatelessWidget {
   const _TabButton({
     required this.label,
@@ -180,15 +220,9 @@ class _SideTab extends StatelessWidget {
               padding: const EdgeInsets.only(top: MihrabTabBar._tabTop),
               child: Column(
                 children: [
-                  Icon(tab.icon, size: 22, color: _tabColor(selected)),
+                  _TabIcon(tab.icon, selected: selected),
                   const SizedBox(height: SunbulaSpace.xs),
-                  Text(
-                    tab.label,
-                    style: _labelStyle(selected),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                  ),
+                  _TabLabel(tab.label, selected: selected),
                 ],
               ),
             ),
@@ -246,13 +280,7 @@ class _CenterTab extends StatelessWidget {
               child: Icon(tab.icon, size: 26, color: SunbulaColors.gold),
             ),
             const SizedBox(height: SunbulaSpace.xs),
-            Text(
-              tab.label,
-              style: _labelStyle(selected),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-            ),
+            _TabLabel(tab.label, selected: selected),
           ],
         ),
       ),

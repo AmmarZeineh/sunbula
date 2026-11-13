@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets/outline_button.dart';
 import '../../../core/design/widgets/primary_button.dart';
+import '../../../core/design/widgets/sheet_chrome.dart';
 import '../../../l10n/app_localizations.dart';
-import 'sheet_chrome.dart';
 
 /// "تجاهل هذا التسميع؟": asked before leaving a recitation that has
 /// progress. It pops with true to discard and false to keep going.

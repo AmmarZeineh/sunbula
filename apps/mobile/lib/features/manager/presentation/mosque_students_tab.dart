@@ -8,14 +8,18 @@ import '../../../core/design/feedback/failure_view.dart';
 import '../../../core/design/feedback/shimmer.dart';
 import '../../../core/design/feedback/shimmer_layouts.dart';
 import '../../../core/design/icons.dart';
+import '../../../core/design/motion/entrance.dart';
+import '../../../core/design/motion/sunbula_page_route.dart';
+import '../../../core/design/motion/sunbula_switcher.dart';
+import '../../../core/design/navigation/open_once.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets/arched_header.dart';
 import '../../../core/design/widgets/empty_state.dart';
 import '../../../core/design/widgets/header_icon_button.dart';
 import '../../../core/design/widgets/monogram_avatar.dart';
+import '../../../core/design/widgets/sheet_chrome.dart';
 import '../../../core/format/arabic_format.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../recitation/presentation/sheet_chrome.dart';
 import '../domain/manager_models.dart';
 import '../domain/manager_repository.dart';
 import 'guardian_invite_screen.dart';
@@ -78,11 +82,9 @@ class _View extends StatelessWidget {
       MosqueStudentsReady(:final circles) => circles,
       _ => const <Circle>[],
     };
-    final received = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(
-        builder: (_) =>
-            ReceiveTransferScreen(mosqueId: tab.mosqueId, circles: circles),
-      ),
+    final received = await pushPage<bool>(
+      context,
+      (_) => ReceiveTransferScreen(mosqueId: tab.mosqueId, circles: circles),
     );
     if (received ?? false) {
       bloc.add(const MosqueStudentsLoaded());
@@ -92,7 +94,7 @@ class _View extends StatelessWidget {
   Future<void> _actions(BuildContext context, MosqueStudent student) async {
     final l10n = AppLocalizations.of(context);
     final navigator = Navigator.of(context);
-    final choice = await showRecitationSheet<_Action>(
+    final choice = await showSunbulaSheet<_Action>(
       context,
       builder: (sheetContext) => SafeArea(
         child: Padding(
@@ -144,13 +146,13 @@ class _View extends StatelessWidget {
         tab.onOpenStudent(student.id, student.fullName);
       case _Action.invite:
         await navigator.push<void>(
-          MaterialPageRoute(
+          SunbulaPageRoute(
             builder: (_) => GuardianInviteScreen(student: student),
           ),
         );
       case _Action.transfer:
         await navigator.push<void>(
-          MaterialPageRoute(
+          SunbulaPageRoute(
             builder: (_) => TransferCodeScreen(student: student),
           ),
         );
@@ -192,78 +194,89 @@ class _View extends StatelessWidget {
             ],
           ],
         );
-        return switch (state) {
-          MosqueStudentsLoading() => Column(
-            children: [
-              header,
-              const Expanded(
-                child: Shimmer(
-                  child: SingleChildScrollView(
-                    physics: NeverScrollableScrollPhysics(),
-                    child: ShimmerRows(count: 5),
-                  ),
-                ),
-              ),
-            ],
-          ),
-          MosqueStudentsFailed(:final error) => ListView(
-            padding: EdgeInsets.zero,
-            children: [
-              header,
-              FailureView(
-                kind: managerFailureKind(error),
-                message: l10n.studentsLoadFailed,
-                onRetry: () => _reload(context),
-              ),
-            ],
-          ),
-          final MosqueStudentsReady ready => RefreshIndicator(
-            color: SunbulaColors.emerald,
-            onRefresh: () => _reload(context).catchError((Object _) {}),
-            child: ListView(
-              padding: EdgeInsets.only(
-                bottom: MediaQuery.paddingOf(context).bottom + SunbulaSpace.xxl,
-              ),
+        return StateSwitcher(
+          kind: state.runtimeType,
+          entrance: state is MosqueStudentsReady,
+          child: switch (state) {
+            MosqueStudentsLoading() => Column(
               children: [
                 header,
-                if (ready.circles.length > 1)
-                  _CircleChips(
-                    circles: ready.circles,
-                    selected: ready.circleId,
-                    onSelected: (id) => context.read<MosqueStudentsBloc>().add(
-                      MosqueStudentsFiltered(id),
+                const Expanded(
+                  child: Shimmer(
+                    child: SingleChildScrollView(
+                      physics: NeverScrollableScrollPhysics(),
+                      child: ShimmerRows(count: 5),
                     ),
                   ),
-                if (ready.shown.isEmpty)
-                  EmptyState(
-                    icon: SunbulaIcons.search,
-                    title: ready.students.isEmpty
-                        ? l10n.classNoStudents
-                        : l10n.studentsNoMatch,
-                    body: '',
-                  )
-                else
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: SunbulaSpace.gutter,
-                    ),
-                    child: Column(
-                      children: [
-                        for (final (i, student) in ready.shown.indexed) ...[
-                          if (i > 0) const Divider(),
-                          _StudentRow(
-                            student: student,
-                            circleName: ready.circleNameOf(student.circleId),
-                            onTap: () => _actions(context, student),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
+                ),
               ],
             ),
-          ),
-        };
+            MosqueStudentsFailed(:final error) => ListView(
+              padding: EdgeInsets.zero,
+              children: [
+                header,
+                FailureView(
+                  kind: managerFailureKind(error),
+                  message: l10n.studentsLoadFailed,
+                  onRetry: () => _reload(context),
+                ),
+              ],
+            ),
+            final MosqueStudentsReady ready => RefreshIndicator(
+              color: SunbulaColors.emerald,
+              onRefresh: () => _reload(context).catchError((Object _) {}),
+              child: ListView(
+                padding: EdgeInsets.only(
+                  bottom:
+                      MediaQuery.paddingOf(context).bottom + SunbulaSpace.xxl,
+                ),
+                children: [
+                  header,
+                  if (ready.circles.length > 1)
+                    _CircleChips(
+                      circles: ready.circles,
+                      selected: ready.circleId,
+                      onSelected: (id) => context
+                          .read<MosqueStudentsBloc>()
+                          .add(MosqueStudentsFiltered(id)),
+                    ),
+                  if (ready.shown.isEmpty)
+                    EmptyState(
+                      icon: SunbulaIcons.search,
+                      title: ready.students.isEmpty
+                          ? l10n.classNoStudents
+                          : l10n.studentsNoMatch,
+                      body: '',
+                    )
+                  else
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: SunbulaSpace.gutter,
+                      ),
+                      child: Column(
+                        children: [
+                          for (final (i, student) in ready.shown.indexed) ...[
+                            if (i > 0) const Divider(),
+                            EntranceItem(
+                              key: ValueKey(student.id),
+                              index: i,
+                              child: _StudentRow(
+                                student: student,
+                                circleName: ready.circleNameOf(
+                                  student.circleId,
+                                ),
+                                onTap: () => _actions(context, student),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          },
+        );
       },
     );
   }

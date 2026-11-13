@@ -100,12 +100,16 @@ final class SessionSummary {
 /// A circle's class on one day: the roster in its order, each student's
 /// attendance and today's recitations (owner rule: two steps, attendance
 /// then the recitation queue).
+///
+/// Once the teacher has [ended] it, attendance and recitation are read-only
+/// until it is opened again (owner, 2026-11-13).
 final class ClassSession {
   ClassSession({
     required this.circleId,
     required this.date,
     required List<SessionStudent> students,
     this.fetchedAt,
+    this.ended = false,
   }) : students = List.unmodifiable(students);
 
   final String circleId;
@@ -118,6 +122,33 @@ final class ClassSession {
 
   /// When the roster was last fetched from the server; null if never.
   final DateTime? fetchedAt;
+
+  /// The teacher ended this class on this phone, and has not opened it
+  /// again. The server knows nothing of it.
+  final bool ended;
+
+  /// This class with [students] and [ended] in place of its own.
+  ClassSession copyWith({List<SessionStudent>? students, bool? ended}) =>
+      ClassSession(
+        circleId: circleId,
+        date: date,
+        fetchedAt: fetchedAt,
+        students: students ?? this.students,
+        ended: ended ?? this.ended,
+      );
+
+  /// Whether [studentId] may be given [status] now. Nothing changes in an
+  /// ended class, and a student who has recited today was in class: they
+  /// cannot become absent or excused (late is still present).
+  bool canMark(String studentId, AttendanceStatus status) {
+    if (ended) {
+      return false;
+    }
+    if (status.attended) {
+      return true;
+    }
+    return !students.any((s) => s.id == studentId && s.hasRecitedToday);
+  }
 
   /// Students whose attendance is marked.
   int get markedCount => students.where((s) => s.status != null).length;
@@ -143,6 +174,14 @@ final class ClassSession {
       if (s.hasRecitedToday) s,
   ];
 
+  /// How many students the recitation step counts [recited] out of: the
+  /// queue, and anyone who recited without being in it (marked absent
+  /// afterwards on another phone, or corrected by the manager). So the
+  /// step never reads more recited than there are, and its first number is
+  /// the summary's.
+  int get recitationTotal =>
+      students.where((s) => s.attended || s.hasRecitedToday).length;
+
   /// The next student to recite: the first in the queue who has not.
   SessionStudent? get next {
     for (final s in queue) {
@@ -154,7 +193,7 @@ final class ClassSession {
   }
 
   /// The end-session card shows as soon as the first student has recited
-  /// (owner).
+  /// (owner). An [ended] class shows its own card instead.
   bool get canEnd => students.any((s) => s.hasRecitedToday);
 
   /// Anything of today's class waits on the phone.

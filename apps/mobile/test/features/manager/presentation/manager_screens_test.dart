@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sunbula/core/format/arabic_format.dart';
+import 'package:sunbula/core/format/phone_format.dart';
 import 'package:sunbula/core/time/damascus_clock.dart';
 import 'package:sunbula/features/class_session/domain/class_session.dart';
 import 'package:sunbula/features/class_session/domain/recitation_grade.dart';
@@ -72,7 +73,10 @@ void main() {
       expect(find.text('حضور ٩٢٪'), findsOneWidget);
       expect(find.text('حضور ٦٧٪'), findsOneWidget);
       // No teacher name yet: the number; no class yet: said so.
-      expect(find.text('الأستاذ 0944 000 111، ١٤ طالبًا'), findsOneWidget);
+      expect(
+        find.text('الأستاذ ${formatPhone('+963944000111')}، ١٤ طالبًا'),
+        findsOneWidget,
+      );
       expect(find.text('لا حضور بعد'), findsOneWidget);
 
       await tapAndSettle(tester, find.text('٣ أمور بحاجة لمتابعة'));
@@ -351,7 +355,7 @@ void main() {
 
       expect(find.text('H 4 T Q 8 M 2 W'), findsOneWidget);
       expect(find.text('صالح لمدة ٧ أيام'), findsOneWidget);
-      expect(find.text('0933 456 789'), findsOneWidget);
+      expect(find.text(formatPhone('+963933456789')), findsOneWidget);
 
       await tapAndSettle(tester, find.text('إرسال عبر واتساب'));
       expect(links.opened.single.host, 'wa.me');

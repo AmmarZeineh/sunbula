@@ -4,10 +4,12 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/design/feedback/arch_veil.dart';
 import '../../../core/design/feedback/sunbula_snackbar.dart';
 import '../../../core/design/tokens.dart';
+import '../../../core/design/widgets/arched_header.dart';
+import '../../../core/design/widgets/header_back_button.dart';
 import '../../../core/design/widgets/outline_button.dart';
 import '../../../core/design/widgets/primary_button.dart';
-import '../../../core/design/widgets/arched_header.dart';
 import '../../../core/design/widgets/section_header.dart';
+import '../../../core/design/widgets/sheet_chrome.dart';
 import '../../../core/format/arabic_format.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../mushaf/domain/mushaf_repository.dart';
@@ -15,11 +17,9 @@ import '../domain/paper_choices.dart';
 import '../domain/student_record.dart';
 import '../domain/student_record_repository.dart';
 import '../domain/surah_status.dart';
-import '../../recitation/presentation/sheet_chrome.dart';
 import 'memorization_bloc.dart';
 import 'paper_sheet.dart';
 import 'record_refresh.dart';
-import '../../../core/design/widgets/header_back_button.dart';
 import 'widgets/hatch.dart';
 import 'widgets/juz_arch.dart';
 
@@ -145,7 +145,7 @@ class _MemorizationView extends StatelessWidget {
   ) async {
     final l10n = AppLocalizations.of(context);
     final what = paperLabel(l10n, mushaf, entry);
-    final confirmed = await showRecitationSheet<bool>(
+    final confirmed = await showSunbulaSheet<bool>(
       context,
       builder: (_) => _RemoveSheet(what: what),
     );

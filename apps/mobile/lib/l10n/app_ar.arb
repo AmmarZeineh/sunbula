@@ -904,6 +904,42 @@
   "@summaryBackToRecitation": {
     "description": "Summary button: back to the recitation queue."
   },
+  "classSessionEnded": "انتهت الجلسة",
+  "@classSessionEnded": {
+    "description": "Title of the bottom card and of the recitation step's lifted card once the teacher has ended today's session."
+  },
+  "classEndedHint": "الحضور والتسميع للعرض فقط. أعد فتح الجلسة للتعديل.",
+  "@classEndedHint": {
+    "description": "Under the session-ended title: attendance and recitation are read-only until the session is reopened."
+  },
+  "classEndedAttendanceHint": "انتهت الجلسة، الحضور للعرض فقط",
+  "@classEndedAttendanceHint": {
+    "description": "Second line of the attendance card while the session is ended."
+  },
+  "classViewSummary": "عرض الملخص",
+  "@classViewSummary": {
+    "description": "Button on the session-ended card: opens the session summary."
+  },
+  "classReopenSession": "إعادة فتح الجلسة",
+  "@classReopenSession": {
+    "description": "Button on the session-ended card, and the confirming button of the sheet it opens."
+  },
+  "classReopenTitle": "إعادة فتح الجلسة؟",
+  "@classReopenTitle": {
+    "description": "Title of the bottom sheet that confirms reopening an ended session."
+  },
+  "classReopenBody": "سيعود الحضور والتسميع قابلين للتعديل، ويمكنك إنهاء الجلسة مرة أخرى.",
+  "@classReopenBody": {
+    "description": "Body of the bottom sheet that confirms reopening an ended session."
+  },
+  "classReopenCancel": "إبقاؤها منتهية",
+  "@classReopenCancel": {
+    "description": "Dismisses the reopen confirmation: the session stays ended."
+  },
+  "classRecitedCannotBeAbsent": "سمّع اليوم، فلا يمكن تسجيله غائبًا",
+  "@classRecitedCannotBeAbsent": {
+    "description": "Snackbar when the teacher taps absent or excused for a student who has already recited today."
+  },
   "mushafSurahName": "سورة {name}",
   "@mushafSurahName": {
     "description": "Mushaf page: the surah name, on the page header and on a surah-name line. [name] is the surah's name without the word surah.",
