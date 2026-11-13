@@ -73,7 +73,9 @@ Both contain the database password: never paste them in chats, screenshots or th
    Random values, on your Mac: `openssl rand -hex 32` (64 characters), `openssl rand -hex 24`
    (48). Keep `JWT_SECRET` and `INVITE_PEPPER` in your password manager and never change them:
    changing `JWT_SECRET` signs everyone out, changing `INVITE_PEPPER` breaks open invite codes.
-5. **Deploy.** The build compiles the API and applies the database migrations.
+5. **Deploy.** The build compiles the API and applies the database migrations. (The install step
+   runs with `NODE_ENV=development` on purpose: `NODE_ENV=production`, which the build also sees,
+   would make pnpm skip the TypeScript compiler.)
 6. The function runs in Paris (`"regions": ["cdg1"]` in `apps/api/vercel.json`), next to the
    Supabase project (West EU, Paris, `eu-west-3`). If the database ever moves, move the function
    to the nearest Vercel region too: every request makes several database round trips.
