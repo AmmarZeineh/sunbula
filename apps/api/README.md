@@ -86,7 +86,7 @@ It needs the same environment as the API.
 The API ships as one Docker image built from the repository root:
 
 ```sh
-docker build -f apps/api/Dockerfile -t sunbula-api .
+docker build -f deploy/api/Dockerfile -t sunbula-api .
 ```
 
 It holds the compiled API, production dependencies, the Prisma client and CLI, `prisma/`
