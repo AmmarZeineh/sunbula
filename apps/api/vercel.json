@@ -4,7 +4,7 @@
   "installCommand": "cd ../.. && pnpm install --frozen-lockfile --filter api...",
   "buildCommand": "sh tool/vercel-build.sh",
   "outputDirectory": "public",
-  "regions": ["fra1"],
+  "regions": ["cdg1"],
   "functions": {
     "api/index.js": {
       "maxDuration": 300
