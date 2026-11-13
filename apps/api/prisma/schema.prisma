@@ -452,3 +452,16 @@ model OutboxEvent {
 
   @@index([sentAt, createdAt])
 }
+
+/// Sign-in rate-limit counters (PrismaThrottlerStorage): one fixed window per throttler and
+/// tracker, shared by every API instance. Expired rows are deleted as new hits arrive.
+model RateLimitBucket {
+  /// `<throttler>:<scope>:<tracker hash>`.
+  key          String    @id
+  hits         Int
+  windowEndsAt DateTime  @db.Timestamptz(3)
+  /// Set when the limit was passed: requests are refused until then.
+  blockedUntil DateTime? @db.Timestamptz(3)
+
+  @@index([windowEndsAt])
+}
