@@ -41,7 +41,8 @@ final class ClassSessionReady extends ClassSessionState {
   /// For the names of surahs in recited portions.
   final MushafRepository mushaf;
 
-  /// Why the last attendance save failed, until the screen has shown it.
+  /// Why the last save (attendance, ending or reopening) failed, until the
+  /// screen has shown it.
   final Object? saveFailure;
 
   ClassSessionReady withStep(ClassStep step) => ClassSessionReady(

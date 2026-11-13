@@ -6,10 +6,12 @@ import '../../../core/design/feedback/failure_view.dart';
 import '../../../core/design/feedback/shimmer.dart';
 import '../../../core/design/feedback/sunbula_snackbar.dart';
 import '../../../core/design/icons.dart';
+import '../../../core/design/navigation/open_once.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets/arched_band.dart';
 import '../../../core/design/widgets/outline_button.dart';
 import '../../../core/design/widgets/primary_button.dart';
+import '../../../core/design/widgets/sheet_chrome.dart';
 import '../../../core/errors/failure_kind.dart';
 import '../../../core/format/arabic_format.dart';
 import '../../../l10n/app_localizations.dart';
@@ -27,7 +29,6 @@ import 'mistake_sheet.dart';
 import 'recitation_bloc.dart';
 import 'recitation_labels.dart';
 import 'recitation_summary_sheet.dart';
-import 'sheet_chrome.dart';
 import 'start_page_sheet.dart';
 
 /// Recording one student's recitation, full screen above the shell: the
@@ -163,7 +164,7 @@ class _RecitationViewState extends State<_RecitationView> {
     if (bloc.state is! RecitationPicking) {
       return;
     }
-    final page = await showRecitationSheet<int>(
+    final page = await showSunbulaSheet<int>(
       context,
       builder: (_) => StartPageSheet(mushaf: bloc.mushaf),
     );
@@ -182,7 +183,7 @@ class _RecitationViewState extends State<_RecitationView> {
   Future<void> _leave() async {
     final state = context.read<RecitationBloc>().state;
     if (state is RecitationInProgress && state.draft.hasProgress) {
-      final discard = await showRecitationSheet<bool>(
+      final discard = await showSunbulaSheet<bool>(
         context,
         builder: (_) => const DiscardSheet(),
       );
@@ -202,7 +203,7 @@ class _RecitationViewState extends State<_RecitationView> {
     }
     final l10n = AppLocalizations.of(context);
     final current = state.draft.marks[word];
-    showRecitationSheet<void>(
+    showSunbulaSheet<void>(
       context,
       builder: (_) => MistakeSheet(
         wordText: _textOf(page, word),
@@ -230,14 +231,17 @@ class _RecitationViewState extends State<_RecitationView> {
 
   Future<void> _openSummary() async {
     final bloc = context.read<RecitationBloc>();
-    final saved = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      enableDrag: false,
-      backgroundColor: SunbulaColors.ivory,
-      builder: (_) => BlocProvider.value(
-        value: bloc,
-        child: RecitationSummarySheet(studentName: widget.student.fullName),
+    final saved = await openOnce(
+      context,
+      () => showModalBottomSheet<bool>(
+        context: context,
+        isScrollControlled: true,
+        enableDrag: false,
+        backgroundColor: SunbulaColors.ivory,
+        builder: (_) => BlocProvider.value(
+          value: bloc,
+          child: RecitationSummarySheet(studentName: widget.student.fullName),
+        ),
       ),
     );
     if (saved == true && mounted) {

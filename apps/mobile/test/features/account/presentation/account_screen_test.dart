@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sunbula/core/design/feedback/sunbula_snackbar.dart';
 import 'package:sunbula/core/domain/local_date.dart';
+import 'package:sunbula/core/format/phone_format.dart';
 import 'package:sunbula/features/account/domain/unsent_records.dart';
 import 'package:sunbula/features/account/presentation/account_bloc.dart';
 import 'package:sunbula/features/account/presentation/account_screen.dart';
@@ -69,7 +70,7 @@ void main() {
     await pump(tester);
 
     expect(find.text('أحمد سعيد'), findsWidgets);
-    expect(find.text('0944 123 456'), findsOneWidget);
+    expect(find.text(formatPhone('+963944123456')), findsOneWidget);
     expect(find.text('أستاذ، حلقة الفجر'), findsOneWidget);
     expect(find.text('مسجد النور'), findsOneWidget);
     expect(find.byKey(const ValueKey('unsent-card')), findsNothing);

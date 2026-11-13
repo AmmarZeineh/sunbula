@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sunbula/core/design/tokens.dart';
+import 'package:sunbula/core/design/widgets/primary_button.dart';
 import 'package:sunbula/features/class_session/domain/recitation_grade.dart';
 import 'package:sunbula/features/mushaf/data/asset_mushaf_repository.dart';
 import 'package:sunbula/features/mushaf/domain/ayah_ref.dart';
@@ -11,6 +12,7 @@ import 'package:sunbula/features/mushaf/domain/word_ref.dart';
 import 'package:sunbula/features/mushaf/presentation/renderer/mistake_colors.dart';
 import 'package:sunbula/features/recitation/presentation/recitation_bloc.dart';
 import 'package:sunbula/features/recitation/presentation/recitation_screen.dart';
+import 'package:sunbula/features/recitation/presentation/recitation_summary_sheet.dart';
 
 import '../../../helpers/reported_errors.dart';
 import 'recitation_screen_harness.dart';
@@ -441,6 +443,26 @@ void main() {
       expect(_enabled(tester, 'حفظ وإرسال للأهل'), isTrue);
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
+    });
+
+    screenTest('a double tap on finish opens one summary', (tester) async {
+      await h.pump(tester, page: 582);
+
+      // The second tap's handler runs with no frame in between, as when it
+      // is already on its way.
+      final finish = tester.widget<PrimaryButton>(
+        find.widgetWithText(PrimaryButton, 'إنهاء التسميع'),
+      );
+      finish.onPressed!();
+      finish.onPressed!();
+      await tester.pumpAndSettle();
+      expect(find.byType(RecitationSummarySheet), findsOneWidget);
+
+      // One sheet was opened: closing it once is back on the page.
+      await tester.tap(find.bySemanticsLabel('إغلاق').last);
+      await tester.pumpAndSettle();
+      expect(find.byType(RecitationSummarySheet), findsNothing);
+      expect(_text('إنهاء التسميع'), findsOneWidget);
     });
 
     screenTest('closing it goes back to the page with the draft kept', (

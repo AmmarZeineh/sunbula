@@ -4,10 +4,11 @@ import '../../../app/di.dart';
 import '../../../core/design/feedback/arch_veil.dart';
 import '../../../core/design/feedback/field_error.dart';
 import '../../../core/design/feedback/sunbula_snackbar.dart';
+import '../../../core/design/motion/sunbula_page_route.dart';
+import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets/form_layout.dart';
 import '../../../core/design/widgets/primary_button.dart';
 import '../../../core/design/widgets/sunbula_text_field.dart';
-import '../../../core/design/tokens.dart';
 import '../../../core/validation/field_check.dart';
 import '../../../core/validation/validation_message.dart';
 import '../../../core/validation/validators.dart';
@@ -88,6 +89,10 @@ class _CircleFormScreenState extends State<CircleFormScreen> {
   }
 
   Future<void> _save() async {
+    // A second tap before the veil's first frame: already saving.
+    if (ArchVeil.isUp(context)) {
+      return;
+    }
     final failures = [
       _nameCheck.submit(),
       _daysCheck.submit(),
@@ -235,7 +240,7 @@ Future<void> afterTeacherSet(
     return;
   }
   await navigator.pushReplacement<bool, bool>(
-    MaterialPageRoute(
+    SunbulaPageRoute(
       builder: (_) => InviteScreen(
         title: title,
         audience: InviteAudience.teacher,

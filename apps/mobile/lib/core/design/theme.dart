@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'motion/sunbula_page_route.dart';
 import 'tokens.dart';
 
 /// The app's single light theme, built from the design tokens.
@@ -49,6 +50,7 @@ ThemeData sunbulaTheme() {
     canvasColor: SunbulaColors.ivory,
     fontFamily: SunbulaType.readex,
     textTheme: textTheme,
+    pageTransitionsTheme: sunbulaPageTransitions,
     dividerTheme: const DividerThemeData(
       color: SunbulaColors.rule,
       thickness: 1,

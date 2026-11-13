@@ -4,8 +4,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../app/di.dart';
 import '../../../core/design/feedback/failure_view.dart';
 import '../../../core/design/feedback/stale_data_banner.dart';
+import '../../../core/design/motion/sunbula_switcher.dart';
+import '../../../core/design/navigation/open_once.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets/arched_header.dart';
+import '../../../core/design/widgets/header_back_button.dart';
 import '../../../core/design/widgets/lifted_card.dart';
 import '../../../core/design/widgets/outline_button.dart';
 import '../../../core/format/arabic_format.dart';
@@ -23,7 +26,6 @@ import '../../student_record/presentation/record_refresh.dart';
 import '../../student_record/presentation/student_record_bloc.dart';
 import '../../student_record/presentation/widgets/attendance_squares.dart';
 import '../../student_record/presentation/widgets/grade_label.dart';
-import '../../../core/design/widgets/header_back_button.dart';
 import '../../student_record/presentation/widgets/recitation_rows.dart';
 import '../../student_record/presentation/widgets/recitation_text.dart';
 import '../../student_record/presentation/widgets/record_shimmer.dart';
@@ -89,35 +91,39 @@ class _ChildView extends StatelessWidget {
           : HeaderBackButton(onPressed: () => Navigator.of(context).maybePop()),
     );
     final body = BlocBuilder<StudentRecordBloc, StudentRecordState>(
-      builder: (context, state) => switch (state) {
-        StudentRecordLoading() => Column(
-          children: [
-            header,
-            const Expanded(child: RecordShimmer()),
-          ],
-        ),
-        StudentRecordFailed(:final error) => Column(
-          children: [
-            header,
-            Expanded(
-              child: FailureView(
-                kind: recordFailureKind(error),
-                message: recordErrorMessage(l10n, error),
-                onRetry: () => refreshRecord(context),
-              ),
-            ),
-          ],
-        ),
-        final StudentRecordLoaded loaded => switch (loaded.record) {
-          HistoryStudentRecord() => Column(children: [header]),
-          final CurrentStudentRecord record => _Loaded(
-            header: header,
-            state: loaded,
-            record: record,
-            child: child,
+      builder: (context, state) => StateSwitcher(
+        kind: state.runtimeType,
+        entrance: state is StudentRecordLoaded,
+        child: switch (state) {
+          StudentRecordLoading() => Column(
+            children: [
+              header,
+              const Expanded(child: RecordShimmer()),
+            ],
           ),
+          StudentRecordFailed(:final error) => Column(
+            children: [
+              header,
+              Expanded(
+                child: FailureView(
+                  kind: recordFailureKind(error),
+                  message: recordErrorMessage(l10n, error),
+                  onRetry: () => refreshRecord(context),
+                ),
+              ),
+            ],
+          ),
+          final StudentRecordLoaded loaded => switch (loaded.record) {
+            HistoryStudentRecord() => Column(children: [header]),
+            final CurrentStudentRecord record => _Loaded(
+              header: header,
+              state: loaded,
+              record: record,
+              child: child,
+            ),
+          },
         },
-      },
+      ),
     );
     return embedded ? body : Scaffold(body: body);
   }
@@ -137,13 +143,12 @@ class _Loaded extends StatelessWidget {
   final GuardianRole child;
 
   void _open(BuildContext context, RecordedRecitation recitation) =>
-      Navigator.of(context).push<void>(
-        MaterialPageRoute(
-          builder: (_) => RecitationDetailScreen(
-            studentId: record.studentId,
-            studentName: child.studentName,
-            recitation: recitation,
-          ),
+      pushPage<void>(
+        context,
+        (_) => RecitationDetailScreen(
+          studentId: record.studentId,
+          studentName: child.studentName,
+          recitation: recitation,
         ),
       );
 
@@ -241,12 +246,11 @@ class _Loaded extends StatelessWidget {
                   record.moreRecitations || earlier.length > childEarlierCount
                   ? l10n.recordAll
                   : null,
-              onLink: () => Navigator.of(context).push<void>(
-                MaterialPageRoute(
-                  builder: (_) => AllRecitationsScreen(
-                    studentId: record.studentId,
-                    studentName: child.studentName,
-                  ),
+              onLink: () => pushPage<void>(
+                context,
+                (_) => AllRecitationsScreen(
+                  studentId: record.studentId,
+                  studentName: child.studentName,
                 ),
               ),
             ),

@@ -6,8 +6,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../app/di.dart';
 import '../../../core/design/feedback/failure_view.dart';
 import '../../../core/design/feedback/stale_data_banner.dart';
+import '../../../core/design/motion/sunbula_switcher.dart';
+import '../../../core/design/navigation/open_once.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets/arched_header.dart';
+import '../../../core/design/widgets/header_back_button.dart';
 import '../../../core/design/widgets/section_header.dart';
 import '../../../core/format/arabic_format.dart';
 import '../../../core/format/last_updated.dart';
@@ -23,7 +26,6 @@ import 'record_error_message.dart';
 import 'record_refresh.dart';
 import 'student_record_bloc.dart';
 import 'widgets/attendance_squares.dart';
-import '../../../core/design/widgets/header_back_button.dart';
 import 'widgets/progress_card.dart';
 import 'widgets/recitation_rows.dart';
 import 'widgets/recitation_text.dart';
@@ -90,44 +92,48 @@ class _RecordView extends StatelessWidget {
     void back() => Navigator.of(context).maybePop();
     return Scaffold(
       body: BlocBuilder<StudentRecordBloc, StudentRecordState>(
-        builder: (context, state) => switch (state) {
-          StudentRecordLoading() => Column(
-            children: [
-              ArchedHeader(
-                title: studentName ?? l10n.tabStudents,
-                trailing: HeaderBackButton(onPressed: back),
-              ),
-              const Expanded(child: RecordShimmer()),
-            ],
-          ),
-          StudentRecordFailed(:final error) => Column(
-            children: [
-              ArchedHeader(
-                title: studentName ?? l10n.tabStudents,
-                trailing: HeaderBackButton(onPressed: back),
-              ),
-              Expanded(
-                child: FailureView(
-                  kind: recordFailureKind(error),
-                  message: recordErrorMessage(l10n, error),
-                  onRetry: () => refreshRecord(context),
+        builder: (context, state) => StateSwitcher(
+          kind: state.runtimeType,
+          entrance: state is StudentRecordLoaded,
+          child: switch (state) {
+            StudentRecordLoading() => Column(
+              children: [
+                ArchedHeader(
+                  title: studentName ?? l10n.tabStudents,
+                  trailing: HeaderBackButton(onPressed: back),
                 ),
+                const Expanded(child: RecordShimmer()),
+              ],
+            ),
+            StudentRecordFailed(:final error) => Column(
+              children: [
+                ArchedHeader(
+                  title: studentName ?? l10n.tabStudents,
+                  trailing: HeaderBackButton(onPressed: back),
+                ),
+                Expanded(
+                  child: FailureView(
+                    kind: recordFailureKind(error),
+                    message: recordErrorMessage(l10n, error),
+                    onRetry: () => refreshRecord(context),
+                  ),
+                ),
+              ],
+            ),
+            final StudentRecordLoaded loaded => switch (loaded.record) {
+              final HistoryStudentRecord record => _HistoryBody(
+                record: record,
+                onBack: back,
               ),
-            ],
-          ),
-          final StudentRecordLoaded loaded => switch (loaded.record) {
-            final HistoryStudentRecord record => _HistoryBody(
-              record: record,
-              onBack: back,
-            ),
-            final CurrentStudentRecord record => _CurrentBody(
-              state: loaded,
-              record: record,
-              circleName: circleName,
-              onBack: back,
-            ),
+              final CurrentStudentRecord record => _CurrentBody(
+                state: loaded,
+                record: record,
+                circleName: circleName,
+                onBack: back,
+              ),
+            },
           },
-        },
+        ),
       ),
     );
   }
@@ -215,12 +221,11 @@ class _CurrentBody extends StatelessWidget {
                       recitations.length > recordLatestCount
                   ? l10n.recordAll
                   : null,
-              onLink: () => Navigator.of(context).push<void>(
-                MaterialPageRoute(
-                  builder: (_) => AllRecitationsScreen(
-                    studentId: record.studentId,
-                    studentName: record.fullName,
-                  ),
+              onLink: () => pushPage<void>(
+                context,
+                (_) => AllRecitationsScreen(
+                  studentId: record.studentId,
+                  studentName: record.fullName,
                 ),
               ),
             ),
@@ -243,13 +248,12 @@ class _CurrentBody extends StatelessWidget {
                       recitation: r,
                       title: rangeLine(l10n, state.mushaf, r.range),
                       detail: detailLine(l10n, r),
-                      onTap: () => Navigator.of(context).push<void>(
-                        MaterialPageRoute(
-                          builder: (_) => RecitationDetailScreen(
-                            studentId: record.studentId,
-                            studentName: record.fullName,
-                            recitation: r,
-                          ),
+                      onTap: () => pushPage<void>(
+                        context,
+                        (_) => RecitationDetailScreen(
+                          studentId: record.studentId,
+                          studentName: record.fullName,
+                          recitation: r,
                         ),
                       ),
                     ),
@@ -313,32 +317,31 @@ void openMemorization(
     return done.future;
   }
 
-  Navigator.of(context).push<void>(
-    MaterialPageRoute(
-      builder: (_) => BlocBuilder<StudentRecordBloc, StudentRecordState>(
-        bloc: bloc,
-        builder: (context, current) {
-          final latest = switch (current) {
-            StudentRecordLoaded(record: final CurrentStudentRecord r)
-                when r.progress != null =>
-              r,
-            _ => record,
-          };
-          final editable = latest.active && latest.cachedAt == null;
-          return MemorizationScreen(
-            record: latest,
-            mushaf: state.mushaf,
-            paper: editable
-                ? PaperActions(
-                    add: (portions) =>
-                        send((done) => PaperAdded(portions, done: done)),
-                    remove: (entryId) =>
-                        send((done) => PaperRemoved(entryId, done: done)),
-                  )
-                : null,
-          );
-        },
-      ),
+  pushPage<void>(
+    context,
+    (_) => BlocBuilder<StudentRecordBloc, StudentRecordState>(
+      bloc: bloc,
+      builder: (context, current) {
+        final latest = switch (current) {
+          StudentRecordLoaded(record: final CurrentStudentRecord r)
+              when r.progress != null =>
+            r,
+          _ => record,
+        };
+        final editable = latest.active && latest.cachedAt == null;
+        return MemorizationScreen(
+          record: latest,
+          mushaf: state.mushaf,
+          paper: editable
+              ? PaperActions(
+                  add: (portions) =>
+                      send((done) => PaperAdded(portions, done: done)),
+                  remove: (entryId) =>
+                      send((done) => PaperRemoved(entryId, done: done)),
+                )
+              : null,
+        );
+      },
     ),
   );
 }

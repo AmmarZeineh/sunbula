@@ -7,6 +7,7 @@ import '../../../app/di.dart';
 import '../../../core/design/feedback/arch_veil.dart';
 import '../../../core/design/feedback/sunbula_snackbar.dart';
 import '../../../core/design/icons.dart';
+import '../../../core/design/navigation/open_once.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets/arched_header.dart';
 import '../../../core/design/widgets/monogram_avatar.dart';
@@ -167,13 +168,10 @@ class _AccountView extends StatelessWidget {
                       label: l10n.accountName,
                       trailing: name ?? l10n.accountNameUnset,
                       chevron: true,
-                      onTap: () => Navigator.of(context).push<void>(
-                        MaterialPageRoute(
-                          builder: (_) => EditNameScreen(
-                            name: name,
-                            onSave: screen.onRename,
-                          ),
-                        ),
+                      onTap: () => pushPage<void>(
+                        context,
+                        (_) =>
+                            EditNameScreen(name: name, onSave: screen.onRename),
                       ),
                     ),
                     if (screen.canSwitchRole)
@@ -188,11 +186,10 @@ class _AccountView extends StatelessWidget {
                     _MenuRow(
                       label: l10n.accountChangePassword,
                       chevron: true,
-                      onTap: () => Navigator.of(context).push<void>(
-                        MaterialPageRoute(
-                          builder: (_) => ChangePasswordScreen(
-                            onSave: screen.onChangePassword,
-                          ),
+                      onTap: () => pushPage<void>(
+                        context,
+                        (_) => ChangePasswordScreen(
+                          onSave: screen.onChangePassword,
                         ),
                       ),
                     ),

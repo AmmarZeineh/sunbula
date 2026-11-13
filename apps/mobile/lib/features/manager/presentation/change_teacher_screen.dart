@@ -52,6 +52,10 @@ class _ChangeTeacherScreenState extends State<ChangeTeacherScreen> {
   }
 
   Future<void> _save() async {
+    // A second tap before the veil's first frame: already saving.
+    if (ArchVeil.isUp(context)) {
+      return;
+    }
     final failures = [_nameCheck.submit(), _phoneCheck.submit()];
     setState(() {});
     if (failures.any((failure) => failure != null)) {

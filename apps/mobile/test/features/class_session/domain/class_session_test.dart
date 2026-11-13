@@ -125,4 +125,63 @@ void main() {
     expect(session.recited.single.id, 'a');
     expect(session.canEnd, isTrue);
   });
+
+  test('the recitation step counts recited out of everyone who took part', () {
+    final session = sessionOf([
+      student('a', AttendanceStatus.present, [recited()]),
+      student('b', AttendanceStatus.late),
+      // Recited, then marked absent on another phone.
+      student('c', AttendanceStatus.absent, [recited()]),
+      student('d', AttendanceStatus.absent),
+      student('e'),
+    ]);
+
+    expect(session.queue, hasLength(2));
+    expect(session.recited, hasLength(2));
+    expect(session.recitationTotal, 3);
+    expect(session.summary().recitedCount, session.recited.length);
+  });
+
+  group('what may be marked', () {
+    test('anything while open, for a student who has not recited', () {
+      final session = sessionOf([student('a', AttendanceStatus.present)]);
+
+      for (final status in AttendanceStatus.values) {
+        expect(session.canMark('a', status), isTrue, reason: status.name);
+      }
+    });
+
+    test('a student who recited today cannot be absent or excused', () {
+      final session = sessionOf([
+        student('a', AttendanceStatus.present, [recited()]),
+      ]);
+
+      expect(session.canMark('a', AttendanceStatus.absent), isFalse);
+      expect(session.canMark('a', AttendanceStatus.excused), isFalse);
+      expect(session.canMark('a', AttendanceStatus.late), isTrue);
+      expect(session.canMark('a', AttendanceStatus.present), isTrue);
+    });
+
+    test('nothing once the class is ended', () {
+      final session = sessionOf([
+        student('a', AttendanceStatus.present),
+      ]).copyWith(ended: true);
+
+      for (final status in AttendanceStatus.values) {
+        expect(session.canMark('a', status), isFalse, reason: status.name);
+      }
+    });
+  });
+
+  test('copyWith keeps the day and changes only what is given', () {
+    final session = sessionOf([student('a', AttendanceStatus.present)]);
+
+    final ended = session.copyWith(ended: true);
+
+    expect(ended.ended, isTrue);
+    expect(ended.date, session.date);
+    expect(ended.circleId, session.circleId);
+    expect(ended.students.single.id, 'a');
+    expect(ended.copyWith(students: const []).ended, isTrue);
+  });
 }

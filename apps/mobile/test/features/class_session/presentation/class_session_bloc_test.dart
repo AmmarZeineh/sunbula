@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sunbula/core/domain/local_date.dart';
 import 'package:sunbula/features/class_session/domain/attendance_status.dart';
 import 'package:sunbula/features/class_session/domain/class_session.dart';
 import 'package:sunbula/features/class_session/presentation/class_session_bloc.dart';
@@ -422,5 +423,228 @@ void main() {
     expect(h.repository.controller.hasListener, isFalse);
     expect(h.unsent.hasListener, isFalse);
     expect(h.connectivity.hasListener, isFalse);
+  });
+
+  group('a student who has recited today', () {
+    test('cannot be marked absent or excused', () async {
+      final h = Harness();
+      await h.start();
+      await h.push(
+        sessionOf([
+          student('a', status: AttendanceStatus.present, recited: true),
+        ]),
+      );
+
+      h.bloc.add(const AttendanceMarked('a', AttendanceStatus.absent));
+      h.bloc.add(const AttendanceMarked('a', AttendanceStatus.excused));
+      await pumpEventQueue();
+
+      expect(h.repository.saves, isEmpty);
+      expect(h.ready.session.students.single.status, AttendanceStatus.present);
+      await h.close();
+    });
+
+    test('can still be marked late, or present again', () async {
+      final h = Harness();
+      await h.start();
+      await h.push(
+        sessionOf([
+          student('a', status: AttendanceStatus.present, recited: true),
+        ]),
+      );
+
+      h.bloc.add(const AttendanceMarked('a', AttendanceStatus.late));
+      await pumpEventQueue();
+
+      expect(h.repository.saves, [
+        {'a': AttendanceStatus.late},
+      ]);
+      await h.close();
+    });
+  });
+
+  group('ending the class', () {
+    Future<Harness> recitedClass() async {
+      final h = Harness();
+      await h.start();
+      await h.push(
+        sessionOf([
+          student('a', status: AttendanceStatus.present, recited: true),
+          student('b', status: AttendanceStatus.present),
+          student('c'),
+        ]),
+      );
+      return h;
+    }
+
+    test('ended is kept on the phone and shown', () async {
+      final h = await recitedClass();
+
+      h.bloc.add(const SessionEnded());
+      await pumpEventQueue();
+
+      expect(h.repository.endings, [true]);
+      expect(h.ready.session.ended, isTrue);
+      await h.close();
+    });
+
+    test('an ended class refuses every mark', () async {
+      final h = await recitedClass();
+      h.bloc.add(const SessionEnded());
+      await pumpEventQueue();
+
+      h.bloc.add(const AttendanceMarked('b', AttendanceStatus.absent));
+      h.bloc.add(const AttendanceMarked('c', AttendanceStatus.present));
+      h.bloc.add(const AllMarkedPresent());
+      await pumpEventQueue();
+
+      expect(h.repository.saves, isEmpty);
+      expect(
+        [for (final s in h.ready.session.students) s.status],
+        [AttendanceStatus.present, AttendanceStatus.present, null],
+      );
+      await h.close();
+    });
+
+    test('a mark made right after ending, before the phone says so, is '
+        'refused', () async {
+      final h = await recitedClass();
+
+      h.bloc
+        ..add(const SessionEnded())
+        ..add(const AttendanceMarked('c', AttendanceStatus.present))
+        ..add(const AllMarkedPresent());
+      await pumpEventQueue();
+
+      expect(h.repository.saves, isEmpty);
+      await h.close();
+    });
+
+    test('a class that opens already ended is ended', () async {
+      final h = Harness();
+      await h.start();
+
+      await h.push(
+        sessionOf([
+          student('a', status: AttendanceStatus.present, recited: true),
+        ], ended: true),
+      );
+
+      expect(h.ready.session.ended, isTrue);
+      expect(h.ready.step, ClassStep.recitation);
+      h.bloc.add(const AttendanceMarked('a', AttendanceStatus.late));
+      await pumpEventQueue();
+      expect(h.repository.saves, isEmpty);
+      await h.close();
+    });
+
+    test('reopening makes it editable, and it can be ended again', () async {
+      final h = await recitedClass();
+      h.bloc.add(const SessionEnded());
+      await pumpEventQueue();
+
+      h.bloc.add(const SessionReopened());
+      await pumpEventQueue();
+      expect(h.ready.session.ended, isFalse);
+      h.bloc.add(const AttendanceMarked('c', AttendanceStatus.present));
+      await pumpEventQueue();
+      expect(h.repository.saves, [
+        {'c': AttendanceStatus.present},
+      ]);
+
+      h.bloc.add(const SessionEnded());
+      await pumpEventQueue();
+      expect(h.repository.endings, [true, false, true]);
+      expect(h.ready.session.ended, isTrue);
+      await h.close();
+    });
+
+    test('ending twice, or reopening an open class, writes nothing', () async {
+      final h = await recitedClass();
+
+      h.bloc.add(const SessionReopened());
+      await pumpEventQueue();
+      h.bloc.add(const SessionEnded());
+      await pumpEventQueue();
+      h.bloc.add(const SessionEnded());
+      await pumpEventQueue();
+
+      expect(h.repository.endings, [true]);
+      await h.close();
+    });
+
+    test('an ending the phone cannot keep is undone and reported', () async {
+      final reported = <FlutterErrorDetails>[];
+      final previous = FlutterError.onError;
+      FlutterError.onError = reported.add;
+      addTearDown(() => FlutterError.onError = previous);
+      final h = await recitedClass();
+      h.repository.failNext = StateError('disk full');
+
+      h.bloc.add(const SessionEnded());
+      await pumpEventQueue();
+
+      expect(h.ready.session.ended, isFalse);
+      expect(h.ready.saveFailure, isA<StateError>());
+      expect(reported, hasLength(1));
+      await h.close();
+    });
+  });
+
+  group('the day rolls over with the screen open', () {
+    test('the step goes back to the new day\'s first step', () async {
+      final h = Harness();
+      await h.start();
+      await h.push(
+        sessionOf([
+          student('a', status: AttendanceStatus.present, recited: true),
+        ]),
+      );
+      expect(h.ready.step, ClassStep.recitation);
+
+      await h.push(sessionOf([student('a')], date: LocalDate(2026, 11, 11)));
+
+      expect(h.ready.step, ClassStep.attendance);
+      expect(h.ready.session.date, LocalDate(2026, 11, 11));
+      await h.close();
+    });
+
+    test('yesterday\'s pending marks and ended state do not carry '
+        'over', () async {
+      final h = Harness();
+      await h.start();
+      final yesterday = sessionOf([student('a'), student('b', recited: true)]);
+      await h.push(yesterday);
+      // Pending: the fake phone never shows the mark.
+      h.bloc.add(const AttendanceMarked('a', AttendanceStatus.absent));
+      await pumpEventQueue();
+      expect(h.ready.session.students.first.status, AttendanceStatus.absent);
+
+      await h.push(
+        sessionOf([student('a'), student('b')], date: LocalDate(2026, 11, 11)),
+      );
+
+      expect(h.ready.session.students.first.status, isNull);
+      expect(h.ready.session.ended, isFalse);
+      await h.close();
+    });
+
+    test('the same day keeps the step the teacher chose', () async {
+      final h = Harness();
+      await h.start();
+      await h.push(sessionOf([student('a', status: AttendanceStatus.present)]));
+      h.bloc.add(const ClassStepChosen(ClassStep.recitation));
+      await pumpEventQueue();
+
+      await h.push(
+        sessionOf([
+          student('a', status: AttendanceStatus.present),
+          student('b'),
+        ]),
+      );
+
+      expect(h.ready.step, ClassStep.recitation);
+      await h.close();
+    });
   });
 }

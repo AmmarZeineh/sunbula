@@ -9,6 +9,7 @@ import '../../../core/design/feedback/shimmer.dart';
 import '../../../core/design/feedback/shimmer_layouts.dart';
 import '../../../core/design/feedback/sunbula_snackbar.dart';
 import '../../../core/design/icons.dart';
+import '../../../core/design/motion/sunbula_page_route.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets/form_layout.dart';
 import '../../../core/design/widgets/monogram_avatar.dart';
@@ -52,6 +53,10 @@ class _GuardianInviteScreenState extends State<GuardianInviteScreen> {
   }
 
   Future<void> _invite(StudentGuardian guardian) async {
+    // A second tap before the veil's first frame: already saving.
+    if (ArchVeil.isUp(context)) {
+      return;
+    }
     final l10n = AppLocalizations.of(context);
     try {
       final invite = await ArchVeil.run(
@@ -63,7 +68,7 @@ class _GuardianInviteScreenState extends State<GuardianInviteScreen> {
         return;
       }
       await Navigator.of(context).pushReplacement<bool, void>(
-        MaterialPageRoute(
+        SunbulaPageRoute(
           builder: (_) => InviteScreen(
             title: l10n.inviteNewCode,
             audience: InviteAudience.guardians,

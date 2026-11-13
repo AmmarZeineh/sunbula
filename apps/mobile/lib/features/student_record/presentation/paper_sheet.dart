@@ -3,12 +3,12 @@ import 'package:flutter/material.dart';
 import '../../../core/design/icons.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets/primary_button.dart';
+import '../../../core/design/widgets/sheet_chrome.dart';
 import '../../../core/design/widgets/sunbula_text_field.dart';
 import '../../../core/format/arabic_format.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../mushaf/domain/mushaf_repository.dart';
 import '../../mushaf/domain/surah.dart';
-import '../../recitation/presentation/sheet_chrome.dart';
 import '../../recitation/presentation/start_page_search.dart';
 import '../domain/student_record.dart';
 
@@ -34,7 +34,7 @@ class PaperSheet extends StatefulWidget {
     required Set<int> countedJuz,
     required Set<int> countedSurahs,
     required MushafRepository mushaf,
-  }) => showRecitationSheet<List<PaperPortion>>(
+  }) => showSunbulaSheet<List<PaperPortion>>(
     context,
     builder: (_) => PaperSheet(
       countedJuz: countedJuz,

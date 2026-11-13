@@ -5,23 +5,24 @@ import '../../../core/design/feedback/arch_veil.dart';
 import '../../../core/design/feedback/field_error.dart';
 import '../../../core/design/feedback/sunbula_snackbar.dart';
 import '../../../core/design/icons.dart';
+import '../../../core/design/motion/count_up.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets/arched_header.dart';
 import '../../../core/design/widgets/primary_button.dart';
 import '../../../core/design/widgets/raised_by.dart';
+import '../../../core/design/widgets/sheet_chrome.dart';
 import '../../../core/design/widgets/sunbula_text_field.dart';
 import '../../../core/format/arabic_format.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../class_session/domain/recitation_grade.dart';
 import '../../class_session/presentation/class_labels.dart';
-import '../../mushaf/presentation/renderer/mistake_colors.dart';
 import '../../mushaf/domain/ayah_range.dart';
 import '../../mushaf/domain/mistake_mark.dart';
+import '../../mushaf/presentation/renderer/mistake_colors.dart';
 import '../domain/recitation_draft.dart';
 import 'range_sheet.dart';
 import 'recitation_bloc.dart';
 import 'recitation_labels.dart';
-import 'sheet_chrome.dart';
 
 /// "ختام التسميع": the range, the pages and mistakes counted, one grade, a
 /// note for the parents and the save button. It fills the screen like the
@@ -263,7 +264,7 @@ class _Body extends StatelessWidget {
     RecitationBloc bloc,
     RecitationDraft draft,
   ) async {
-    final range = await showRecitationSheet<AyahRange>(
+    final range = await showSunbulaSheet<AyahRange>(
       context,
       builder: (_) =>
           RangeSheet(mushaf: bloc.mushaf, initial: draft.range(bloc.mushaf)),
@@ -403,9 +404,9 @@ class _Tile extends StatelessWidget {
         padding: const EdgeInsets.all(10),
         child: Column(
           children: [
-            Text(
-              formatInt(value),
-              maxLines: 1,
+            CountUp(
+              value: value,
+              format: formatInt,
               style: SunbulaType.number.copyWith(color: SunbulaColors.night),
             ),
             Text(

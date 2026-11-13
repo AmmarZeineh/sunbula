@@ -95,7 +95,12 @@ Tokens:
   - pages recited today;
   - whether the data has been sent.
   - It offers "done" and "back to recitation".
-  - Ending locks nothing; the 24-hour correction rule still applies.
+  - **Ending really ends the session (owner, 2026-11-13; replaces "ending locks nothing"):**
+    - Pressing "done" on the summary marks today's session of that circle as **ended**. "Back to recitation", or leaving the summary any other way, does not.
+    - While ended, attendance and recitation are **read-only**: the attendance controls and "all present" are off (each student's status still shows), no recitation can be started, and the two step tabs still switch. The bloc refuses the writes as well as the screen.
+    - The card above the tab bar then says the session has ended and offers **view summary** (which only closes) and **reopen session**, which asks for confirmation in a bottom sheet. Reopening makes everything editable again, and the session can be ended again.
+    - "Ended" is kept **on the phone only**, per signed-in account, circle and class date (Damascus): it survives leaving the screen and restarting the app, is gone the next day, and is removed with the account's data at sign-out. The server has no such notion and nothing is queued for it; the 24-hour correction rule on the server is unchanged.
+  - **Attendance guard (owner, 2026-11-13):** while the session is open, attendance can be changed freely, except that a student who has already recited today cannot be marked absent or excused (late is still allowed); tapping either explains why.
 - **Recitation:** exactly the platform spec section 7 flow:
   - the mushaf page, with a word tap opening the mistake types;
   - next page;

@@ -6,6 +6,7 @@ import '../../../core/design/feedback/arch_veil.dart';
 import '../../../core/design/feedback/field_error.dart';
 import '../../../core/design/feedback/sunbula_snackbar.dart';
 import '../../../core/design/icons.dart';
+import '../../../core/design/motion/sunbula_page_route.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets/form_layout.dart';
 import '../../../core/design/widgets/primary_button.dart';
@@ -120,6 +121,10 @@ class _AddStudentScreenState extends State<AddStudentScreen>
   }
 
   Future<void> _save() async {
+    // A second tap before the veil's first frame: already saving.
+    if (ArchVeil.isUp(context)) {
+      return;
+    }
     final failures = [
       _nameCheck.submit(),
       _genderCheck.submit(),
@@ -188,7 +193,7 @@ class _AddStudentScreenState extends State<AddStudentScreen>
           return;
         }
         navigator.pushReplacement<bool, bool>(
-          MaterialPageRoute(
+          SunbulaPageRoute(
             builder: (_) => InviteScreen(
               title: l10n.inviteAddedTitle(student.fullName.split(' ').first),
               audience: InviteAudience.guardians,
