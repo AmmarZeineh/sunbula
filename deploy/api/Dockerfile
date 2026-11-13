@@ -1,5 +1,7 @@
 # syntax=docker/dockerfile:1
-# Build from the repository root: docker build -f apps/api/Dockerfile -t sunbula-api .
+# Build from the repository root: docker build -f deploy/api/Dockerfile -t sunbula-api .
+# It lives outside apps/api so that Vercel, which deploys apps/api as a function, does not
+# mistake the API for a container app.
 # Both stages use the same base so the Prisma engines generated at build time match the runtime.
 
 FROM node:26-bookworm-slim AS build
