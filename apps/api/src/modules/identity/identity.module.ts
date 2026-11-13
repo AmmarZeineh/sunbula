@@ -3,7 +3,10 @@ import { JwtModule } from '@nestjs/jwt';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { ACCESS_TOKEN_VERIFIER } from '../../shared/application/access-token-verifier.port';
 import { RoleSourceRegistry } from '../../shared/application/role-source.registry';
+import { CLOCK, type Clock } from '../../shared/domain/clock';
 import { APP_CONFIG, type AppConfig } from '../../shared/infrastructure/config';
+import { PrismaThrottlerStorage } from '../../shared/infrastructure/prisma-throttler.storage';
+import { PrismaService } from '../../shared/infrastructure/prisma/prisma.service';
 import { THROTTLER } from '../../shared/presentation/scoped-throttler.guard';
 import { AccountByPhoneResolver } from './application/account-by-phone.resolver';
 import { AccountProfiles } from './application/account-profiles';
@@ -52,12 +55,16 @@ import { MeController } from './presentation/me.controller';
       }),
     }),
     ThrottlerModule.forRootAsync({
-      inject: [APP_CONFIG],
-      // Each ScopedThrottlerGuard counts against one entry, in buckets of its own.
-      useFactory: (config: AppConfig) => [
-        { name: THROTTLER.auth, ttl: 60_000, limit: config.authThrottleLimit },
-        { name: THROTTLER.person, ttl: 60_000, limit: config.authPhoneThrottleLimit },
-      ],
+      inject: [APP_CONFIG, PrismaService, CLOCK],
+      // Each ScopedThrottlerGuard counts against one entry, in buckets of its own. The counters
+      // live in Postgres, so all instances (and serverless invocations) share them.
+      useFactory: (config: AppConfig, prisma: PrismaService, clock: Clock) => ({
+        throttlers: [
+          { name: THROTTLER.auth, ttl: 60_000, limit: config.authThrottleLimit },
+          { name: THROTTLER.person, ttl: 60_000, limit: config.authPhoneThrottleLimit },
+        ],
+        storage: new PrismaThrottlerStorage(prisma, clock),
+      }),
     }),
   ],
   controllers: [AuthController, MeController, AdminAccountsController, AdminAdminsController],

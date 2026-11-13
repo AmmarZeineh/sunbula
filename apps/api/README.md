@@ -28,6 +28,7 @@ to start when a required variable is missing or invalid.
 | `DB_TX_MAX_WAIT_MS`             | no       | `5000`  | How long a transaction may wait for a database connection; exceeded, the request answers 503 `TRY_AGAIN`.                                       |
 | `FIREBASE_SERVICE_ACCOUNT_JSON` | no       | unset   | Firebase service account key (the JSON itself) for push notifications. Unset or empty: pushes are only logged, never sent.                      |
 | `OUTBOX_DISPATCH_ENABLED`       | no       | `true`  | `true` or `false`. Whether this instance dispatches the notification outbox every 10 seconds. The tests set `false`.                            |
+| `OUTBOX_DISPATCH_SECRET`        | no       | unset   | At least 32 characters. Enables `POST /internal/outbox/dispatch` for an outside scheduler (serverless hosting); unset: that route is a 404.     |
 | `PORT`                          | no       | `3000`  | HTTP port.                                                                                                                                      |
 | `NODE_ENV`                      | no       | unset   | `production` marks a production deployment.                                                                                                     |
 
@@ -51,9 +52,9 @@ to start when a required variable is missing or invalid.
 - The per-phone budget is shared by everyone who types that number, so repeated wrong attempts
   by someone else can make its owner wait out the minute. This is accepted: it only delays the
   owner by a minute and bounds guessing of their password.
-- The counters live in memory, per API instance. **Deploy a single API instance** until the
-  counters move to a shared store (e.g. Redis): with N instances behind a load balancer every
-  budget is effectively N times larger.
+- The counters live in Postgres (table `RateLimitBucket`, one fixed one-minute window per
+  client), so every API instance and every serverless invocation shares one budget per client.
+  Rows whose window and block have ended are deleted as new attempts arrive.
 
 ## Running locally
 
@@ -105,8 +106,15 @@ Start the new API only once that exits 0. Migrations are forward-only; take a ba
 `FIREBASE_SERVICE_ACCOUNT_JSON` (secret) enables push
 notifications. Keep them in the platform's secret store, never in the image or the repository.
 
-**Single instance.** Run exactly one API instance: the auth rate-limit counters live in memory
-(see [Rate limits and proxies](#rate-limits-and-proxies)).
+**Instances.** Any number of API instances may run: rate-limit counters are in Postgres and
+outbox claims keep dispatchers off each other's events.
+
+**Serverless.** `src/serverless.ts` exports the API as one request handler (Vercel:
+`vercel.json`, `api/index.js`). Nothing runs between requests there, so set
+`OUTBOX_DISPATCH_ENABLED=false` and `OUTBOX_DISPATCH_SECRET`, and have a scheduler call
+`POST /api/v1/internal/outbox/dispatch` with `Authorization: Bearer <secret>` (each call delivers
+one batch; 204). Without the secret that route does not exist (404). See
+[`docs/deploy-vercel.md`](../../docs/deploy-vercel.md).
 
 **Behind a proxy.** Set `TRUST_PROXY` to the number of proxy hops (usually `1`) so each client is
 throttled by its own address.
@@ -243,5 +251,5 @@ out or hit a deadlock; nothing was written, so the request may simply be retried
 
 One server with Docker Compose: Caddy (HTTPS, the admin dashboard) in front of the API and
 Postgres. The whole procedure, backups included, is in [`docs/deploy.md`](../../docs/deploy.md).
-The free setup (Render + Supabase, `render.yaml`) is in
-[`docs/deploy-render.md`](../../docs/deploy-render.md).
+The free setup (Vercel + Supabase: `vercel.json`, `src/serverless.ts`) is in
+[`docs/deploy-vercel.md`](../../docs/deploy-vercel.md).
