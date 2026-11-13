@@ -1,4 +1,4 @@
-# Build context is the repository root (docker build -f apps/api/Dockerfile .).
+# Build context is the repository root (docker build -f deploy/api/Dockerfile .).
 # Secrets: no env file ever enters the image; configuration comes from the runtime environment.
 **/.env
 **/.env.*
