@@ -8,7 +8,9 @@ import '../../../core/design/feedback/sunbula_snackbar.dart';
 import '../../../core/design/icons.dart';
 import '../../../core/design/motion/animated_text_style.dart';
 import '../../../core/design/motion/entrance.dart';
+import '../../../core/design/motion/sunbula_animated_size.dart';
 import '../../../core/design/motion/sunbula_motion.dart';
+import '../../../core/design/motion/sunbula_reveal.dart';
 import '../../../core/design/motion/sunbula_switcher.dart';
 import '../../../core/design/navigation/open_once.dart';
 import '../../../core/design/tokens.dart';
@@ -224,13 +226,20 @@ class _Ready extends StatelessWidget {
                   subtitle: formatDate(session.date),
                   trailing: headerTrailing,
                   children: [
-                    if (!state.online || state.unsent > 0) ...[
-                      OfflinePill(
-                        unsentCount: state.unsent,
-                        online: state.online,
-                      ),
-                      const SizedBox(height: SunbulaSpace.lg),
-                    ],
+                    // Comes and goes with the connection and the outbox.
+                    SunbulaReveal(
+                      child: !state.online || state.unsent > 0
+                          ? Padding(
+                              padding: const EdgeInsets.only(
+                                bottom: SunbulaSpace.lg,
+                              ),
+                              child: OfflinePill(
+                                unsentCount: state.unsent,
+                                online: state.online,
+                              ),
+                            )
+                          : null,
+                    ),
                     Row(
                       children: [
                         Expanded(
@@ -311,10 +320,7 @@ class _Ready extends StatelessWidget {
         ),
         // The card rises from below when it appears and cross-fades when it
         // becomes another card; the list above gives it room smoothly.
-        AnimatedSize(
-          duration: SunbulaMotion.of(context, SunbulaMotion.base),
-          curve: SunbulaMotion.standard,
-          alignment: Alignment.topCenter,
+        SunbulaAnimatedSize(
           child: SunbulaSwitcher(
             motion: SwitchMotion.rise,
             child: card == null

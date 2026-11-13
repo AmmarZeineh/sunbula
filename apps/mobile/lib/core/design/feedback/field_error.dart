@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../motion/sunbula_reveal.dart';
 import '../tokens.dart';
 
 /// The rose state of a Sunbula input (`SunbulaTextField`, the invite code
@@ -40,6 +41,23 @@ class FieldErrorMessage extends StatelessWidget {
           style: SunbulaType.small.copyWith(color: SunbulaColors.rose),
         ),
       ),
+    );
+  }
+}
+
+/// The place under a field for its [message]: the message fades in as the
+/// form makes room for it, and out again once it is null, instead of the
+/// fields below jumping by a line.
+class FieldErrorSlot extends StatelessWidget {
+  const FieldErrorSlot(this.message, {super.key});
+
+  final String? message;
+
+  @override
+  Widget build(BuildContext context) {
+    final message = this.message;
+    return SunbulaReveal(
+      child: message == null ? null : FieldErrorMessage(message),
     );
   }
 }

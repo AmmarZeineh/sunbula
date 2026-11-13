@@ -216,16 +216,20 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     SignOutRequested event,
     Emitter<AuthState> emit,
   ) async {
-    if (state is! AuthSignedIn) {
-      return;
-    }
-    switch (await _signOut()) {
-      case SignedOut():
-        emit(const AuthSignedOut());
-      case SignOutBlocked(:final unsent):
-        if (state case final AuthSignedIn signedIn) {
-          emit(signedIn.withSignOutRefused(unsent));
-        }
+    try {
+      if (state is! AuthSignedIn) {
+        return;
+      }
+      switch (await _signOut()) {
+        case SignedOut():
+          emit(const AuthSignedOut());
+        case SignOutBlocked(:final unsent):
+          if (state case final AuthSignedIn signedIn) {
+            emit(signedIn.withSignOutRefused(unsent));
+          }
+      }
+    } finally {
+      event.done?.complete();
     }
   }
 

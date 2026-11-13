@@ -196,8 +196,9 @@ class _CircleFormScreenState extends State<CircleFormScreen> {
             error: daysFailure != null,
             onChanged: (days) => setState(() => _days = days),
           ),
-          if (daysFailure != null)
-            FieldErrorMessage(validationMessage(l10n, daysFailure)),
+          FieldErrorSlot(
+            daysFailure == null ? null : validationMessage(l10n, daysFailure),
+          ),
           if (_adding) ...[
             const SizedBox(height: SunbulaSpace.lg),
             PersonFields(

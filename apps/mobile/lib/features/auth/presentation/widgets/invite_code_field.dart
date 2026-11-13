@@ -145,7 +145,7 @@ class _InviteCodeFieldState extends State<InviteCodeField> {
             ),
           ],
         ),
-        if (message != null) FieldErrorMessage(message),
+        FieldErrorSlot(message),
       ],
     );
   }

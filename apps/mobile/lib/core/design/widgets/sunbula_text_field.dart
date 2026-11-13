@@ -175,7 +175,7 @@ class _SunbulaTextFieldState extends State<SunbulaTextField> {
             ),
           ),
         ),
-        if (message != null) FieldErrorMessage(message),
+        FieldErrorSlot(message),
       ],
     );
   }

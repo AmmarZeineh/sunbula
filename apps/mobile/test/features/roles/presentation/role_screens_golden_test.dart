@@ -96,7 +96,7 @@ void main() {
         child: NoRoleScreen(
           name: 'خالد',
           signOutBlocked: true,
-          onSignOut: () {},
+          onSignOut: () async {},
         ),
       ),
       textScale: 1,

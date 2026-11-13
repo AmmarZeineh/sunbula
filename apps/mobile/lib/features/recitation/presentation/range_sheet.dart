@@ -72,7 +72,7 @@ class _RangeSheetState extends State<RangeSheet> {
               onChanged: (ref) => setState(() => _to = ref),
               inSurah: _inSurah,
             ),
-            if (!_valid) FieldErrorMessage(l10n.recitationRangeInvalid),
+            FieldErrorSlot(_valid ? null : l10n.recitationRangeInvalid),
             const SizedBox(height: SunbulaSpace.lg),
             PrimaryButton(
               label: l10n.summaryDone,

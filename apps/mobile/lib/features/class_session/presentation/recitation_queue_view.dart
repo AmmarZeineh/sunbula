@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/design/motion/entrance.dart';
-import '../../../core/design/motion/sunbula_motion.dart';
+import '../../../core/design/motion/sunbula_animated_size.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets/lifted_card.dart';
 import '../../../core/design/widgets/outline_button.dart';
@@ -66,10 +66,7 @@ class RecitationQueueView extends StatelessWidget {
                 ? l10n.classQueueCount(0, formatInt(0))
                 : l10n.classAllRecited,
           ),
-        AnimatedSize(
-          duration: SunbulaMotion.of(context, SunbulaMotion.base),
-          curve: SunbulaMotion.standard,
-          alignment: Alignment.topCenter,
+        SunbulaAnimatedSize(
           child: Column(
             children: [
               if (waiting.isNotEmpty) ...[

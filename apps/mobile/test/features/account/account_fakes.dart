@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sunbula/app/di.dart';
 import 'package:sunbula/features/account/domain/unsent_records.dart';
@@ -62,7 +61,7 @@ AccountScreen idleAccountScreen({
   String? mosqueName,
   bool canSwitchRole = false,
   UnsentRecords? records,
-  VoidCallback? onSignOut,
+  Future<void> Function()? onSignOut,
 }) => AccountScreen(
   name: name,
   phone: '+963944123456',
@@ -70,7 +69,7 @@ AccountScreen idleAccountScreen({
   mosqueName: mosqueName,
   canSwitchRole: canSwitchRole,
   onSwitchRole: () {},
-  onSignOut: onSignOut ?? () {},
+  onSignOut: onSignOut ?? () async {},
   onRename: (_) async => null,
   onChangePassword: ({required current, required next}) async => null,
   bloc: AccountBloc(records ?? FakeUnsentRecords(UnsentSummary.none))

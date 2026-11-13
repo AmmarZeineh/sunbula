@@ -8,6 +8,7 @@ import '../../../core/design/feedback/failure_view.dart';
 import '../../../core/design/feedback/shimmer.dart';
 import '../../../core/design/feedback/shimmer_layouts.dart';
 import '../../../core/design/feedback/sunbula_snackbar.dart';
+import '../../../core/design/motion/sunbula_switcher.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets/form_layout.dart';
 import '../../../core/design/widgets/outline_button.dart';
@@ -129,7 +130,16 @@ class _TransferCodeScreenState extends State<TransferCodeScreen> {
         return FormLayout(
           title: l10n.transferTitle,
           subtitle: l10n.transferFor(widget.student.fullName),
-          form: form,
+          // The placeholder gives way to the code (or the failure) with a
+          // cross-fade, as on every screen that loads.
+          form: StateSwitcher(
+            kind: snapshot.hasData
+                ? 'ready'
+                : snapshot.hasError
+                ? 'failed'
+                : 'loading',
+            child: form,
+          ),
         );
       },
     );

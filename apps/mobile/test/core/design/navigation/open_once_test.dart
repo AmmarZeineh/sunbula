@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sunbula/core/design/navigation/open_once.dart';
@@ -170,5 +172,107 @@ void main() {
     await tester.tap(find.text('ask'));
     expect(asked, 2);
     await tester.pumpAndSettle();
+  });
+
+  group('a guard inside a guard', () {
+    Future<BuildContext> pumpAsker(WidgetTester tester) async {
+      await tester.pumpWidget(
+        sunbulaTestApp(const Scaffold(body: Text('home'))),
+      );
+      return tester.element(find.text('home'));
+    }
+
+    testWidgets('lets the same tap through, and still drops a second tap', (
+      tester,
+    ) async {
+      final home = await pumpAsker(tester);
+      var opened = 0;
+      // The row guards its tap and hands it to a callback that guards it
+      // again, as the students tab and the router do.
+      void tap() => openOnce(home, () => openOnce(home, () => opened++));
+
+      tap();
+      expect(opened, 1);
+      tap();
+      expect(opened, 1);
+
+      await tester.pump();
+      tap();
+      expect(opened, 2);
+    });
+
+    testWidgets('opens the real page through both guards', (tester) async {
+      await pumpHome(tester);
+      final home = tester.element(find.text('open page'));
+      void tap() =>
+          openOnce(home, () => pushPage<void>(home, (_) => const _Second()));
+
+      tap();
+      tap();
+      await tester.pumpAndSettle();
+
+      expect(find.text('second page'), findsOneWidget);
+      await tester.tap(find.text('close'));
+      await tester.pumpAndSettle();
+      expect(find.text('second page'), findsNothing);
+    });
+
+    testWidgets('lets through what a covered screen opens for the page above '
+        'it', (tester) async {
+      // A pushed page hands its tap to a callback of the screen under it,
+      // which is covered by that page: the router's home under a circle's
+      // page.
+      await pumpHome(tester);
+      final home = tester.element(find.text('open page'));
+      await tester.tap(find.text('open page'));
+      await tester.pumpAndSettle();
+      final second = tester.element(find.text('second page'));
+
+      var opened = 0;
+      openOnce(second, () => openOnce(home, () => opened++));
+      expect(opened, 1);
+
+      // Alone, the covered screen still opens nothing.
+      await tester.pump();
+      openOnce(home, () => opened++);
+      expect(opened, 1);
+    });
+
+    testWidgets('is a plain guard again once the outer one has thrown', (
+      tester,
+    ) async {
+      final home = await pumpAsker(tester);
+      expect(
+        () => openOnce<void>(home, () => throw StateError('no page')),
+        throwsStateError,
+      );
+
+      var opened = 0;
+      // Still the frame of the throwing tap: dropped, not let through as if
+      // nested in it.
+      openOnce(home, () => opened++);
+      expect(opened, 0);
+      await tester.pump();
+      openOnce(home, () => opened++);
+      openOnce(home, () => opened++);
+      expect(opened, 1);
+    });
+
+    testWidgets('a later tap is not nested in an open that awaits', (
+      tester,
+    ) async {
+      final home = await pumpAsker(tester);
+      final waiting = Completer<void>();
+      var opened = 0;
+      openOnce(home, () async {
+        await waiting.future;
+        opened++;
+      });
+      // The first open is waiting, not running: the second tap is dropped.
+      openOnce(home, () => opened += 10);
+      waiting.complete();
+      await tester.pump();
+      expect(opened, 1);
+    });
   });
 }

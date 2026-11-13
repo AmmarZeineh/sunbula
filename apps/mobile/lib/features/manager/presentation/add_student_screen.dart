@@ -247,8 +247,11 @@ class _AddStudentScreenState extends State<AddStudentScreen>
             error: genderFailure != null,
             onChanged: (gender) => setState(() => _gender = gender),
           ),
-          if (genderFailure != null)
-            FieldErrorMessage(validationMessage(l10n, genderFailure)),
+          FieldErrorSlot(
+            genderFailure == null
+                ? null
+                : validationMessage(l10n, genderFailure),
+          ),
           for (final (i, guardian) in _guardians.indexed) ...[
             const SizedBox(height: SunbulaSpace.lg),
             PersonFields(

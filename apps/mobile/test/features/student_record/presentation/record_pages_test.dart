@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sunbula/core/design/motion/sunbula_motion.dart';
 import 'package:sunbula/core/design/feedback/failure_view.dart';
 import 'package:sunbula/core/design/feedback/shimmer.dart';
 import 'package:sunbula/core/design/feedback/sunbula_snackbar.dart';
@@ -444,6 +445,11 @@ void main() {
       expect(find.text('تسميع'), findsOneWidget);
 
       gate.complete();
+      await tester.pump();
+      await tester.pump(SunbulaMotion.base ~/ 2);
+      // The placeholder gives way with a cross-fade, not in one frame.
+      expect(find.byType(Shimmer), findsOneWidget);
+      expect(find.byType(MushafPageView), findsOneWidget);
       await tester.pumpAndSettle();
 
       expect(find.byType(Shimmer), findsNothing);

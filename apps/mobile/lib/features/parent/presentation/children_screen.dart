@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/design/feedback/shimmer.dart';
 import '../../../core/design/icons.dart';
 import '../../../core/design/motion/entrance.dart';
+import '../../../core/design/motion/sunbula_switcher.dart';
 import '../../../core/design/navigation/open_once.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets/arched_header.dart';
@@ -141,33 +142,36 @@ class _ChildRow extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                         ),
                       const SizedBox(height: SunbulaSpace.sm),
-                      switch (entry.load) {
-                        ChildLoading() => const Shimmer(
-                          child: ShimmerBlock(height: 34, radius: 12),
-                        ),
-                        ChildFailed() => Align(
-                          alignment: AlignmentDirectional.centerStart,
-                          child: OutlineButton.compact(
-                            label: l10n.feedbackRetry,
-                            onPressed: () => context.read<ChildrenBloc>().add(
-                              ChildRetried(role.studentId),
+                      StateSwitcher(
+                        kind: entry.load.runtimeType,
+                        child: switch (entry.load) {
+                          ChildLoading() => const Shimmer(
+                            child: ShimmerBlock(height: 34, radius: 12),
+                          ),
+                          ChildFailed() => Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            child: OutlineButton.compact(
+                              label: l10n.feedbackRetry,
+                              onPressed: () => context.read<ChildrenBloc>().add(
+                                ChildRetried(role.studentId),
+                              ),
                             ),
                           ),
-                        ),
-                        ChildLoaded(:final record) => switch (record) {
-                          CurrentStudentRecord() when mushaf != null =>
-                            TodayLine(
-                              today: childToday(
-                                record,
-                                state.today,
-                                DamascusClock().dateOf,
+                          ChildLoaded(:final record) => switch (record) {
+                            CurrentStudentRecord() when mushaf != null =>
+                              TodayLine(
+                                today: childToday(
+                                  record,
+                                  state.today,
+                                  DamascusClock().dateOf,
+                                ),
+                                gender: record.gender,
+                                mushaf: mushaf,
                               ),
-                              gender: record.gender,
-                              mushaf: mushaf,
-                            ),
-                          _ => const SizedBox.shrink(),
+                            _ => const SizedBox.shrink(),
+                          },
                         },
-                      },
+                      ),
                     ],
                   ),
                 ),

@@ -163,8 +163,11 @@ class _ReceiveTransferScreenState extends State<ReceiveTransferScreen> {
               ],
             ),
           ),
-          if (_circleShown && _circleId == null)
-            FieldErrorMessage(l10n.receiveCircleRequired),
+          FieldErrorSlot(
+            _circleShown && _circleId == null
+                ? l10n.receiveCircleRequired
+                : null,
+          ),
         ],
       ),
       bottom: PrimaryButton(

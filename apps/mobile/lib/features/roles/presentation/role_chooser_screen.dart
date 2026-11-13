@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/design/feedback/stale_data_banner.dart';
+import '../../../core/design/motion/sunbula_reveal.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets/raised_by.dart';
 import '../../../l10n/app_localizations.dart';
@@ -58,10 +59,17 @@ class RoleChooserScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (stale) ...[
-                      StaleDataBanner(onRefresh: onRefresh!),
-                      const SizedBox(height: SunbulaSpace.md),
-                    ],
+                    // Goes smoothly once a refresh brings the roles back.
+                    SunbulaReveal(
+                      child: stale
+                          ? Padding(
+                              padding: const EdgeInsets.only(
+                                bottom: SunbulaSpace.md,
+                              ),
+                              child: StaleDataBanner(onRefresh: onRefresh!),
+                            )
+                          : null,
+                    ),
                     for (final (i, entry) in entries.indexed) ...[
                       if (i > 0) const SizedBox(height: SunbulaSpace.md),
                       RoleCard(

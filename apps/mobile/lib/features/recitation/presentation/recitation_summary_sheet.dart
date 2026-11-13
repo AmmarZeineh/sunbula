@@ -208,8 +208,9 @@ class _Body extends StatelessWidget {
                   ],
                 ),
               ],
-              if (draft.tooManyMistakes)
-                FieldErrorMessage(l10n.recitationTooManyMistakes),
+              FieldErrorSlot(
+                draft.tooManyMistakes ? l10n.recitationTooManyMistakes : null,
+              ),
               const SizedBox(height: SunbulaSpace.lg),
               Text(
                 l10n.recitationGradeTitle,

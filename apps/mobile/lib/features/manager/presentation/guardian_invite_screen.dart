@@ -10,6 +10,7 @@ import '../../../core/design/feedback/shimmer_layouts.dart';
 import '../../../core/design/feedback/sunbula_snackbar.dart';
 import '../../../core/design/icons.dart';
 import '../../../core/design/motion/sunbula_page_route.dart';
+import '../../../core/design/motion/sunbula_switcher.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets/form_layout.dart';
 import '../../../core/design/widgets/monogram_avatar.dart';
@@ -151,7 +152,16 @@ class _GuardianInviteScreenState extends State<GuardianInviteScreen> {
         return FormLayout(
           title: l10n.studentActionInvite,
           subtitle: widget.student.fullName,
-          form: form,
+          // The placeholder gives way to the code (or the failure) with a
+          // cross-fade, as on every screen that loads.
+          form: StateSwitcher(
+            kind: snapshot.hasData
+                ? 'ready'
+                : snapshot.hasError
+                ? 'failed'
+                : 'loading',
+            child: form,
+          ),
         );
       },
     );

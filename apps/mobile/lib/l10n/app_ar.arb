@@ -246,6 +246,10 @@
   "@accountSignOutBlocked": {
     "description": "Beside sign-out when it was refused because records are unsent: sign out after they are sent."
   },
+  "accountSigningOut": "جارٍ تسجيل الخروج",
+  "@accountSigningOut": {
+    "description": "The arch veil while signing out (owner 2026-11-13: sign-out must show that it is working). New wording, not yet seen by the owner."
+  },
   "offlinePillOffline": "بلا إنترنت، كل شيء محفوظ على الهاتف",
   "@offlinePillOffline": {
     "description": "Header pill while the device is offline: the work is saved on the phone."

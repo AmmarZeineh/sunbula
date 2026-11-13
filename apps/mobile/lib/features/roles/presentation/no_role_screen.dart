@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/design/feedback/arch_veil.dart';
 import '../../../core/design/icons.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets/arched_header.dart';
@@ -23,7 +24,21 @@ class NoRoleScreen extends StatelessWidget {
 
   /// Sign-out was refused because records are unsent.
   final bool signOutBlocked;
-  final VoidCallback onSignOut;
+
+  /// Signs out; completes once that is done, or refused. The arch veil
+  /// shows meanwhile.
+  final Future<void> Function() onSignOut;
+
+  Future<void> _signOut(BuildContext context) async {
+    if (ArchVeil.isUp(context)) {
+      return;
+    }
+    await ArchVeil.run(
+      context,
+      onSignOut(),
+      AppLocalizations.of(context).accountSigningOut,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -43,7 +58,7 @@ class NoRoleScreen extends StatelessWidget {
                 PrimaryButton(
                   label: l10n.accountSignOut,
                   tone: PrimaryButtonTone.night,
-                  onPressed: onSignOut,
+                  onPressed: () => _signOut(context),
                 ),
                 if (signOutBlocked)
                   Semantics(

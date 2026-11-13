@@ -225,8 +225,10 @@ void main() {
       expect(find.text(arabic.error_INVALID_PHONE), findsOneWidget);
       await tester.enterText(field(0), '0944 123 456');
       await tester.pump();
-      expect(find.text(arabic.error_INVALID_PHONE), findsNothing);
       expect(borderOf(tester, 0), isNot(SunbulaColors.rose));
+      // The message fades out as its line closes.
+      await tester.pumpAndSettle();
+      expect(find.text(arabic.error_INVALID_PHONE), findsNothing);
     });
 
     testWidgets('sends the phone as typed', (tester) async {

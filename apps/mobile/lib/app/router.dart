@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
@@ -92,51 +92,39 @@ GoRouter createRouter(AuthBloc bloc, {required Listenable refresh}) => GoRouter(
   refreshListenable: refresh,
   redirect: (context, state) => authRedirect(bloc.state, state.matchedLocation),
   routes: [
-    GoRoute(
-      path: AppRoutes.launch,
-      builder: (context, state) => const LaunchScreen(),
-    ),
-    GoRoute(
-      path: AppRoutes.signIn,
-      builder: (context, state) => SignInScreen(
+    _page(AppRoutes.launch, (context, state) => const LaunchScreen()),
+    _page(
+      AppRoutes.signIn,
+      (context, state) => SignInScreen(
         onOpenInvite: () async =>
             openOnce(context, () => context.push<void>(AppRoutes.invite)),
       ),
     ),
-    GoRoute(
-      path: AppRoutes.invite,
-      builder: (context, state) => const RedeemInviteScreen(),
-    ),
-    GoRoute(
-      path: AppRoutes.chooseRole,
-      builder: (context, state) => const _ChooseRolePage(),
-    ),
-    GoRoute(
-      path: AppRoutes.noRole,
-      builder: (context, state) => const _NoRolePage(),
-    ),
-    GoRoute(
-      path: AppRoutes.home,
-      builder: (context, state) => const _HomePage(),
+    _page(AppRoutes.invite, (context, state) => const RedeemInviteScreen()),
+    _page(AppRoutes.chooseRole, (context, state) => const _ChooseRolePage()),
+    _page(AppRoutes.noRole, (context, state) => const _NoRolePage()),
+    _page(
+      AppRoutes.home,
+      (context, state) => const _HomePage(),
       // Siblings, not nested in each other: each is one page above the home.
       routes: [
-        GoRoute(
-          path: 'student/:id',
-          builder: (context, state) => _StudentPage(
+        _page(
+          'student/:id',
+          (context, state) => _StudentPage(
             studentId: state.pathParameters['id']!,
             studentName: state.extra as String?,
           ),
         ),
-        GoRoute(
-          path: 'student/:id/attendance',
-          builder: (context, state) => _StudentPage(
+        _page(
+          'student/:id/attendance',
+          (context, state) => _StudentPage(
             studentId: state.pathParameters['id']!,
             studentName: state.extra as String?,
           ),
         ),
-        GoRoute(
-          path: 'student/:id/recitation/:rid',
-          builder: (context, state) => _RecitationPage(
+        _page(
+          'student/:id/recitation/:rid',
+          (context, state) => _RecitationPage(
             studentId: state.pathParameters['id']!,
             recitationId: state.pathParameters['rid']!,
           ),
@@ -146,6 +134,38 @@ GoRouter createRouter(AuthBloc bloc, {required Listenable refresh}) => GoRouter(
   ],
 );
 
+/// A location of the app at [path], whose page [build] builds, moving in
+/// and out with the app's page transition like a page pushed by hand:
+/// signing in, choosing or switching a role, signing out and opening a
+/// student all cross from one page to the next instead of snapping.
+///
+/// The page is built here, not left to go_router: it looks for the
+/// `MaterialApp` of the separate material_ui package, does not find the
+/// app's own, and falls back to pages with no transition at all. [build]
+/// gets a context under the page's own route, as with a `builder`.
+GoRoute _page(
+  String path,
+  GoRouterWidgetBuilder build, {
+  List<RouteBase> routes = const [],
+}) => GoRoute(
+  path: path,
+  pageBuilder: (context, state) => MaterialPage<void>(
+    key: state.pageKey,
+    name: state.name ?? state.path,
+    arguments: {...state.pathParameters, ...state.uri.queryParameters},
+    restorationId: state.pageKey.value,
+    child: Builder(builder: (context) => build(context, state)),
+  ),
+  routes: routes,
+);
+
+/// Whether a signed-in page follows [current]. Once the session has ended,
+/// the redirect takes the page away with the page transition, and for that
+/// moment it keeps what it showed instead of going blank under the page
+/// that arrives.
+bool _staysWhileLeaving(AuthState previous, AuthState current) =>
+    current is AuthSignedIn;
+
 class _NoRolePage extends StatelessWidget {
   const _NoRolePage();
 
@@ -153,12 +173,12 @@ class _NoRolePage extends StatelessWidget {
   Widget build(BuildContext context) {
     return SignOutRefusedListener(
       child: BlocBuilder<AuthBloc, AuthState>(
+        buildWhen: _staysWhileLeaving,
         builder: (context, state) => switch (state) {
           AuthSignedIn(:final profile, :final signOutBlockedBy) => NoRoleScreen(
             name: profile.fullName,
             signOutBlocked: signOutBlockedBy != null,
-            onSignOut: () =>
-                context.read<AuthBloc>().add(const SignOutRequested()),
+            onSignOut: () => _signOut(context),
           ),
           _ => const LaunchScreen(),
         },
@@ -173,6 +193,7 @@ class _ChooseRolePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<AuthBloc, AuthState>(
+      buildWhen: _staysWhileLeaving,
       builder: (context, state) => switch (state) {
         AuthSignedIn(:final profile, :final roles, :final profileStale) =>
           RoleChooserScreen(
@@ -183,7 +204,7 @@ class _ChooseRolePage extends StatelessWidget {
             stale: profileStale,
             onRefresh: () => _refresh(context),
           ),
-        // Only for the frame before the redirect leaves this page.
+        // Never shown once signed in (see _staysWhileLeaving).
         _ => const LaunchScreen(),
       },
     );
@@ -207,6 +228,15 @@ Future<void> _refresh(BuildContext context) async {
   }
 }
 
+/// Asks the session to sign out; completes once it is signed out, or
+/// refused because records are unsent (the [SignOutRefusedListener] then
+/// says so).
+Future<void> _signOut(BuildContext context) {
+  final done = Completer<void>();
+  context.read<AuthBloc>().add(SignOutRequested(done: done));
+  return done.future;
+}
+
 class _HomePage extends StatelessWidget {
   const _HomePage();
 
@@ -214,6 +244,9 @@ class _HomePage extends StatelessWidget {
   Widget build(BuildContext context) {
     return SignOutRefusedListener(
       child: BlocBuilder<AuthBloc, AuthState>(
+        // A role in use, or the shell stays as it was while the page leaves.
+        buildWhen: (previous, current) =>
+            current is AuthSignedIn && current.active != null,
         builder: (context, state) => switch (state) {
           AuthSignedIn(:final profile, :final roles, :final active?) =>
             RoleShell(
@@ -228,8 +261,7 @@ class _HomePage extends StatelessWidget {
                 canSwitchRole: roles.needsChoice,
                 onSwitchRole: () =>
                     context.read<AuthBloc>().add(const RoleSwitchRequested()),
-                onSignOut: () =>
-                    context.read<AuthBloc>().add(const SignOutRequested()),
+                onSignOut: () => _signOut(context),
                 onRename: (fullName) {
                   final done = Completer<AuthError?>();
                   context.read<AuthBloc>().add(

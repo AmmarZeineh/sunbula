@@ -191,6 +191,9 @@ class AuthHarness {
   /// The accounts whose local data a sign-out cleared, in order.
   final List<String> cleared = [];
 
+  /// When set, a sign-out waits for it before it counts the unsent records.
+  Completer<void>? holdSignOut;
+
   AuthBloc newBloc() => AuthBloc(
     signIn: SignIn(repository),
     redeemInvite: RedeemInvite(repository),
@@ -199,7 +202,10 @@ class AuthHarness {
     renameAccount: RenameAccount(repository),
     signOut: SignOut(
       repository,
-      unsentCount: () async => unsent,
+      unsentCount: () async {
+        await holdSignOut?.future;
+        return unsent;
+      },
       clearAccountData: (accountId) async => cleared.add(accountId),
     ),
     sessionEnded: repository.sessionEnded,

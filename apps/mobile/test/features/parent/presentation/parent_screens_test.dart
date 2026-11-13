@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sunbula/core/design/feedback/shimmer.dart';
+import 'package:sunbula/core/design/motion/sunbula_motion.dart';
 import 'package:sunbula/core/time/damascus_clock.dart';
 import 'package:sunbula/features/auth/domain/profile.dart';
 import 'package:sunbula/features/class_session/domain/attendance_status.dart';
@@ -102,6 +106,31 @@ void main() {
 
     await tester.tap(find.text('سارة يوسف'));
     expect(opened, ['sara']);
+  });
+
+  testWidgets('a child\'s line fades in over its placeholder', (tester) async {
+    final gate = repository.loadGate = Completer<void>();
+    await pumpPhone(
+      tester,
+      BlocProvider(
+        create: (_) => childrenBloc(const [omar]),
+        child: Scaffold(body: ChildrenScreen(onOpenChild: (_) {})),
+      ),
+      textScale: 1.0,
+      settleFor: const Duration(milliseconds: 100),
+    );
+    expect(find.byType(Shimmer), findsOneWidget);
+
+    gate.complete();
+    await tester.pump();
+    await tester.pump(SunbulaMotion.base ~/ 2);
+    final today = find.textContaining('سمّع اليوم', findRichText: true);
+    expect(find.byType(Shimmer), findsOneWidget);
+    expect(today, findsOneWidget);
+
+    await tester.pumpAndSettle();
+    expect(find.byType(Shimmer), findsNothing);
+    expect(today, findsOneWidget);
   });
 
   testWidgets('a parent with one child lands on the child page', (

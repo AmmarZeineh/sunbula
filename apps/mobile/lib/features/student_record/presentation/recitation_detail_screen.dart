@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../app/di.dart';
 import '../../../core/design/feedback/failure_view.dart';
 import '../../../core/design/feedback/shimmer.dart';
+import '../../../core/design/motion/sunbula_switcher.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets/arched_header.dart';
 import '../../../core/design/widgets/outline_button.dart';
@@ -114,18 +115,21 @@ class _DetailView extends StatelessWidget {
                 ),
               ),
               Expanded(
-                child: switch (state) {
-                  RecitationDetailLoading() => const _PageShimmer(),
-                  RecitationDetailFailed(:final error) => FailureView(
-                    kind: recordFailureKind(error),
-                    message: recordErrorMessage(l10n, error),
-                    onRetry: () => _retry(context),
-                  ),
-                  final RecitationDetailReady ready => _Ready(
-                    state: ready,
-                    renderer: renderer,
-                  ),
-                },
+                child: StateSwitcher(
+                  kind: state.runtimeType,
+                  child: switch (state) {
+                    RecitationDetailLoading() => const _PageShimmer(),
+                    RecitationDetailFailed(:final error) => FailureView(
+                      kind: recordFailureKind(error),
+                      message: recordErrorMessage(l10n, error),
+                      onRetry: () => _retry(context),
+                    ),
+                    final RecitationDetailReady ready => _Ready(
+                      state: ready,
+                      renderer: renderer,
+                    ),
+                  },
+                ),
               ),
             ],
           );

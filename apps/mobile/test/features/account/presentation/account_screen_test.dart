@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sunbula/core/design/feedback/arch_veil_view.dart';
 import 'package:sunbula/core/design/feedback/sunbula_snackbar.dart';
 import 'package:sunbula/core/domain/local_date.dart';
 import 'package:sunbula/core/format/phone_format.dart';
@@ -20,12 +23,16 @@ void main() {
   AuthError? renameError;
   AuthError? passwordError;
 
+  /// What the next sign-out waits on; by default it is over at once.
+  Completer<void>? signingOut;
+
   setUp(() {
     taps = [];
     renamed = [];
     passwords = [];
     renameError = null;
     passwordError = null;
+    signingOut = null;
   });
 
   Future<FakeUnsentRecords> pump(
@@ -45,7 +52,10 @@ void main() {
           mosqueName: 'مسجد النور',
           canSwitchRole: canSwitchRole,
           onSwitchRole: () => taps.add('switch'),
-          onSignOut: () => taps.add('signOut'),
+          onSignOut: () async {
+            taps.add('signOut');
+            await signingOut?.future;
+          },
           onRename: (fullName) async {
             renamed.add(fullName);
             return renameError;
@@ -114,6 +124,29 @@ void main() {
 
     await tester.tap(find.text('تسجيل الخروج'));
     expect(taps, ['signOut']);
+  });
+
+  testWidgets('signing out shows the veil with its line until it is over, '
+      'and a second tap meanwhile signs out once', (tester) async {
+    await pump(tester);
+    signingOut = Completer<void>();
+
+    await tester.tap(find.text('تسجيل الخروج'));
+    // Pressed again before the veil is drawn, and then under it.
+    await tester.tap(find.text('تسجيل الخروج'));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.text('تسجيل الخروج'), warnIfMissed: false);
+    await tester.pump();
+
+    expect(find.byType(ArchVeilView), findsOneWidget);
+    expect(find.text('جارٍ تسجيل الخروج'), findsOneWidget);
+    expect(taps, ['signOut']);
+
+    // Over (refused or not): the veil lifts.
+    signingOut!.complete();
+    await tester.pumpAndSettle();
+    expect(find.byType(ArchVeilView), findsNothing);
+    expect(find.text('جارٍ تسجيل الخروج'), findsNothing);
   });
 
   testWidgets('a refused record says why and is sent again on retry', (

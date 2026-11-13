@@ -68,8 +68,12 @@ final class RoleSwitchRequested extends AuthEvent {
   const RoleSwitchRequested();
 }
 
+/// Sign out. [done] completes once the attempt is over: signed out, or
+/// refused because records are unsent (the state then says so).
 final class SignOutRequested extends AuthEvent {
-  const SignOutRequested();
+  const SignOutRequested({this.done});
+
+  final Completer<void>? done;
 }
 
 /// The server ended the session (the refresh was refused).

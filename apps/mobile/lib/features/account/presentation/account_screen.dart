@@ -7,6 +7,7 @@ import '../../../app/di.dart';
 import '../../../core/design/feedback/arch_veil.dart';
 import '../../../core/design/feedback/sunbula_snackbar.dart';
 import '../../../core/design/icons.dart';
+import '../../../core/design/motion/sunbula_reveal.dart';
 import '../../../core/design/navigation/open_once.dart';
 import '../../../core/design/tokens.dart';
 import '../../../core/design/widgets/arched_header.dart';
@@ -58,7 +59,10 @@ class AccountScreen extends StatelessWidget {
   final String? mosqueName;
   final bool canSwitchRole;
   final VoidCallback onSwitchRole;
-  final VoidCallback onSignOut;
+
+  /// Signs out; completes once that is done, or refused because records
+  /// are unsent. The arch veil shows meanwhile.
+  final Future<void> Function() onSignOut;
 
   /// Renames the account; why it failed, or null.
   final Future<AuthError?> Function(String fullName) onRename;
@@ -112,15 +116,19 @@ class _AccountView extends StatelessWidget {
     );
   }
 
-  void _signOut(BuildContext context, AccountState state) {
+  /// Signs out under the veil (owner: a sign-out that shows nothing looks
+  /// like a dead button). Signed out, the router takes the app to sign-in
+  /// as the veil lifts; refused, the snackbar says why.
+  Future<void> _signOut(BuildContext context, AccountState state) async {
+    final l10n = AppLocalizations.of(context);
     if (!state.canSignOut) {
-      SunbulaSnackbar.show(
-        context,
-        title: AppLocalizations.of(context).accountSignOutBlocked,
-      );
+      SunbulaSnackbar.show(context, title: l10n.accountSignOutBlocked);
       return;
     }
-    screen.onSignOut();
+    if (ArchVeil.isUp(context)) {
+      return;
+    }
+    await ArchVeil.run(context, screen.onSignOut(), l10n.accountSigningOut);
   }
 
   @override
@@ -146,15 +154,20 @@ class _AccountView extends StatelessWidget {
                 title: name ?? l10n.tabAccount,
                 subtitle: formatPhone(screen.phone),
               ),
-              if (hasUnsent)
-                RaisedBy(
-                  overlap: SunbulaSpace.liftOverlap,
-                  child: _UnsentCard(
-                    summary: unsent,
-                    onSendNow: () => _sendNow(context),
-                    onRetry: (id) => _retry(context, id),
-                  ),
+              // Once everything is sent the card goes smoothly, the menu
+              // rising into its place.
+              RaisedBy(
+                overlap: SunbulaSpace.liftOverlap,
+                child: SunbulaReveal(
+                  child: hasUnsent
+                      ? _UnsentCard(
+                          summary: unsent,
+                          onSendNow: () => _sendNow(context),
+                          onRetry: (id) => _retry(context, id),
+                        )
+                      : null,
                 ),
+              ),
               Padding(
                 padding: EdgeInsets.fromLTRB(
                   SunbulaSpace.gutter,

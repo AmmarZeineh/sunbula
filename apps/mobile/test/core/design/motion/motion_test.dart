@@ -6,9 +6,12 @@ import 'package:sunbula/core/design/motion/count_up.dart';
 import 'package:sunbula/core/design/motion/entrance.dart';
 import 'package:sunbula/core/design/motion/fade_indexed_stack.dart';
 import 'package:sunbula/core/design/motion/press_scale.dart';
+import 'package:sunbula/core/design/motion/sunbula_animated_size.dart';
 import 'package:sunbula/core/design/motion/sunbula_motion.dart';
 import 'package:sunbula/core/design/motion/sunbula_page_route.dart';
+import 'package:sunbula/core/design/motion/sunbula_reveal.dart';
 import 'package:sunbula/core/design/motion/sunbula_switcher.dart';
+import 'package:sunbula/core/design/feedback/field_error.dart';
 import 'package:sunbula/core/design/theme.dart';
 import 'package:sunbula/core/design/tokens.dart';
 import 'package:sunbula/core/format/arabic_format.dart';
@@ -27,6 +30,17 @@ Widget host(Widget child, {bool reduced = false}) => MaterialApp(
     ),
   ),
 );
+
+/// The opacity [finder] is drawn with through the fades above it.
+double fadeOf(WidgetTester tester, Finder finder) {
+  var opacity = 1.0;
+  for (final fade in tester.widgetList<FadeTransition>(
+    find.ancestor(of: finder, matching: find.byType(FadeTransition)),
+  )) {
+    opacity *= fade.opacity.value;
+  }
+  return opacity;
+}
 
 double opacityOf(WidgetTester tester, Finder finder) => tester
     .widget<Opacity>(
@@ -145,6 +159,159 @@ void main() {
         tester.getSize(find.byType(ColoredBox).last),
         const Size(200, 100),
       );
+    });
+  });
+
+  group('SunbulaReveal', () {
+    /// The reveal over a line below it, to see the room it takes.
+    Widget reveal(String? text, {bool reduced = false}) => host(
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SunbulaReveal(
+            child: text == null
+                ? null
+                : SizedBox(height: 40, child: Text(text)),
+          ),
+          const Text('below'),
+        ],
+      ),
+      reduced: reduced,
+    );
+
+    double below(WidgetTester tester) =>
+        tester.getTopLeft(find.text('below')).dy;
+
+    testWidgets('makes room and fades in, then out and closes', (tester) async {
+      await tester.pumpWidget(reveal(null));
+      final closed = below(tester);
+
+      await tester.pumpWidget(reveal('pill'));
+      await tester.pump(SunbulaMotion.base ~/ 2);
+      expect(find.text('pill'), findsOneWidget);
+      expect(below(tester), inExclusiveRange(closed, closed + 40));
+      expect(fadeOf(tester, find.text('pill')), inExclusiveRange(0, 1));
+      await tester.pumpAndSettle();
+      expect(below(tester), closed + 40);
+
+      await tester.pumpWidget(reveal(null));
+      await tester.pump(SunbulaMotion.base ~/ 2);
+      // Still there while it fades, the room closing.
+      expect(find.text('pill'), findsOneWidget);
+      expect(below(tester), inExclusiveRange(closed, closed + 40));
+      await tester.pumpAndSettle();
+      expect(find.text('pill'), findsNothing);
+      expect(below(tester), closed);
+    });
+
+    testWidgets('clips only while the room changes, so a shadow shows at '
+        'rest', (tester) async {
+      Clip clip() => tester
+          .widget<ClipRect>(
+            find
+                .ancestor(
+                  of: find.text('pill'),
+                  matching: find.byType(ClipRect),
+                )
+                .first,
+          )
+          .clipBehavior;
+      await tester.pumpWidget(reveal(null));
+      await tester.pumpWidget(reveal('pill'));
+      await tester.pump(SunbulaMotion.base ~/ 2);
+      expect(clip(), Clip.hardEdge);
+      await tester.pumpAndSettle();
+      expect(clip(), Clip.none);
+    });
+
+    testWidgets('what shows from the start is in place at once', (
+      tester,
+    ) async {
+      await tester.pumpWidget(reveal('pill'));
+      expect(tester.hasRunningAnimations, isFalse);
+      expect(fadeOf(tester, find.text('pill')), 1);
+    });
+
+    testWidgets('new values of the same piece show in place', (tester) async {
+      await tester.pumpWidget(reveal('one'));
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(reveal('two'));
+
+      expect(find.text('one'), findsNothing);
+      expect(find.text('two'), findsOneWidget);
+      expect(tester.hasRunningAnimations, isFalse);
+    });
+
+    testWidgets('with reduced motion it simply appears and goes', (
+      tester,
+    ) async {
+      await tester.pumpWidget(reveal(null, reduced: true));
+      final closed = below(tester);
+
+      await tester.pumpWidget(reveal('pill', reduced: true));
+      await tester.pump();
+      expect(below(tester), closed + 40);
+      expect(tester.hasRunningAnimations, isFalse);
+
+      await tester.pumpWidget(reveal(null, reduced: true));
+      await tester.pump();
+      expect(find.text('pill'), findsNothing);
+      expect(below(tester), closed);
+      expect(tester.hasRunningAnimations, isFalse);
+    });
+
+    testWidgets('a field\'s message comes and goes the same way', (
+      tester,
+    ) async {
+      await tester.pumpWidget(host(const FieldErrorSlot(null)));
+      expect(find.byType(FieldErrorMessage), findsNothing);
+
+      await tester.pumpWidget(host(const FieldErrorSlot('رقم غير صحيح')));
+      await tester.pump(SunbulaMotion.base ~/ 2);
+      expect(fadeOf(tester, find.text('رقم غير صحيح')), inExclusiveRange(0, 1));
+      await tester.pumpAndSettle();
+      expect(fadeOf(tester, find.text('رقم غير صحيح')), 1);
+
+      await tester.pumpWidget(host(const FieldErrorSlot(null)));
+      await tester.pumpAndSettle();
+      expect(find.byType(FieldErrorMessage), findsNothing);
+    });
+  });
+
+  group('SunbulaAnimatedSize', () {
+    Widget sized(double height, {bool reduced = false}) => host(
+      Column(
+        children: [
+          SunbulaAnimatedSize(child: SizedBox(height: height, width: 10)),
+          const Text('below'),
+        ],
+      ),
+      reduced: reduced,
+    );
+
+    testWidgets('gives room smoothly', (tester) async {
+      await tester.pumpWidget(sized(0));
+      final top = tester.getTopLeft(find.text('below')).dy;
+      await tester.pumpWidget(sized(40));
+      await tester.pump();
+      await tester.pump(SunbulaMotion.base ~/ 2);
+      expect(
+        tester.getTopLeft(find.text('below')).dy,
+        inExclusiveRange(top, top + 40),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(find.text('below')).dy, top + 40);
+    });
+
+    testWidgets('with reduced motion the room simply changes', (tester) async {
+      await tester.pumpWidget(sized(0, reduced: true));
+      final top = tester.getTopLeft(find.text('below')).dy;
+      await tester.pumpWidget(sized(40, reduced: true));
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      expect(tester.getTopLeft(find.text('below')).dy, top + 40);
+      expect(tester.hasRunningAnimations, isFalse);
     });
   });
 
